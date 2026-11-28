@@ -27,8 +27,11 @@ use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Pagination\CursorPaginator;
+use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Collection;
 use Livewire\Attributes\On;
 
 class ListServers extends ListRecords
@@ -169,6 +172,21 @@ class ListServers extends ListRecords
             ]);
     }
 
+    public function getTableRecords(): Collection|Paginator|CursorPaginator
+    {
+        $records = parent::getTableRecords();
+
+        // Grid cards are separate Livewire components that already fetch only their own server.
+        if (!$this->usingGrid()) {
+            Server::preloadDaemonDetails(match (true) {
+                $records instanceof Collection => $records,
+                default => collect($records->items()),
+            });
+        }
+
+        return $records;
+    }
+
     public function updatedActiveTab(): void
     {
         $this->resetTable();
@@ -281,6 +299,8 @@ class ListServers extends ListRecords
                 ->send();
 
             cache()->forget("servers.$server->uuid.status");
+            // The batch preload would otherwise reuse the pre-action details for the whole node.
+            cache()->forget("nodes.$server->node_id.server_details");
 
             $this->redirect(self::getUrl(['tab' => $this->activeTab]));
         } catch (ConnectionException) {

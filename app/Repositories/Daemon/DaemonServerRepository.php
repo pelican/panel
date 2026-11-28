@@ -79,23 +79,37 @@ class DaemonServerRepository extends DaemonRepository
     }
 
     /**
-     * Returns the state of all servers on the node in one request. Empty if the daemon can't be reached.
+     * Returns the state and utilization of every server on the node in one request, keyed by uuid.
+     * Null when the daemon didn't answer, so callers can tell that apart from a node without servers.
      *
-     * @return array<string, ContainerStatus> keyed by server uuid
+     * @return array<string, array{state: ContainerStatus, utilization: array<string, mixed>}>|null
      */
-    public function getStates(int $timeout = 5): array
+    public function getAllDetails(int $timeout = 5): ?array
     {
         try {
             $servers = $this->getHttpClient()->connectTimeout($timeout)->timeout($timeout)->get('/api/servers')->throw()->json();
         } catch (Exception $exception) {
             report($exception);
 
-            return [];
+            return null;
         }
 
         return collect($servers)
-            ->mapWithKeys(fn (array $server) => [$server['configuration']['uuid'] => ContainerStatus::tryFrom($server['state']) ?? ContainerStatus::Missing])
+            ->mapWithKeys(fn (array $server) => [$server['configuration']['uuid'] => [
+                'state' => ContainerStatus::tryFrom($server['state']) ?? ContainerStatus::Missing,
+                'utilization' => $server['utilization'] ?? [],
+            ]])
             ->all();
+    }
+
+    /**
+     * Returns the state of all servers on the node in one request. Empty if the daemon can't be reached.
+     *
+     * @return array<string, ContainerStatus> keyed by server uuid
+     */
+    public function getStates(int $timeout = 5): array
+    {
+        return array_map(fn (array $server) => $server['state'], $this->getAllDetails($timeout) ?? []);
     }
 
     /**

@@ -20,7 +20,10 @@ use Filament\Tables\Columns\SelectColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Pagination\CursorPaginator;
+use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 class ListServers extends ListRecords
 {
@@ -124,5 +127,17 @@ class ListServers extends ListRecords
             ->emptyStateIcon(TablerIcon::BrandDocker)
             ->emptyStateDescription('')
             ->emptyStateHeading(trans('admin/server.no_servers'));
+    }
+
+    public function getTableRecords(): Collection|Paginator|CursorPaginator
+    {
+        $records = parent::getTableRecords();
+
+        Server::preloadDaemonDetails(match (true) {
+            $records instanceof Collection => $records,
+            default => collect($records->items()),
+        });
+
+        return $records;
     }
 }

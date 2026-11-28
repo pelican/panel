@@ -594,6 +594,48 @@ class Server extends Model implements HasAvatar, Validatable
         });
     }
 
+    /**
+     * Fills the status and resource caches for a page of servers from one daemon request per node,
+     * so rendering a list doesn't wait for a request per row.
+     *
+     * @param  iterable<Server>  $servers
+     */
+    public static function preloadDaemonDetails(iterable $servers): void
+    {
+        /** @var array<int, array{Node, list<string>}> $byNode */
+        $byNode = [];
+
+        foreach ($servers as $server) {
+            $byNode[$server->node_id] ??= [$server->node, []];
+            $byNode[$server->node_id][1][] = $server->uuid;
+        }
+
+        foreach ($byNode as [$node, $uuids]) {
+            if ($node->isUnderMaintenance() || $node->isUnreachable()) {
+                continue;
+            }
+
+            /** @var array<string, array{state: ContainerStatus, utilization: array<string, mixed>}>|null $details */
+            $details = cache()->remember("nodes.$node->id.server_details", now()->addSeconds(15), function () use ($node) {
+                // @phpstan-ignore myCustomRules.forbiddenGlobalFunctions
+                return app(DaemonServerRepository::class)->setNode($node)->getAllDetails();
+            });
+
+            if ($details === null) {
+                $node->markUnreachable();
+
+                continue;
+            }
+
+            foreach ($uuids as $uuid) {
+                $detail = $details[$uuid] ?? ['state' => ContainerStatus::Missing, 'utilization' => []];
+
+                cache()->put("servers.$uuid.status", $detail['state'], now()->addSeconds(15));
+                cache()->put("servers.$uuid.resources", $detail['utilization'], now()->addSeconds(15));
+            }
+        }
+    }
+
     public function formatResource(ServerResourceType $resourceType, int $precision = 2): string
     {
         $resourceAmount = $resourceType->getResourceAmount($this);
