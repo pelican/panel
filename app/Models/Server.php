@@ -615,25 +615,31 @@ class Server extends Model implements HasAvatar, Validatable
                 continue;
             }
 
-            /** @var array<string, array{state: ContainerStatus, utilization: array<string, mixed>}>|null $details */
-            $details = cache()->remember("nodes.$node->id.server_details", now()->addSeconds(15), function () use ($node) {
+            /** @var array{at: int, servers: array<string, array{state: ContainerStatus, utilization: array<string, mixed>}>}|null $snapshot */
+            $snapshot = cache()->remember("nodes.$node->id.server_details", now()->addSeconds(15), function () use ($node) {
                 // @phpstan-ignore myCustomRules.forbiddenGlobalFunctions
-                return app(DaemonServerRepository::class)->setNode($node)->getAllDetails();
+                $servers = app(DaemonServerRepository::class)->setNode($node)->getAllDetails();
+
+                return $servers === null ? null : ['at' => now()->getTimestamp(), 'servers' => $servers];
             });
 
-            if ($details === null) {
+            if ($snapshot === null) {
                 $node->markUnreachable();
 
                 continue;
             }
 
+            // A reused snapshot keeps its own expiry, so a page that preloads just before it ages out
+            // can't keep its data alive for another full window.
+            $ttl = now()->addSeconds(max(1, 15 - (now()->getTimestamp() - $snapshot['at'])));
+
             foreach ($uuids as $uuid) {
-                $detail = $details[$uuid] ?? ['state' => ContainerStatus::Missing, 'utilization' => []];
+                $detail = $snapshot['servers'][$uuid] ?? ['state' => ContainerStatus::Missing, 'utilization' => []];
 
                 // Only seed missing entries: a status pushed by the console or a power action can be
                 // newer than this snapshot, and must not be replaced by it.
-                cache()->add("servers.$uuid.status", $detail['state'], now()->addSeconds(15));
-                cache()->add("servers.$uuid.resources", $detail['utilization'], now()->addSeconds(15));
+                cache()->add("servers.$uuid.status", $detail['state'], $ttl);
+                cache()->add("servers.$uuid.resources", $detail['utilization'], $ttl);
             }
         }
     }

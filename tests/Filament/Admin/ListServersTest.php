@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\ContainerStatus;
 use App\Enums\RolePermissionModels;
 use App\Filament\Admin\Resources\Servers\Pages\ListServers;
 use App\Models\Node;
@@ -48,17 +49,35 @@ it('does not query per row for a non root admin', function () {
 });
 
 it('asks the daemon about a whole page of servers with one request', function () {
-    Http::fake();
+    $node = Node::factory()->create();
+    $states = [ContainerStatus::Running, ContainerStatus::Starting, ContainerStatus::Offline];
+
+    $servers = [];
+    $payload = [];
+    foreach ($states as $index => $state) {
+        $server = createServerModel(['node_id' => $node->id]);
+
+        $servers[] = $server;
+        $payload[] = [
+            'configuration' => ['uuid' => $server->uuid],
+            'state' => $state->value,
+            'utilization' => ['cpu_absolute' => ($index + 1) * 10],
+        ];
+    }
+
+    Http::fake(['*' => Http::response($payload, 200, [
+        'User-Agent' => "Pelican Wings/v1.0.0 (id:$node->daemon_token_id)",
+    ])]);
 
     $admin = User::factory()->create();
     $this->actingAs($admin->syncRoles(Role::getRootAdmin()));
 
-    $node = Node::factory()->create();
-    foreach (range(1, 3) as $ignored) {
-        createServerModel(['node_id' => $node->id]);
-    }
-
     livewire(ListServers::class)->assertSuccessful();
+
+    foreach ($servers as $index => $server) {
+        expect($server->retrieveStatus())->toBe($states[$index])
+            ->and($server->retrieveResources())->toBe(['cpu_absolute' => ($index + 1) * 10]);
+    }
 
     $requests = Http::recorded();
 
