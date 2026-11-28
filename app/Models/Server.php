@@ -630,8 +630,10 @@ class Server extends Model implements HasAvatar, Validatable
             foreach ($uuids as $uuid) {
                 $detail = $details[$uuid] ?? ['state' => ContainerStatus::Missing, 'utilization' => []];
 
-                cache()->put("servers.$uuid.status", $detail['state'], now()->addSeconds(15));
-                cache()->put("servers.$uuid.resources", $detail['utilization'], now()->addSeconds(15));
+                // Only seed missing entries: a status pushed by the console or a power action can be
+                // newer than this snapshot, and must not be replaced by it.
+                cache()->add("servers.$uuid.status", $detail['state'], now()->addSeconds(15));
+                cache()->add("servers.$uuid.resources", $detail['utilization'], now()->addSeconds(15));
             }
         }
     }
