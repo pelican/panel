@@ -14,6 +14,7 @@ use App\Models\Server;
 use App\Repositories\Daemon\DaemonServerRepository;
 use App\Traits\Filament\CanCustomizeHeaderActions;
 use App\Traits\Filament\CanCustomizeHeaderWidgets;
+use App\Traits\Filament\PreloadsServerDaemonDetails;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Notifications\Notification;
@@ -27,17 +28,15 @@ use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use Illuminate\Contracts\Pagination\CursorPaginator;
-use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Support\Collection;
 use Livewire\Attributes\On;
 
 class ListServers extends ListRecords
 {
     use CanCustomizeHeaderActions;
     use CanCustomizeHeaderWidgets;
+    use PreloadsServerDaemonDetails;
 
     public const WARNING_THRESHOLD = 0.7;
 
@@ -172,19 +171,10 @@ class ListServers extends ListRecords
             ]);
     }
 
-    public function getTableRecords(): Collection|Paginator|CursorPaginator
+    protected function shouldPreloadDaemonDetails(): bool
     {
-        $records = parent::getTableRecords();
-
-        // Grid cards are separate Livewire components that already fetch only their own server.
-        if (!$this->usingGrid()) {
-            Server::preloadDaemonDetails(match (true) {
-                $records instanceof Collection => $records,
-                default => collect($records->items()),
-            });
-        }
-
-        return $records;
+        // Grid cards are separate Livewire components that each fetch only their own server.
+        return !$this->usingGrid();
     }
 
     public function updatedActiveTab(): void
@@ -298,9 +288,7 @@ class ListServers extends ListRecords
                 ->success()
                 ->send();
 
-            cache()->forget("servers.$server->uuid.status");
-            // The batch preload would otherwise reuse the pre-action details for the whole node.
-            cache()->forget("nodes.$server->node_id.server_details");
+            $server->forgetStatus();
 
             $this->redirect(self::getUrl(['tab' => $this->activeTab]));
         } catch (ConnectionException) {

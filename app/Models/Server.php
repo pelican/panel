@@ -615,12 +615,28 @@ class Server extends Model implements HasAvatar, Validatable
                 continue;
             }
 
-            /** @var array{at: int, servers: array<string, array{state: ContainerStatus, utilization: array<string, mixed>}>}|null $snapshot */
-            $snapshot = cache()->remember("nodes.$node->id.server_details", now()->addSeconds(15), function () use ($node) {
-                // @phpstan-ignore myCustomRules.forbiddenGlobalFunctions
-                $servers = app(DaemonServerRepository::class)->setNode($node)->getAllDetails();
+            $key = "nodes.$node->id.server_details";
 
-                return $servers === null ? null : ['at' => now()->getTimestamp(), 'servers' => $servers];
+            // Asking about a single server is cheaper than fetching its whole node.
+            if (count($uuids) === 1 && !cache()->has($key)) {
+                continue;
+            }
+
+            // Both are taken before the request, so a slow response doesn't extend how long its data lives.
+            $requestedAt = (float) now()->getPreciseTimestamp();
+            $expiresAt = now()->addSeconds(15);
+
+            /** @var array{requested_at: float, expires_at: int, servers: array<string, array{state: ContainerStatus, utilization: array<string, mixed>}>}|null $snapshot */
+            $snapshot = cache()->remember($key, $expiresAt, function () use ($node, $requestedAt, $expiresAt) {
+                // A short connect timeout, like single server lookups, so a dead node doesn't hold up the page.
+                // @phpstan-ignore myCustomRules.forbiddenGlobalFunctions
+                $servers = app(DaemonServerRepository::class)->setNode($node)->getAllDetails(connectTimeout: 1);
+
+                return $servers === null ? null : [
+                    'requested_at' => $requestedAt,
+                    'expires_at' => $expiresAt->getTimestamp(),
+                    'servers' => $servers,
+                ];
             });
 
             if ($snapshot === null) {
@@ -629,19 +645,34 @@ class Server extends Model implements HasAvatar, Validatable
                 continue;
             }
 
-            // A reused snapshot keeps its own expiry, so a page that preloads just before it ages out
-            // can't keep its data alive for another full window.
-            $ttl = now()->addSeconds(max(1, 15 - (now()->getTimestamp() - $snapshot['at'])));
+            // Per server entries expire together with the snapshot they came from.
+            $ttl = $snapshot['expires_at'] - now()->getTimestamp();
 
             foreach ($uuids as $uuid) {
+                // The status was forgotten after this snapshot was requested, so it may predate a power action.
+                if ((float) cache()->get("servers.$uuid.status_forgotten_at") >= $snapshot['requested_at']) {
+                    continue;
+                }
+
                 $detail = $snapshot['servers'][$uuid] ?? ['state' => ContainerStatus::Missing, 'utilization' => []];
 
-                // Only seed missing entries: a status pushed by the console or a power action can be
+                // Only seed missing entries: a status pushed by the console or the daemon can be
                 // newer than this snapshot, and must not be replaced by it.
                 cache()->add("servers.$uuid.status", $detail['state'], $ttl);
                 cache()->add("servers.$uuid.resources", $detail['utilization'], $ttl);
             }
         }
+    }
+
+    /**
+     * Drops the cached status, e.g. after a power action, so the next lookup asks the daemon again.
+     */
+    public function forgetStatus(): void
+    {
+        // Set first, so a preload that already holds older node details doesn't put the old status back.
+        cache()->put("servers.$this->uuid.status_forgotten_at", (float) now()->getPreciseTimestamp(), now()->addSeconds(15));
+        cache()->forget("servers.$this->uuid.status");
+        cache()->forget("nodes.$this->node_id.server_details");
     }
 
     public function formatResource(ServerResourceType $resourceType, int $precision = 2): string

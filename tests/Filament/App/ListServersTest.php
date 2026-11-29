@@ -26,9 +26,10 @@ it('asks an unreachable node only once while rendering the server list', functio
     // The list layout shows each server's condition and CPU, memory and disk usage.
     livewire(ListServers::class)->assertSuccessful();
 
-    // One request for all three servers. The node's system information is fetched once per node anyway.
-    $serverRequests = Http::recorded(fn ($request) => str_contains($request->url(), '/api/servers/'));
+    // One request for all three servers instead of one per server.
+    $serverRequests = Http::recorded(fn ($request) => str_ends_with($request->url(), '/api/servers'));
     expect($serverRequests)->toHaveCount(1);
+    expect(Http::recorded(fn ($request) => preg_match('#/api/servers/[^/]+$#', $request->url())))->toHaveCount(0);
 });
 
 it('persists a valid per-page selection to the user customization', function () {
