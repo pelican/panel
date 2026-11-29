@@ -183,6 +183,24 @@ it('does not extend node details by reusing them', function () {
     expect(cache()->has("servers.{$servers[3]->uuid}.status"))->toBeFalse();
 });
 
+it('does not write preloaded details once they have expired', function () {
+    $servers = serversOnOneNode(4);
+    Http::fake(['*' => wingsResponse($servers[0]->node, wingsServerList($servers))]);
+    Server::preloadDaemonDetails($servers->take(2));
+    $this->travel(14)->seconds();
+    // The details run out while the first of the two remaining servers is being written.
+    Event::listen(function (WritingKey $event) use ($servers) {
+        if ($event->key === "servers.{$servers[2]->uuid}.status") {
+            $this->travel(1)->seconds();
+        }
+    });
+
+    Server::preloadDaemonDetails($servers->skip(2));
+
+    expect(cache()->has("servers.{$servers[3]->uuid}.status"))->toBeFalse()
+        ->and(cache()->has("servers.{$servers[3]->uuid}.resources"))->toBeFalse();
+});
+
 it('does not replace a newer status with preloaded details', function () {
     $servers = serversOnOneNode(2);
     Http::fake(['*' => wingsResponse($servers[0]->node, wingsServerList($servers, 'offline'))]);

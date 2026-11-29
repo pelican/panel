@@ -645,17 +645,18 @@ class Server extends Model implements HasAvatar, Validatable
                 continue;
             }
 
-            // Per server entries expire together with the snapshot they came from.
-            $ttl = $snapshot['expires_at'] - now()->getTimestamp();
+            // Per server entries expire together with the snapshot they came from. A point in time rather
+            // than a number of seconds, so each write gets what is left, and none happens after it.
+            $expiry = Carbon::createFromTimestamp($snapshot['expires_at']);
 
             foreach ($uuids as $uuid) {
                 $detail = $snapshot['servers'][$uuid] ?? ['state' => ContainerStatus::Missing, 'utilization' => []];
 
                 // Only seed missing entries: a status pushed by the console or the daemon can be
                 // newer than this snapshot, and must not be replaced by it.
-                cache()->add("servers.$uuid.resources", $detail['utilization'], $ttl);
+                cache()->add("servers.$uuid.resources", $detail['utilization'], $expiry);
 
-                if (!cache()->add("servers.$uuid.status", $detail['state'], $ttl)) {
+                if (!cache()->add("servers.$uuid.status", $detail['state'], $expiry)) {
                     continue;
                 }
 
