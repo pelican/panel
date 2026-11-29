@@ -649,17 +649,21 @@ class Server extends Model implements HasAvatar, Validatable
             $ttl = $snapshot['expires_at'] - now()->getTimestamp();
 
             foreach ($uuids as $uuid) {
-                // The status was forgotten after this snapshot was requested, so it may predate a power action.
-                if ((float) cache()->get("servers.$uuid.status_forgotten_at") >= $snapshot['requested_at']) {
-                    continue;
-                }
-
                 $detail = $snapshot['servers'][$uuid] ?? ['state' => ContainerStatus::Missing, 'utilization' => []];
 
                 // Only seed missing entries: a status pushed by the console or the daemon can be
                 // newer than this snapshot, and must not be replaced by it.
-                cache()->add("servers.$uuid.status", $detail['state'], $ttl);
                 cache()->add("servers.$uuid.resources", $detail['utilization'], $ttl);
+
+                if (!cache()->add("servers.$uuid.status", $detail['state'], $ttl)) {
+                    continue;
+                }
+
+                // The status was forgotten after this snapshot was requested, so it may predate a power
+                // action. Checked after writing, so a forget that happens meanwhile can't be missed.
+                if ((float) cache()->get("servers.$uuid.status_forgotten_at") >= $snapshot['requested_at']) {
+                    cache()->forget("servers.$uuid.status");
+                }
             }
         }
     }

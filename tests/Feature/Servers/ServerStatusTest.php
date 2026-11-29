@@ -3,8 +3,10 @@
 use App\Enums\ContainerStatus;
 use App\Models\Node;
 use App\Models\Server;
+use Illuminate\Cache\Events\WritingKey;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 
 function wingsResponse(Node $node, ?array $body, int $status = 200): Closure
@@ -206,6 +208,21 @@ it('does not restore a status that was forgotten while the node details were on 
 
     expect(cache()->has("servers.{$servers[0]->uuid}.status"))->toBeFalse()
         ->and($servers[1]->retrieveStatus())->toBe(ContainerStatus::Offline);
+});
+
+it('does not restore a status that was forgotten just as it was being written', function () {
+    $servers = serversOnOneNode(2);
+    Http::fake(['*' => wingsResponse($servers[0]->node, wingsServerList($servers, 'offline'))]);
+    Event::listen(function (WritingKey $event) use ($servers) {
+        if ($event->key === "servers.{$servers[0]->uuid}.status") {
+            $servers[0]->forgetStatus();
+        }
+    });
+
+    Server::preloadDaemonDetails($servers);
+
+    expect(cache()->has("servers.{$servers[0]->uuid}.status"))->toBeFalse()
+        ->and(cache()->has("servers.{$servers[1]->uuid}.status"))->toBeTrue();
 });
 
 it('preloads fresh node details after a status was forgotten', function () {
