@@ -32,6 +32,19 @@ it('asks an unreachable node only once while rendering the server list', functio
     expect(Http::recorded(fn ($request) => preg_match('#/api/servers/[^/]+$#', $request->url())))->toHaveCount(0);
 });
 
+it('renders the grid without waiting on the daemon', function () {
+    Http::fake();
+    [$user] = generateTestAccount();
+    createServerModel(['owner_id' => $user->id]);
+
+    $this->actingAs($user);
+
+    // Each card loads its own usage afterwards, the placeholders shown until then must not.
+    livewire(ListServers::class)->assertSuccessful();
+
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), '/api/servers'));
+});
+
 it('persists a valid per-page selection to the user customization', function () {
     [$user] = generateTestAccount();
 
