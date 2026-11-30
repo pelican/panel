@@ -9,14 +9,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->string('language', 32)->default('en')->change();
+            $table->string('language')->default('en')->change();
         });
     }
 
     public function down(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->string('language', 5)->default('en')->change();
-        });
+        // No rollback: shrinking the column to 5 characters could truncate existing values.
     }
 };
