@@ -920,7 +920,7 @@ class NodeResource extends Resource
                                             ->live()
                                             ->helperText(trans('admin/node.auto_question'))
                                             ->inline()
-                                            ->default(false)
+                                            ->required()
                                             ->afterStateUpdated(fn (bool $state, NodeAutoDeployService $service, Node $node, Set $set) => $set('generatedToken', $service->handle(request(), $node, $state)))
                                             ->stateCast(new BooleanStateCast(false, true))
                                             ->options([
