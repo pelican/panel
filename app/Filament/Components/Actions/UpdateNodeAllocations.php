@@ -21,7 +21,7 @@ class UpdateNodeAllocations extends Action
     {
         parent::setUp();
 
-        $this->hidenLabel();
+        $this->hiddenLabel();
 
         $this->tooltip(trans('admin/node.bulk_update_ip'));
 
