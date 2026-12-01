@@ -6,6 +6,7 @@ use App\Exceptions\DisplayException;
 use App\Extensions\BackupAdapter\BackupAdapterService;
 use App\Extensions\BackupAdapter\Schemas\WingsBackupSchema;
 use App\Models\Allocation;
+use App\Models\NetworkInterface;
 use App\Models\Server;
 use App\Repositories\Daemon\DaemonServerRepository;
 use App\Services\Databases\DatabaseManagementService;
@@ -129,6 +130,7 @@ class ServerDeletionService
             }
 
             $server->allocations()->update(Allocation::RELEASE_ATTRIBUTES);
+            $server->networkInterfaces()->update(NetworkInterface::RELEASE_ATTRIBUTES);
 
             $server->delete();
         });

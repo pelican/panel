@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\DaemonConfigCast;
 use App\Contracts\Validatable;
 use App\Enums\ServerTransferBatchStatus;
+use App\Exceptions\DisplayException;
 use App\Exceptions\Service\HasActiveServersException;
 use App\Repositories\Daemon\DaemonSystemRepository;
 use App\Traits\HasValidation;
@@ -17,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
+use Illuminate\Http\Client\Response;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Notifications\DatabaseNotificationCollection;
 use Illuminate\Notifications\Notifiable;
@@ -56,6 +58,8 @@ use Symfony\Component\Yaml\Yaml;
  * @property int $daemon_connect
  * @property-read Collection<int, Allocation> $allocations
  * @property-read int|null $allocations_count
+ * @property-read Collection<int, NetworkInterface> $networkInterfaces
+ * @property-read int|null $network_interfaces_count
  * @property-read Collection<int, DatabaseHost> $databaseHosts
  * @property-read int|null $database_hosts_count
  * @property-read Collection<int, Mount> $mounts
@@ -559,6 +563,16 @@ class Node extends Model implements Validatable
         return $this->hasMany(Allocation::class);
     }
 
+    /**
+     * Gets the network interfaces associated with a node.
+     *
+     * @return HasMany<NetworkInterface, $this>
+     */
+    public function networkInterfaces(): HasMany
+    {
+        return $this->hasMany(NetworkInterface::class);
+    }
+
     /** @return BelongsToMany<DatabaseHost, $this> */
     public function databaseHosts(): BelongsToMany
     {
@@ -696,5 +710,149 @@ class Node extends Model implements Validatable
 
             return $ips->unique()->all();
         });
+    }
+
+    public function defaultDockerNetworkName(): string
+    {
+        $configured = Arr::get($this->daemon_config, 'docker.network.name');
+
+        return is_string($configured) && trim($configured) !== '' ? trim($configured) : 'pelican_nw';
+    }
+
+    /**
+     * Fetch the Docker networks available on this node from Wings, keyed by network name.
+     * The non-attachable pseudo-networks "host" and "none" are excluded.
+     *
+     * @return array<string, array{
+     *     id: string,
+     *     name: string,
+     *     ipv4_enabled: bool,
+     *     ipv6_enabled: bool,
+     *     ipv4_range: string,
+     *     ipv6_range: string,
+     *     ipv4_gateway: string,
+     *     ipv6_gateway: string,
+     * }>
+     */
+    public function dockerNetworks(bool $refresh = false): array
+    {
+        $key = "nodes.$this->id.docker_networks";
+
+        if ($refresh) {
+            cache()->forget($key);
+        }
+
+        $cached = cache()->get($key);
+        if (is_array($cached)) {
+            return $cached;
+        }
+
+        try {
+            $response = Http::daemon($this)
+                ->connectTimeout(2)
+                ->timeout(3)
+                ->get('/api/system/docker/networks');
+
+            if (!$response->successful()) {
+                return [];
+            }
+
+            $networks = collect($response->json())
+                ->filter(fn ($network) => is_array($network) && filled($network['name'] ?? null) && !in_array($network['name'], ['host', 'none'], true))
+                ->mapWithKeys(fn (array $network) => [
+                    (string) $network['name'] => [
+                        'id' => (string) ($network['id'] ?? ''),
+                        'name' => (string) $network['name'],
+                        'ipv4_enabled' => (bool) ($network['ipv4_enabled'] ?? false),
+                        'ipv6_enabled' => (bool) ($network['ipv6_enabled'] ?? false),
+                        'ipv4_range' => (string) ($network['ipv4_range'] ?? ''),
+                        'ipv6_range' => (string) ($network['ipv6_range'] ?? ''),
+                        'ipv4_gateway' => (string) ($network['ipv4_gateway'] ?? ''),
+                        'ipv6_gateway' => (string) ($network['ipv6_gateway'] ?? ''),
+                    ],
+                ])
+                ->all();
+
+            cache()->put($key, $networks, now()->addMinutes(5));
+
+            return $networks;
+        } catch (Exception) {
+            return [];
+        }
+    }
+
+    /**
+     * Create a Docker network on this node via Wings.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     *
+     * @throws DisplayException
+     */
+    public function createDockerNetwork(array $payload): array
+    {
+        // Wings decodes "options" into a Go map, so an empty PHP array would be sent
+        // as "[]" and rejected. Leave the key out when there is nothing to send, and
+        // force an object otherwise so numeric-ish keys cannot turn it into a list.
+        if (empty($payload['options'])) {
+            unset($payload['options']);
+        } else {
+            $payload['options'] = (object) $payload['options'];
+        }
+
+        try {
+            $response = Http::daemon($this)
+                ->connectTimeout(3)
+                ->timeout(5)
+                ->post('/api/system/docker/networks', $payload);
+        } catch (Exception $exception) {
+            throw new DisplayException(trans('admin/node.error_connecting', ['node' => $this->name]), $exception);
+        }
+
+        if (!$response->successful()) {
+            throw new DisplayException($this->dockerNetworkError($response));
+        }
+
+        cache()->forget("nodes.$this->id.docker_networks");
+
+        return (array) $response->json();
+    }
+
+    /**
+     * Delete a Docker network on this node via Wings.
+     *
+     * @throws DisplayException
+     */
+    public function deleteDockerNetwork(string $name): void
+    {
+        try {
+            $response = Http::daemon($this)
+                ->connectTimeout(3)
+                ->timeout(5)
+                ->delete('/api/system/docker/networks/' . rawurlencode($name));
+        } catch (Exception $exception) {
+            throw new DisplayException(trans('admin/node.error_connecting', ['node' => $this->name]), $exception);
+        }
+
+        if (!$response->successful()) {
+            throw new DisplayException($this->dockerNetworkError($response));
+        }
+
+        cache()->forget("nodes.$this->id.docker_networks");
+    }
+
+    /**
+     * Wings answers network errors with a JSON "error" field and a meaningful status.
+     * Keep the message it gives so the admin sees why the request failed.
+     */
+    private function dockerNetworkError(Response $response): string
+    {
+        $error = $response->json('error');
+
+        if (is_string($error) && $error !== '') {
+            return $error;
+        }
+
+        return $response->reason() ?: 'HTTP ' . $response->status();
     }
 }

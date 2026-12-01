@@ -1,0 +1,133 @@
+<?php
+
+namespace App\Filament\Admin\Resources\Servers\RelationManagers;
+
+use App\Enums\TablerIcon;
+use App\Filament\Admin\Resources\Nodes\RelationManagers\InterfacesRelationManager as NodeInterfacesRelationManager;
+use App\Models\NetworkInterface;
+use App\Models\Server;
+use App\Services\Allocations\NetworkInterfaceAssignmentService;
+use BackedEnum;
+use Exception;
+use Filament\Actions\AssociateAction;
+use Filament\Actions\CreateAction;
+use Filament\Actions\DissociateAction;
+use Filament\Actions\DissociateBulkAction;
+use Filament\Notifications\Notification;
+use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Support\Exceptions\Halt;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\TextInputColumn;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * @method Server getOwnerRecord()
+ */
+class InterfacesRelationManager extends RelationManager
+{
+    protected static string $relationship = 'networkInterfaces';
+
+    protected static string|BackedEnum|null $icon = TablerIcon::PlugConnected;
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return trans('admin/server.interfaces.title');
+    }
+
+    public function table(Table $table): Table
+    {
+        $server = $this->getOwnerRecord();
+        $node = $server->node;
+        $networks = fn () => once(fn () => $node->dockerNetworks());
+
+        $isMissingNetwork = function (NetworkInterface $record) use ($node, $networks): bool {
+            $available = $networks();
+
+            return cache()->has("nodes.$node->id.docker_networks") && !array_key_exists($record->network, $available);
+        };
+
+        return $table
+            ->heading(null)
+            ->selectCurrentPageOnly()
+            ->recordTitleAttribute('label')
+            ->recordTitle(fn (NetworkInterface $interface) => $interface->label)
+            ->inverseRelationship('server')
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['node']))
+            ->columns([
+                TextColumn::make('network')
+                    ->label(trans('admin/server.interfaces.network'))
+                    ->searchable()
+                    ->sortable()
+                    ->icon(fn (NetworkInterface $record) => $isMissingNetwork($record) ? TablerIcon::AlertTriangle : null)
+                    ->color(fn (NetworkInterface $record) => $isMissingNetwork($record) ? 'warning' : null)
+                    ->tooltip(fn (NetworkInterface $record) => $isMissingNetwork($record) ? trans('admin/node.interfaces.missing_network', ['network' => $record->network]) : null),
+                TextColumn::make('ipv4_address')
+                    ->label(trans('admin/server.interfaces.ipv4_address'))
+                    ->searchable()
+                    ->sortable()
+                    ->placeholder('-'),
+                TextColumn::make('ipv6_address')
+                    ->label(trans('admin/server.interfaces.ipv6_address'))
+                    ->searchable()
+                    ->sortable()
+                    ->placeholder('-'),
+                TextInputColumn::make('notes')
+                    ->label(trans('admin/server.notes'))
+                    ->placeholder(trans('admin/server.no_notes'))
+                    ->disabled(fn () => $this->isReadOnly()),
+            ])
+            ->emptyStateHeading(trans('admin/server.interfaces.no_interfaces'))
+            ->recordActions([
+                DissociateAction::make()
+                    ->authorize(fn (NetworkInterface $interface) => user()?->can('update', $interface))
+                    ->tooltip(trans('admin/server.interfaces.remove'))
+                    ->hidden(fn () => $this->isReadOnly())
+                    ->action(function (NetworkInterface $interface, DissociateAction $action) {
+                        $this->getOwnerRecord()->releaseNetworkInterfaces([$interface->id]);
+                        $action->success();
+                    }),
+            ])
+            ->toolbarActions([
+                DissociateBulkAction::make()
+                    ->hidden(fn () => $this->isReadOnly())
+                    ->action(function (Collection $records, DissociateBulkAction $action) {
+                        $this->getOwnerRecord()->releaseNetworkInterfaces($records->pluck('id')->all());
+                        $action->success();
+                    }),
+                CreateAction::make()
+                    ->hidden(fn () => $this->isReadOnly())
+                    ->hiddenLabel()
+                    ->tooltip(trans('admin/server.interfaces.create'))
+                    ->modalHeading(trans('admin/server.interfaces.create'))
+                    ->icon(TablerIcon::PlugConnected)
+                    ->createAnother(false)
+                    ->schema(fn () => NodeInterfacesRelationManager::getCreateFormSchema($this->getOwnerRecord()->node, $this->getOwnerRecord()))
+                    ->action(function (array $data, NetworkInterfaceAssignmentService $service) {
+                        try {
+                            $service->handle($this->getOwnerRecord()->node, $data, $this->getOwnerRecord());
+                        } catch (Exception $exception) {
+                            Notification::make()
+                                ->title(trans('admin/node.interfaces.create_failed'))
+                                ->body($exception->getMessage())
+                                ->danger()
+                                ->send();
+
+                            throw new Halt();
+                        }
+                    }),
+                AssociateAction::make()
+                    ->hidden(fn () => $this->isReadOnly())
+                    ->associateAnother(false)
+                    ->preloadRecordSelect()
+                    ->recordSelectOptionsQuery(fn (Builder $query) => $query
+                        ->whereBelongsTo($this->getOwnerRecord()->node)
+                        ->whereNull('server_id')
+                        ->whereNotIn('network', $this->getOwnerRecord()->networkInterfaces()->pluck('network')))
+                    ->recordSelectSearchColumns(['network', 'ipv4_address', 'ipv6_address'])
+                    ->tooltip(trans('admin/server.interfaces.add')),
+            ]);
+    }
+}

@@ -17,6 +17,17 @@ return [
         'cidr_out_of_range' => 'CIDR notation only allows masks between /25 and /32.',
         'port_out_of_range' => 'Ports in an allocation must be greater than or equal to 1024 and less than or equal to 65535.',
     ],
+    'network_interfaces' => [
+        'server_using' => 'A server is currently assigned to this interface. An interface can only be deleted if no server is currently assigned.',
+        'network_required' => 'A Docker network must be selected.',
+        'ip_required' => 'At least one IPv4 or IPv6 address must be provided.',
+        'invalid_ipv4' => 'The provided IPv4 address (:ip) is not valid.',
+        'invalid_ipv6' => 'The provided IPv6 address (:ip) is not valid.',
+        'ip_is_gateway' => 'The IP address :ip is the gateway for network :network and cannot be assigned to a container.',
+        'ip_outside_subnet' => 'The IP address :ip is outside the subnet (:subnet) configured for network :network.',
+        'ip_in_use' => 'The IP address :ip is already assigned to another interface on network :network.',
+        'server_already_attached' => 'This server already has an interface attached to network :network.',
+    ],
     'egg' => [
         'delete_has_servers' => 'An Egg with active servers attached to it cannot be deleted from the Panel.',
         'invalid_copy_id' => 'The Egg selected for copying a script from either does not exist, or is copying a script itself.',

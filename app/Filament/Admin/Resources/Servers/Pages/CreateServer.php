@@ -5,14 +5,17 @@ namespace App\Filament\Admin\Resources\Servers\Pages;
 use App\Enums\StartupVariableType;
 use App\Enums\TablerIcon;
 use App\Exceptions\DisplayException;
+use App\Filament\Admin\Resources\Nodes\RelationManagers\InterfacesRelationManager as NodeInterfacesRelationManager;
 use App\Filament\Admin\Resources\Servers\ServerResource;
 use App\Filament\Components\Forms\Fields\StartupVariable;
 use App\Models\Allocation;
 use App\Models\Egg;
+use App\Models\NetworkInterface;
 use App\Models\Node;
 use App\Models\Server;
 use App\Models\User;
 use App\Services\Allocations\AssignmentService;
+use App\Services\Allocations\NetworkInterfaceAssignmentService;
 use App\Services\Backups\BackupConfigResolver;
 use App\Services\Backups\RestoreSource;
 use App\Services\Backups\ServerConfigImporterService;
@@ -488,6 +491,7 @@ class CreateServer extends CreateRecord
                         ->preload()
                         ->afterStateUpdated(function (Set $set, $state) {
                             $set('allocation_id', null);
+                            $set('network_interfaces', []);
                             $this->node = Node::find($state);
                             $this->applyRestoreAllocations($set, $this->node);
                         }),
@@ -664,6 +668,53 @@ class CreateServer extends CreateRecord
                                         ->whereNull('server_id'),
                                 ),
                         ),
+
+                    Select::make('network_interfaces')
+                        ->label(trans('admin/server.interfaces.title'))
+                        ->prefixIcon(TablerIcon::PlugConnected)
+                        ->multiple()
+                        ->preload()
+                        ->live()
+                        ->columnSpan([
+                            'default' => 1,
+                            'sm' => 4,
+                            'md' => 4,
+                        ])
+                        ->disabled(fn (Get $get) => $get('node_id') === null)
+                        ->placeholder(trans('admin/server.interfaces.select'))
+                        ->options(fn (Get $get) => NetworkInterface::query()
+                            ->where('node_id', $get('node_id'))
+                            ->whereNull('server_id')
+                            ->get()
+                            ->mapWithKeys(fn (NetworkInterface $interface) => [$interface->id => $interface->label])
+                            ->all())
+                        ->disableOptionWhen(function (string $value, Get $get): bool {
+                            $selectedIds = array_values(array_filter(array_map('intval', (array) $get('network_interfaces'))));
+                            if (empty($selectedIds) || in_array((int) $value, $selectedIds, true)) {
+                                return false;
+                            }
+
+                            $candidateNetwork = NetworkInterface::query()->whereKey($value)->value('network');
+                            if (!$candidateNetwork) {
+                                return false;
+                            }
+
+                            return NetworkInterface::query()
+                                ->whereIn('id', $selectedIds)
+                                ->where('network', $candidateNetwork)
+                                ->exists();
+                        })
+                        ->createOptionAction(fn (Action $action) => $action->authorize(fn () => user()?->can('create', NetworkInterface::class)))
+                        ->createOptionForm(function (Get $get) {
+                            $node = Node::find($get('node_id'));
+
+                            return $node ? NodeInterfacesRelationManager::getCreateFormSchema($node) : [];
+                        })
+                        ->createOptionUsing(function (array $data, Get $get, NetworkInterfaceAssignmentService $service): int {
+                            $node = user()?->accessibleNodes()->findOrFail($get('node_id'));
+
+                            return $service->handle($node, $data)->id;
+                        }),
 
                     Textarea::make('description')
                         ->label(trans('admin/server.description'))

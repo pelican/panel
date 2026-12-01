@@ -6,6 +6,7 @@ use App\Exceptions\Http\HttpForbiddenException;
 use App\Http\Controllers\Controller;
 use App\Jobs\AdvanceServerTransferBatch;
 use App\Models\Allocation;
+use App\Models\NetworkInterface;
 use App\Models\Node;
 use App\Models\Server;
 use App\Models\ServerTransfer;
@@ -86,6 +87,7 @@ class ServerTransferController extends Controller
             }
 
             $data['node_id'] = $transfer->new_node;
+            $server->networkInterfaces()->where('node_id', $transfer->old_node)->update(NetworkInterface::RELEASE_ATTRIBUTES);
             $server->update($data);
 
             // The node's own backups sent with the transfer are now on the new node. The old

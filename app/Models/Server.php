@@ -73,6 +73,8 @@ use Psr\Http\Message\ResponseInterface;
  * @property-read Allocation|null $allocation
  * @property-read Collection<int, Allocation> $allocations
  * @property-read int|null $allocations_count
+ * @property-read Collection<int, NetworkInterface> $networkInterfaces
+ * @property-read int|null $network_interfaces_count
  * @property-read Collection<int, Backup> $backups
  * @property-read int|null $backups_count
  * @property-read ServerState|ContainerStatus $condition
@@ -247,6 +249,35 @@ class Server extends Model implements HasAvatar, Validatable
     }
 
     /**
+     * Returns the additional Docker networks and static IPs for this server when communicating with the Daemon.
+     *
+     * @return array<string, array{ipv4_address?: string, ipv6_address?: string}>
+     */
+    public function getAdditionalNetworks(): array
+    {
+        return $this->networkInterfaces
+            ->where('node_id', $this->node_id)
+            ->mapWithKeys(fn (NetworkInterface $interface) => [
+                $interface->network => array_filter([
+                    'ipv4_address' => $interface->ipv4_address ?? '',
+                    'ipv6_address' => $interface->ipv6_address ?? '',
+                ], fn (string $ip) => $ip !== ''),
+            ])
+            ->all();
+    }
+
+    /**
+     * Releases the given network interfaces from this server back to the node pool.
+     *
+     * @param  array<int>  $ids
+     */
+    public function releaseNetworkInterfaces(array $ids): void
+    {
+        $this->networkInterfaces()->whereIn('id', $ids)->update(NetworkInterface::RELEASE_ATTRIBUTES);
+        $this->unsetRelation('networkInterfaces');
+    }
+
+    /**
      * Releases the given allocations from this server, and moves the primary allocation
      * to one of the remaining allocations if the primary was released.
      *
@@ -342,6 +373,16 @@ class Server extends Model implements HasAvatar, Validatable
     public function allocations(): HasMany
     {
         return $this->hasMany(Allocation::class);
+    }
+
+    /**
+     * Gets all network interfaces associated with this server.
+     *
+     * @return HasMany<NetworkInterface, $this>
+     */
+    public function networkInterfaces(): HasMany
+    {
+        return $this->hasMany(NetworkInterface::class);
     }
 
     /**

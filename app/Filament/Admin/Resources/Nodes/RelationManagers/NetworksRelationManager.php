@@ -1,0 +1,312 @@
+<?php
+
+namespace App\Filament\Admin\Resources\Nodes\RelationManagers;
+
+use App\Enums\TablerIcon;
+use App\Models\Node;
+use App\Services\Allocations\NetworkInterfaceAssignmentService;
+use BackedEnum;
+use Closure;
+use Exception;
+use Filament\Actions\Action;
+use Filament\Forms\Components\KeyValue;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
+use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Support\Exceptions\Halt;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * @method Node getOwnerRecord()
+ */
+class NetworksRelationManager extends RelationManager
+{
+    protected static string $relationship = 'networkInterfaces';
+
+    protected static string|BackedEnum|null $icon = TablerIcon::TopologyRing;
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return trans('admin/node.networks.title');
+    }
+
+    public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
+    {
+        return user()?->can('view', $ownerRecord) ?? false;
+    }
+
+    public function table(Table $table): Table
+    {
+        $node = $this->getOwnerRecord();
+
+        $interfaceCounts = fn () => once(fn () => $node->networkInterfaces()
+            ->selectRaw('network, count(*) as aggregate')
+            ->groupBy('network')
+            ->pluck('aggregate', 'network'));
+
+        // Wings rejects malformed prefixes, so catch them here before the round trip.
+        $validPrefix = function (mixed $value, bool $v4): bool {
+            $value = is_string($value) ? trim($value) : '';
+
+            if ($value === '' || !str_contains($value, '/')) {
+                return $value === '';
+            }
+
+            [$address, $bits] = explode('/', $value, 2);
+
+            if (filter_var($address, FILTER_VALIDATE_IP, $v4 ? FILTER_FLAG_IPV4 : FILTER_FLAG_IPV6) === false) {
+                return false;
+            }
+
+            return ctype_digit($bits) && (int) $bits <= ($v4 ? 32 : 128);
+        };
+
+        $gatewayRules = fn (string $family): Closure => function (Get $get) use ($family): Closure {
+            return function ($attribute, $value, $fail) use ($family, $get): void {
+                if (blank($value)) {
+                    return;
+                }
+
+                $range = trim((string) $get("{$family}_range"));
+
+                if ($range === '') {
+                    $fail(trans('admin/node.networks.gateway_needs_range'));
+
+                    return;
+                }
+
+                if (!NetworkInterfaceAssignmentService::ipInCidr(trim((string) $value), $range)) {
+                    $fail(trans('admin/node.networks.gateway_outside_range'));
+                }
+            };
+        };
+
+        return $table
+            ->relationship(null)
+            ->query(null)
+            ->recordAction(null)
+            ->recordUrl(null)
+            ->heading(null)
+            ->paginated(false)
+            ->records(fn () => collect($node->dockerNetworks())
+                ->map(fn (array $network) => [...$network, '__key' => $network['name']])
+                ->all())
+            ->columns([
+                TextColumn::make('name')
+                    ->label(trans('admin/node.networks.name')),
+                TextColumn::make('ipv4_range')
+                    ->label(trans('admin/node.networks.ipv4_range'))
+                    ->state(fn (array $record) => $record['ipv4_enabled'] ? ($record['ipv4_range'] ?: trans('admin/node.enabled')) : null)
+                    ->placeholder(trans('admin/node.disabled')),
+                TextColumn::make('ipv4_gateway')
+                    ->label(trans('admin/node.networks.ipv4_gateway'))
+                    ->state(fn (array $record) => $record['ipv4_gateway'] ?: null)
+                    ->placeholder('-'),
+                TextColumn::make('ipv6_range')
+                    ->label(trans('admin/node.networks.ipv6_range'))
+                    ->state(fn (array $record) => $record['ipv6_enabled'] ? ($record['ipv6_range'] ?: trans('admin/node.enabled')) : null)
+                    ->placeholder(trans('admin/node.disabled')),
+                TextColumn::make('ipv6_gateway')
+                    ->label(trans('admin/node.networks.ipv6_gateway'))
+                    ->state(fn (array $record) => $record['ipv6_gateway'] ?: null)
+                    ->placeholder('-'),
+                TextColumn::make('interfaces_count')
+                    ->label(trans('admin/node.interfaces.title'))
+                    ->state(fn (array $record) => (int) ($interfaceCounts()->get($record['name']) ?? 0)),
+            ])
+            ->emptyStateHeading(trans('admin/node.networks.no_networks'))
+            ->recordActions([
+                Action::make('exclude_delete')
+                    ->label(trans('filament-actions::delete.single.label'))
+                    ->icon(TablerIcon::Trash)
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->modalHeading(trans('admin/node.networks.delete'))
+                    ->modalDescription(fn (array $record) => trans('admin/node.networks.delete_description', ['name' => $record['name']]))
+                    ->authorize(fn () => user()?->can('update', $node))
+                    ->visible(fn (array $record) => !$this->isReadOnly() && !in_array($record['name'], ['bridge', $node->defaultDockerNetworkName()], true))
+                    ->action(function (array $record) use ($node) {
+                        try {
+                            $node->deleteDockerNetwork($record['name']);
+
+                            Notification::make()
+                                ->title(trans('admin/node.networks.deleted', ['name' => $record['name']]))
+                                ->success()
+                                ->send();
+                        } catch (Exception $exception) {
+                            Notification::make()
+                                ->title(trans('admin/node.networks.delete_failed'))
+                                ->body($exception->getMessage())
+                                ->danger()
+                                ->send();
+                        }
+
+                        $this->resetTable();
+                    }),
+            ])
+            ->toolbarActions([
+                Action::make('refresh')
+                    ->hiddenLabel()
+                    ->icon(TablerIcon::Refresh)
+                    ->tooltip(trans('admin/node.refresh'))
+                    ->action(function () use ($node) {
+                        $node->dockerNetworks(refresh: true);
+                        $this->resetTable();
+                    }),
+                Action::make('create_network')
+                    ->hiddenLabel()
+                    ->icon(TablerIcon::Plus)
+                    ->tooltip(trans('admin/node.networks.create'))
+                    ->modalHeading(trans('admin/node.networks.create'))
+                    ->visible(fn () => !$this->isReadOnly())
+                    ->authorize(fn () => user()?->can('update', $node))
+                    ->schema([
+                        TextInput::make('name')
+                            ->label(trans('admin/node.networks.name'))
+                            ->inlineLabel()
+                            ->required()
+                            ->maxLength(255)
+                            ->regex('/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/'),
+                        Select::make('driver')
+                            ->label(trans('admin/node.networks.driver'))
+                            ->inlineLabel()
+                            ->options([
+                                'bridge' => 'bridge',
+                                'macvlan' => 'macvlan',
+                                'ipvlan' => 'ipvlan',
+                                'overlay' => 'overlay',
+                            ])
+                            ->default('bridge')
+                            ->selectablePlaceholder(false)
+                            ->required(),
+                        Toggle::make('enable_ipv4')
+                            ->label(trans('admin/node.networks.enable_ipv4'))
+                            ->inlineLabel()
+                            ->default(true)
+                            ->live(),
+                        TextInput::make('ipv4_range')
+                            ->label(trans('admin/node.networks.ipv4_range'))
+                            ->inlineLabel()
+                            ->placeholder('10.27.0.0/24')
+                            ->rule(fn () => function ($attribute, $value, $fail) use ($validPrefix): void {
+                                if (!$validPrefix($value, true)) {
+                                    $fail(trans('admin/node.networks.invalid_range'));
+                                }
+                            })
+                            ->visible(fn (Get $get) => (bool) $get('enable_ipv4')),
+                        TextInput::make('ipv4_gateway')
+                            ->label(trans('admin/node.networks.ipv4_gateway'))
+                            ->inlineLabel()
+                            ->placeholder('10.27.0.1')
+                            ->ipv4()
+                            ->rule($gatewayRules('ipv4'))
+                            ->visible(fn (Get $get) => (bool) $get('enable_ipv4')),
+                        Toggle::make('enable_ipv6')
+                            ->label(trans('admin/node.networks.enable_ipv6'))
+                            ->inlineLabel()
+                            ->default(false)
+                            ->live(),
+                        TextInput::make('ipv6_range')
+                            ->label(trans('admin/node.networks.ipv6_range'))
+                            ->inlineLabel()
+                            ->placeholder('fd00:27::/64')
+                            ->rule(fn () => function ($attribute, $value, $fail) use ($validPrefix): void {
+                                if (!$validPrefix($value, false)) {
+                                    $fail(trans('admin/node.networks.invalid_range'));
+                                }
+                            })
+                            ->visible(fn (Get $get) => (bool) $get('enable_ipv6')),
+                        TextInput::make('ipv6_gateway')
+                            ->label(trans('admin/node.networks.ipv6_gateway'))
+                            ->inlineLabel()
+                            ->placeholder('fd00:27::1')
+                            ->ipv6()
+                            ->rule($gatewayRules('ipv6'))
+                            ->visible(fn (Get $get) => (bool) $get('enable_ipv6')),
+                        Section::make(trans('admin/node.tabs.advanced_settings'))
+                            ->collapsible()
+                            ->collapsed()
+                            ->schema([
+                                Toggle::make('internal')
+                                    ->label(trans('admin/node.networks.internal'))
+                                    ->helperText(trans('admin/node.networks.internal_help'))
+                                    ->inlineLabel()
+                                    ->default(false),
+                                Toggle::make('attachable')
+                                    ->label(trans('admin/node.networks.attachable'))
+                                    ->helperText(trans('admin/node.networks.attachable_help'))
+                                    ->inlineLabel()
+                                    ->default(false),
+                                KeyValue::make('options')
+                                    ->label(trans('admin/node.networks.options'))
+                                    ->rule(fn () => function ($attribute, $value, $fail): void {
+                                        $options = (array) $value;
+
+                                        if (count($options) > 32) {
+                                            $fail(trans('admin/node.networks.too_many_options'));
+
+                                            return;
+                                        }
+
+                                        foreach ($options as $key => $option) {
+                                            if (trim((string) $key) === '' || strlen((string) $key) > 128 || strlen((string) $option) > 128) {
+                                                $fail(trans('admin/node.networks.invalid_option'));
+
+                                                return;
+                                            }
+                                        }
+                                    })
+                                    ->default([]),
+                            ]),
+                    ])
+                    ->action(function (array $data) use ($node) {
+                        $enableIpv4 = (bool) ($data['enable_ipv4'] ?? true);
+                        $enableIpv6 = (bool) ($data['enable_ipv6'] ?? false);
+
+                        try {
+                            $node->createDockerNetwork([
+                                'name' => trim((string) $data['name']),
+                                'driver' => (string) ($data['driver'] ?? 'bridge'),
+                                'enable_ipv4' => $enableIpv4,
+                                'enable_ipv6' => $enableIpv6,
+                                'ipv4_range' => $enableIpv4 ? trim((string) ($data['ipv4_range'] ?? '')) : '',
+                                'ipv4_gateway' => $enableIpv4 ? trim((string) ($data['ipv4_gateway'] ?? '')) : '',
+                                'ipv6_range' => $enableIpv6 ? trim((string) ($data['ipv6_range'] ?? '')) : '',
+                                'ipv6_gateway' => $enableIpv6 ? trim((string) ($data['ipv6_gateway'] ?? '')) : '',
+                                'internal' => (bool) ($data['internal'] ?? false),
+                                'attachable' => (bool) ($data['attachable'] ?? false),
+                                'options' => array_map(
+                                    fn ($value) => (string) $value,
+                                    array_filter(
+                                        (array) ($data['options'] ?? []),
+                                        fn ($value, $key) => filled($key) && $value !== null,
+                                        ARRAY_FILTER_USE_BOTH
+                                    )
+                                ),
+                            ]);
+
+                            Notification::make()
+                                ->title(trans('admin/node.networks.created', ['name' => $data['name']]))
+                                ->success()
+                                ->send();
+                        } catch (Exception $exception) {
+                            Notification::make()
+                                ->title(trans('admin/node.networks.create_failed'))
+                                ->body($exception->getMessage())
+                                ->danger()
+                                ->send();
+
+                            throw new Halt();
+                        }
+
+                        $this->resetTable();
+                    }),
+            ]);
+    }
+}

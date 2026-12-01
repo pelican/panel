@@ -16,4 +16,10 @@ return [
     'delete' => 'Delete',
     'locked' => 'Locked?',
     'locked_helper' => 'Locked allocations can only be deleted by admins',
+    'allocations' => 'Allocations',
+    'interfaces' => 'Interfaces',
+    'network' => 'Network',
+    'ipv4_address' => 'IPv4 Address',
+    'ipv6_address' => 'IPv6 Address',
+    'no_interfaces' => 'No Interfaces',
 ];

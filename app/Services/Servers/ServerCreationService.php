@@ -9,6 +9,7 @@ use App\Exceptions\Service\Deployment\NoViableAllocationException;
 use App\Exceptions\Service\Deployment\NoViableNodeException;
 use App\Models\Allocation;
 use App\Models\Egg;
+use App\Models\NetworkInterface;
 use App\Models\Objects\DeploymentObject;
 use App\Models\Server;
 use App\Models\User;
@@ -116,6 +117,10 @@ class ServerCreationService
                 $this->storeAssignedAllocations($server, $data);
             }
 
+            if (!empty($data['network_interfaces']) && is_array($data['network_interfaces'])) {
+                $this->storeAssignedNetworkInterfaces($server, $data['network_interfaces']);
+            }
+
             $this->storeEggVariables($server, $eggVariableData);
 
             if ($beforeDaemon) {
@@ -201,6 +206,34 @@ class ServerCreationService
                 $allocation->is_locked = true;
                 $allocation->save();
             });
+    }
+
+    /**
+     * Configure the network interfaces assigned to this server.
+     *
+     * @param  array<int|string>  $interfaceIds
+     *
+     * @throws DisplayException
+     */
+    private function storeAssignedNetworkInterfaces(Server $server, array $interfaceIds): void
+    {
+        $interfaces = NetworkInterface::query()
+            ->where('node_id', $server->node_id)
+            ->whereIn('id', array_values(array_unique(array_filter($interfaceIds))))
+            ->whereNull('server_id')
+            ->lockForUpdate()
+            ->get();
+
+        $seenNetworks = [];
+        foreach ($interfaces as $interface) {
+            if (isset($seenNetworks[$interface->network])) {
+                throw new DisplayException(trans('exceptions.network_interfaces.server_already_attached', ['network' => $interface->network]));
+            }
+
+            $seenNetworks[$interface->network] = true;
+            $interface->server_id = $server->id;
+            $interface->save();
+        }
     }
 
     /**

@@ -59,6 +59,7 @@ class ServerConfigurationStructureService
      *         force_outgoing_ip: bool,
      *         default: array{ip: string, port: int},
      *         mappings: array<string, array<int>>,
+     *         additional_networks: object,
      *     },
      *     egg: array{id: string|null, file_denylist: string[]|null, features: string[][]},
      *     labels?: array<mixed>,
@@ -100,6 +101,7 @@ class ServerConfigurationStructureService
                     'port' => $server->allocation->port ?? 0,
                 ],
                 'mappings' => $server->getAllocationMappings(),
+                'additional_networks' => (object) $server->getAdditionalNetworks(),
             ],
             'egg' => [
                 'id' => $server->egg->uuid,
