@@ -322,9 +322,10 @@ class NetworksRelationManager extends RelationManager
                     ->schema([
                         Html::make(new HtmlString(
                             '<style>
-                                .fi-input-wrp:has(.gw-toggle) { position: relative; }
-                                /* Outside the field, in the gutter before it, so the box stays aligned. */
-                                .fi-input-wrp:has(.gw-toggle) .fi-input-wrp-prefix { position: absolute; inset-inline-end: 100%; margin-inline-end: 0.4rem; top: 50%; transform: translateY(-50%); }
+                                .fi-input-wrp:has(.gw-toggle) { position: relative; z-index: 1; }
+                                /* Outside the field, in the gutter before it, so the box stays aligned.
+                                   The z-index lifts it over the label column, which paints later. */
+                                .fi-input-wrp:has(.gw-toggle) .fi-input-wrp-prefix { position: absolute; inset-inline-end: 100%; margin-inline-end: 0.4rem; top: 50%; transform: translateY(-50%); z-index: 2; }
                             </style>'
                         )),
                         TextInput::make('name')
