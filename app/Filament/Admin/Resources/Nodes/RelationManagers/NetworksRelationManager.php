@@ -17,6 +17,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Schemas\Components\Html;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
@@ -25,6 +26,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\HtmlString;
 
 /**
  * @method Node getOwnerRecord()
@@ -318,6 +320,13 @@ class NetworksRelationManager extends RelationManager
                     ->visible(fn () => !$this->isReadOnly())
                     ->authorize(fn () => user()?->can('update', $node))
                     ->schema([
+                        Html::make(new HtmlString(
+                            '<style>
+                                .fi-input-wrp:has(.gw-toggle) { position: relative; }
+                                .fi-input-wrp:has(.gw-toggle) .fi-input-wrp-prefix { position: absolute; inset-inline-start: 0.5rem; top: 50%; transform: translateY(-50%); }
+                                .fi-input-wrp:has(.gw-toggle) .fi-input { padding-inline-start: 2.5rem; }
+                            </style>'
+                        )),
                         TextInput::make('name')
                             ->label(trans('admin/node.networks.name'))
                             ->inlineLabel()
@@ -396,6 +405,7 @@ class NetworksRelationManager extends RelationManager
                                     ->icon(fn (Get $get) => $get('set_ipv4_gateway') ? TablerIcon::Checkbox : TablerIcon::Square)
                                     ->color(fn (Get $get) => $get('set_ipv4_gateway') ? 'primary' : 'gray')
                                     ->tooltip(trans('admin/node.networks.set_gateway'))
+                                    ->extraAttributes(['class' => 'gw-toggle'])
                                     ->action(fn (Get $get, Set $set) => $set('set_ipv4_gateway', !$get('set_ipv4_gateway')))
                             )
                             ->disabled(fn (Get $get) => !$get('set_ipv4_gateway'))
@@ -427,6 +437,7 @@ class NetworksRelationManager extends RelationManager
                                     ->icon(fn (Get $get) => $get('set_ipv6_gateway') ? TablerIcon::Checkbox : TablerIcon::Square)
                                     ->color(fn (Get $get) => $get('set_ipv6_gateway') ? 'primary' : 'gray')
                                     ->tooltip(trans('admin/node.networks.set_gateway'))
+                                    ->extraAttributes(['class' => 'gw-toggle'])
                                     ->action(fn (Get $get, Set $set) => $set('set_ipv6_gateway', !$get('set_ipv6_gateway')))
                             )
                             ->disabled(fn (Get $get) => !$get('set_ipv6_gateway'))

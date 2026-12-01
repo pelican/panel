@@ -256,6 +256,7 @@ return [
         'attachable_help' => 'Lets regular containers join this network by hand, which is only needed for swarm services. Wings attaches servers either way, so leave this off unless you run a swarm.',
         'options' => 'Driver Options',
         'invalid_range' => 'Enter a subnet in CIDR notation, for example 10.27.0.0/24.',
+        'set_gateway' => 'Set a gateway',
         'gateway_needs_range' => 'A gateway needs a subnet to sit in.',
         'gateway_outside_range' => 'The gateway must be inside the subnet.',
         'too_many_options' => 'At most 32 driver options are supported.',
