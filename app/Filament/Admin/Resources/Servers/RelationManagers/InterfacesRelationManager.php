@@ -43,10 +43,13 @@ class InterfacesRelationManager extends RelationManager
         $node = $server->node;
         $networks = fn () => once(fn () => $node->dockerNetworks());
 
-        $isMissingNetwork = function (NetworkInterface $record) use ($node, $networks): bool {
-            $available = $networks();
+        $problem = function (NetworkInterface $record) use ($node, $networks): ?string {
+            // An empty list on an unreachable node proves nothing, so only judge what the node answered.
+            if (!cache()->has("nodes.$node->id.docker_networks")) {
+                return null;
+            }
 
-            return cache()->has("nodes.$node->id.docker_networks") && !array_key_exists($record->network, $available);
+            return $record->problemAgainst($networks()[$record->network] ?? null);
         };
 
         return $table
@@ -61,9 +64,9 @@ class InterfacesRelationManager extends RelationManager
                     ->label(trans('admin/server.interfaces.network'))
                     ->searchable()
                     ->sortable()
-                    ->icon(fn (NetworkInterface $record) => $isMissingNetwork($record) ? TablerIcon::AlertTriangle : null)
-                    ->color(fn (NetworkInterface $record) => $isMissingNetwork($record) ? 'warning' : null)
-                    ->tooltip(fn (NetworkInterface $record) => $isMissingNetwork($record) ? trans('admin/node.interfaces.missing_network', ['network' => $record->network]) : null),
+                    ->icon(fn (NetworkInterface $record) => $problem($record) ? TablerIcon::AlertTriangle : null)
+                    ->color(fn (NetworkInterface $record) => $problem($record) ? 'warning' : null)
+                    ->tooltip(fn (NetworkInterface $record) => $problem($record)),
                 TextColumn::make('ipv4_address')
                     ->label(trans('admin/server.interfaces.ipv4_address'))
                     ->searchable()
@@ -102,7 +105,7 @@ class InterfacesRelationManager extends RelationManager
                     ->hiddenLabel()
                     ->tooltip(trans('admin/server.interfaces.create'))
                     ->modalHeading(trans('admin/server.interfaces.create'))
-                    ->icon(TablerIcon::PlugConnected)
+                    ->icon(TablerIcon::Plus)
                     ->createAnother(false)
                     ->schema(fn () => NodeInterfacesRelationManager::getCreateFormSchema($this->getOwnerRecord()->node, $this->getOwnerRecord()))
                     ->action(function (array $data, NetworkInterfaceAssignmentService $service) {
@@ -120,6 +123,7 @@ class InterfacesRelationManager extends RelationManager
                     }),
                 AssociateAction::make()
                     ->hidden(fn () => $this->isReadOnly())
+                    ->icon(TablerIcon::PlugConnected)
                     ->associateAnother(false)
                     ->preloadRecordSelect()
                     ->recordSelectOptionsQuery(fn (Builder $query) => $query

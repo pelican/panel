@@ -2,6 +2,8 @@
 
 namespace App\Filament\Server\Widgets;
 
+use App\Enums\TablerIcon;
+use App\Models\NetworkInterface;
 use App\Models\Server;
 use Filament\Facades\Filament;
 use Filament\Tables\Columns\TextColumn;
@@ -17,6 +19,15 @@ class ServerInterfacesWidget extends TableWidget
     {
         /** @var Server $server */
         $server = Filament::getTenant();
+        $node = $server->node;
+
+        $problem = function (NetworkInterface $interface) use ($node): ?string {
+            if (!cache()->has("nodes.$node->id.docker_networks")) {
+                return null;
+            }
+
+            return $interface->problemAgainst($node->dockerNetworks()[$interface->network] ?? null);
+        };
 
         return $table
             ->heading(trans('server/network.interfaces'))
@@ -24,7 +35,10 @@ class ServerInterfacesWidget extends TableWidget
             ->paginated(false)
             ->columns([
                 TextColumn::make('network')
-                    ->label(trans('server/network.network')),
+                    ->label(trans('server/network.network'))
+                    ->icon(fn (NetworkInterface $interface) => $problem($interface) ? TablerIcon::AlertTriangle : null)
+                    ->color(fn (NetworkInterface $interface) => $problem($interface) ? 'warning' : null)
+                    ->tooltip(fn (NetworkInterface $interface) => $problem($interface)),
                 TextColumn::make('ipv4_address')
                     ->label(trans('server/network.ipv4_address'))
                     ->placeholder('-'),

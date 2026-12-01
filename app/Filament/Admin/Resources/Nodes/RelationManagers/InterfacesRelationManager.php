@@ -47,10 +47,13 @@ class InterfacesRelationManager extends RelationManager
         $node = $this->getOwnerRecord();
         $networks = fn () => once(fn () => $node->dockerNetworks());
 
-        $isMissingNetwork = function (NetworkInterface $record) use ($node, $networks): bool {
-            $available = $networks();
+        $problem = function (NetworkInterface $record) use ($node, $networks): ?string {
+            // An empty list on an unreachable node proves nothing, so only judge what the node answered.
+            if (!cache()->has("nodes.$node->id.docker_networks")) {
+                return null;
+            }
 
-            return cache()->has("nodes.$node->id.docker_networks") && !array_key_exists($record->network, $available);
+            return $record->problemAgainst($networks()[$record->network] ?? null);
         };
 
         return $table
@@ -71,9 +74,9 @@ class InterfacesRelationManager extends RelationManager
                     ->label(trans('admin/node.interfaces.network'))
                     ->searchable()
                     ->sortable()
-                    ->icon(fn (NetworkInterface $record) => $isMissingNetwork($record) ? TablerIcon::AlertTriangle : null)
-                    ->color(fn (NetworkInterface $record) => $isMissingNetwork($record) ? 'warning' : null)
-                    ->tooltip(fn (NetworkInterface $record) => $isMissingNetwork($record) ? trans('admin/node.interfaces.missing_network', ['network' => $record->network]) : null),
+                    ->icon(fn (NetworkInterface $record) => $problem($record) ? TablerIcon::AlertTriangle : null)
+                    ->color(fn (NetworkInterface $record) => $problem($record) ? 'warning' : null)
+                    ->tooltip(fn (NetworkInterface $record) => $problem($record)),
                 TextColumn::make('ipv4_address')
                     ->label(trans('admin/node.interfaces.ipv4_address'))
                     ->searchable()
@@ -103,7 +106,7 @@ class InterfacesRelationManager extends RelationManager
             ->toolbarActions([
                 CreateAction::make()
                     ->createAnother(false)
-                    ->icon(TablerIcon::PlugConnected)
+                    ->icon(TablerIcon::Plus)
                     ->modalHeading(trans('admin/node.interfaces.create'))
                     ->tooltip(trans('admin/node.interfaces.create'))
                     ->visible(fn () => !$this->isReadOnly())

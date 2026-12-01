@@ -268,6 +268,9 @@ return [
         'deleted' => 'Deleted Docker network :name',
         'delete_failed' => 'Could not delete Docker network',
         'no_networks' => 'No Networks',
+        'existing_interfaces' => ':count interface already uses this name. The subnet below is filled in from its addresses, widen it as needed.|:count interfaces already use this name. The subnet below is filled in from their addresses, widen it as needed.',
+        'created_unusable' => ':count existing interface no longer fits|:count existing interfaces no longer fit',
+        'created_unusable_body' => 'They stay attached and will make their servers fail at start, so adjust the subnet or recreate them.',
     ],
     'interfaces' => [
         'title' => 'Interfaces',
@@ -279,6 +282,9 @@ return [
         'no_interfaces' => 'No Interfaces',
         'subnet_help' => 'Subnet: :subnet (Gateway: :gateway)',
         'missing_network' => 'Network ":network" was not found on this node',
+        'family_disabled' => 'Address :ip is set but IPv4/IPv6 is disabled on network ":network"',
+        'ip_is_gateway' => 'Address :ip is the gateway of network ":network"',
+        'ip_outside_range' => 'Address :ip is outside the :range subnet of network ":network"',
     ],
     'wings_config' => [
         'title' => 'Extra Configuration',

@@ -159,6 +159,33 @@ it('prevents deleting an assigned interface and releases interfaces on dissociat
         ->notes->toBeNull();
 });
 
+it('reports an interface that no longer fits its network', function () {
+    $interface = NetworkInterface::factory()->create([
+        'network' => 'dual_net',
+        'ipv4_address' => '10.99.0.5',
+        'ipv6_address' => null,
+    ]);
+
+    $network = [
+        'ipv4_enabled' => true,
+        'ipv6_enabled' => false,
+        'ipv4_range' => '10.27.0.0/24',
+        'ipv6_range' => '',
+        'ipv4_gateway' => '10.27.0.1',
+        'ipv6_gateway' => '',
+    ];
+
+    expect($interface->problemAgainst($network))->toContain('10.99.0.5')
+        ->and($interface->problemAgainst(null))->toContain('dual_net');
+
+    $interface->update(['ipv4_address' => '10.27.0.42']);
+    expect($interface->problemAgainst($network))->toBeNull();
+
+    // The family was switched off on the network after the address was handed out.
+    $interface->update(['ipv6_address' => 'fd00:27::42']);
+    expect($interface->problemAgainst($network))->toContain('fd00:27::42');
+});
+
 it('omits empty driver options but sends them as a JSON object otherwise', function () {
     $node = Node::factory()->create();
     Http::fake(['*/api/system/docker/networks' => Http::response([])]);

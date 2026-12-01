@@ -157,6 +157,92 @@ it('rejects a bad subnet or an out-of-range gateway before calling wings', funct
     Http::assertNotSent(fn ($request) => $request->method() === 'POST');
 });
 
+it('flags interfaces whose address the network no longer serves', function () {
+    $node = Node::factory()->create();
+
+    $missing = NetworkInterface::factory()->create([
+        'node_id' => $node->id,
+        'network' => 'gone_net',
+        'ipv4_address' => '10.30.0.5',
+    ]);
+
+    $outside = NetworkInterface::factory()->create([
+        'node_id' => $node->id,
+        'network' => 'secondary_net',
+        'ipv4_address' => '10.99.0.5',
+    ]);
+
+    $gateway = NetworkInterface::factory()->create([
+        'node_id' => $node->id,
+        'network' => 'secondary_net',
+        'ipv4_address' => '10.27.0.1',
+    ]);
+
+    $healthy = NetworkInterface::factory()->create([
+        'node_id' => $node->id,
+        'network' => 'secondary_net',
+        'ipv4_address' => '10.27.0.20',
+    ]);
+
+    livewire(NodeInterfacesRelationManager::class, ['ownerRecord' => $node, 'pageClass' => EditNode::class])
+        ->assertSuccessful();
+
+    expect($missing->problemAgainst(null))->toContain('gone_net')
+        ->and($outside->problemAgainst([
+            'ipv4_enabled' => true,
+            'ipv6_enabled' => false,
+            'ipv4_range' => '10.27.0.0/24',
+            'ipv6_range' => '',
+            'ipv4_gateway' => '10.27.0.1',
+            'ipv6_gateway' => '',
+        ]))->toContain('10.99.0.5')
+        ->and($gateway->problemAgainst([
+            'ipv4_enabled' => true,
+            'ipv6_enabled' => false,
+            'ipv4_range' => '10.27.0.0/24',
+            'ipv6_range' => '',
+            'ipv4_gateway' => '10.27.0.1',
+            'ipv6_gateway' => '',
+        ]))->toContain('gateway')
+        ->and($healthy->problemAgainst([
+            'ipv4_enabled' => true,
+            'ipv6_enabled' => false,
+            'ipv4_range' => '10.27.0.0/24',
+            'ipv6_range' => '',
+            'ipv4_gateway' => '10.27.0.1',
+            'ipv6_gateway' => '',
+        ]))->toBeNull();
+});
+
+it('suggests the existing address space when recreating a network', function () {
+    $node = Node::factory()->create();
+
+    NetworkInterface::factory()->create([
+        'node_id' => $node->id,
+        'network' => 'secondary_net',
+        'ipv4_address' => '10.27.0.40',
+    ]);
+    NetworkInterface::factory()->create([
+        'node_id' => $node->id,
+        'network' => 'secondary_net',
+        'ipv4_address' => '10.27.0.1',
+        'ipv6_address' => 'fd00:27::40',
+    ]);
+
+    livewire(NetworksRelationManager::class, ['ownerRecord' => $node, 'pageClass' => EditNode::class])
+        ->mountAction(TestAction::make('create_network')->table())
+        ->fillForm(['name' => 'secondary_net'])
+        ->assertSchemaStateSet([
+            'enable_ipv4' => true,
+            'enable_ipv6' => true,
+            'ipv4_range' => '10.27.0.0/24',
+            // .1 is held by an interface, so the gateway steps past it.
+            'ipv4_gateway' => '10.27.0.2',
+            'ipv6_range' => 'fd00:27::/64',
+            'ipv6_gateway' => 'fd00:27::1',
+        ]);
+});
+
 it('renders server interfaces read-only in the server panel widget', function () {
     [$user, $server] = generateTestAccount([SubuserPermission::AllocationRead]);
     $interface = NetworkInterface::factory()->forServer($server)->create([

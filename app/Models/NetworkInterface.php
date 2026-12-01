@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Exceptions\Service\Allocation\ServerUsingAllocationException;
+use App\Services\Allocations\NetworkInterfaceAssignmentService;
 use App\Traits\HasValidation;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -111,5 +112,56 @@ class NetworkInterface extends Model
     public function node(): BelongsTo
     {
         return $this->belongsTo(Node::class);
+    }
+
+    /**
+     * The reason this interface no longer works on the given network, or null when it does.
+     *
+     * A network that was deleted and recreated with another subnet leaves its interfaces
+     * pointing at addresses it no longer serves, so the live network is checked against
+     * every address before the container is allowed to fail at Docker.
+     *
+     * @param  null|array{
+     *     ipv4_enabled: bool,
+     *     ipv6_enabled: bool,
+     *     ipv4_range: string,
+     *     ipv6_range: string,
+     *     ipv4_gateway: string,
+     *     ipv6_gateway: string,
+     * }  $network  null when the node no longer has the network
+     */
+    public function problemAgainst(?array $network): ?string
+    {
+        if ($network === null) {
+            return trans('admin/node.interfaces.missing_network', ['network' => $this->network]);
+        }
+
+        $families = ['ipv4' => $this->ipv4_address, 'ipv6' => $this->ipv6_address];
+
+        foreach ($families as $family => $address) {
+            if ($address === null) {
+                continue;
+            }
+
+            if (!$network["{$family}_enabled"]) {
+                return trans('admin/node.interfaces.family_disabled', ['ip' => $address, 'network' => $this->network]);
+            }
+
+            $gateway = $network["{$family}_gateway"];
+            if ($gateway !== '' && NetworkInterfaceAssignmentService::sameIp($address, $gateway)) {
+                return trans('admin/node.interfaces.ip_is_gateway', ['ip' => $address, 'network' => $this->network]);
+            }
+
+            $range = $network["{$family}_range"];
+            if ($range !== '' && !NetworkInterfaceAssignmentService::ipInCidr($address, $range)) {
+                return trans('admin/node.interfaces.ip_outside_range', [
+                    'ip' => $address,
+                    'network' => $this->network,
+                    'range' => $range,
+                ]);
+            }
+        }
+
+        return null;
     }
 }

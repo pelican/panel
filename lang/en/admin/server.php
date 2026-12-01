@@ -167,7 +167,7 @@ return [
         'ipv4_address' => 'IPv4 Address',
         'ipv6_address' => 'IPv6 Address',
         'create' => 'Create Interface',
-        'add' => 'Add Interface',
+        'add' => 'Add Existing Interface',
         'remove' => 'Remove Interface',
         'select' => 'Select Interfaces',
         'no_interfaces' => 'No Interfaces',

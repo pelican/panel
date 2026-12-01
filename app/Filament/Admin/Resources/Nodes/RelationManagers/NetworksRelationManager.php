@@ -3,6 +3,7 @@
 namespace App\Filament\Admin\Resources\Nodes\RelationManagers;
 
 use App\Enums\TablerIcon;
+use App\Models\NetworkInterface;
 use App\Models\Node;
 use App\Services\Allocations\NetworkInterfaceAssignmentService;
 use BackedEnum;
@@ -17,9 +18,11 @@ use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Exceptions\Halt;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -39,6 +42,102 @@ class NetworksRelationManager extends RelationManager
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
     {
         return user()?->can('view', $ownerRecord) ?? false;
+    }
+
+    /**
+     * Interfaces that already reference the given network name, for example the leftovers
+     * of a network that was deleted and is now being created again.
+     *
+     * @return Collection<int, NetworkInterface>
+     */
+    private static function interfacesOn(Node $node, ?string $name): Collection
+    {
+        $name = trim((string) $name);
+        if ($name === '') {
+            return new Collection();
+        }
+
+        return $node->networkInterfaces()->where('network', $name)->get();
+    }
+
+    /**
+     * A subnet that keeps every given address inside it, masked at a /24 or /64 so the
+     * admin has a working starting point to widen.
+     *
+     * @param  string[]  $addresses
+     */
+    private static function suggestRange(string $family, array $addresses): string
+    {
+        $packed = @inet_pton($addresses[0]);
+        if ($packed === false) {
+            return '';
+        }
+
+        $bits = $family === 'ipv4' ? 24 : 64;
+        $network = substr($packed, 0, intdiv($bits, 8)) . str_repeat("\0", strlen($packed) - intdiv($bits, 8));
+        $address = @inet_ntop($network);
+
+        return $address === false ? '' : $address . '/' . $bits;
+    }
+
+    /**
+     * The first host after the network address that no existing interface holds.
+     *
+     * @param  string[]  $used
+     */
+    private static function suggestGateway(string $family, string $range, array $used): string
+    {
+        if ($range === '') {
+            return '';
+        }
+
+        $packed = @inet_pton(explode('/', $range, 2)[0]);
+        if ($packed === false) {
+            return '';
+        }
+
+        // Skip the network address itself, then walk up until a free host is found.
+        while (true) {
+            for ($i = strlen($packed) - 1; $i >= 0; $i--) {
+                $packed[$i] = chr((ord($packed[$i]) + 1) & 0xFF);
+                if ($packed[$i] !== "\0") {
+                    break;
+                }
+            }
+
+            $candidate = @inet_ntop($packed);
+            if ($candidate === false) {
+                return '';
+            }
+
+            if (!self::inList($candidate, $used) && !self::isNetworkAddress($candidate, $family)) {
+                return $candidate;
+            }
+        }
+    }
+
+    /** @param string[] $addresses */
+    private static function inList(string $address, array $addresses): bool
+    {
+        foreach ($addresses as $known) {
+            if (NetworkInterfaceAssignmentService::sameIp($address, $known)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function isNetworkAddress(string $address, string $family): bool
+    {
+        $packed = @inet_pton($address);
+        if ($packed === false) {
+            return false;
+        }
+
+        $host = $family === 'ipv4' ? 1 : 8;
+
+        return trim(substr($packed, -$host), "\0") === '';
     }
 
     public function table(Table $table): Table
@@ -172,7 +271,38 @@ class NetworksRelationManager extends RelationManager
                             ->inlineLabel()
                             ->required()
                             ->maxLength(255)
-                            ->regex('/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/'),
+                            ->regex('/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/')
+                            ->live(debounce: 500)
+                            ->afterStateUpdated(function (?string $state, Set $set) use ($node) {
+                                // A recreated network with the same name has to keep serving the
+                                // interfaces that outlived the original, so seed the form with
+                                // the address space those interfaces already use.
+                                $interfaces = self::interfacesOn($node, $state);
+                                if ($interfaces->isEmpty()) {
+                                    return;
+                                }
+
+                                $ipv4 = $interfaces->pluck('ipv4_address')->filter()->values()->all();
+                                $ipv6 = $interfaces->pluck('ipv6_address')->filter()->values()->all();
+
+                                $set('enable_ipv4', $ipv4 !== []);
+                                $set('enable_ipv6', $ipv6 !== []);
+
+                                if ($ipv4 !== []) {
+                                    $range = self::suggestRange('ipv4', $ipv4);
+                                    $set('ipv4_range', $range);
+                                    $set('ipv4_gateway', self::suggestGateway('ipv4', $range, $ipv4));
+                                }
+
+                                if ($ipv6 !== []) {
+                                    $range = self::suggestRange('ipv6', $ipv6);
+                                    $set('ipv6_range', $range);
+                                    $set('ipv6_gateway', self::suggestGateway('ipv6', $range, $ipv6));
+                                }
+                            })
+                            ->helperText(fn (?string $state) => self::interfacesOn($node, $state)->isEmpty()
+                                ? null
+                                : trans('admin/node.networks.existing_interfaces', ['count' => self::interfacesOn($node, $state)->count()])),
                         Select::make('driver')
                             ->label(trans('admin/node.networks.driver'))
                             ->inlineLabel()
@@ -270,7 +400,7 @@ class NetworksRelationManager extends RelationManager
                         $enableIpv6 = (bool) ($data['enable_ipv6'] ?? false);
 
                         try {
-                            $node->createDockerNetwork([
+                            $network = $node->createDockerNetwork([
                                 'name' => trim((string) $data['name']),
                                 'driver' => (string) ($data['driver'] ?? 'bridge'),
                                 'enable_ipv4' => $enableIpv4,
@@ -295,6 +425,23 @@ class NetworksRelationManager extends RelationManager
                                 ->title(trans('admin/node.networks.created', ['name' => $data['name']]))
                                 ->success()
                                 ->send();
+
+                            // The network exists again, but its old interfaces only work if the
+                            // recreated subnet still serves their addresses.
+                            $recreated = ['ipv4_enabled' => $enableIpv4, 'ipv6_enabled' => $enableIpv6]
+                                + array_intersect_key($network, array_flip(['ipv4_range', 'ipv6_range', 'ipv4_gateway', 'ipv6_gateway']));
+
+                            $unusable = self::interfacesOn($node, $data['name'])
+                                ->filter(fn (NetworkInterface $interface) => $interface->problemAgainst($recreated) !== null);
+
+                            if ($unusable->isNotEmpty()) {
+                                Notification::make()
+                                    ->title(trans('admin/node.networks.created_unusable', ['count' => $unusable->count()]))
+                                    ->body(trans('admin/node.networks.created_unusable_body'))
+                                    ->warning()
+                                    ->persistent()
+                                    ->send();
+                            }
                         } catch (Exception $exception) {
                             Notification::make()
                                 ->title(trans('admin/node.networks.create_failed'))
