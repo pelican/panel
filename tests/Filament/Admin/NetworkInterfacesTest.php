@@ -133,14 +133,16 @@ it('re-syncs the network list after creating or deleting a network', function ()
 
     $networkGets = fn () => Http::recorded(fn ($request) => $request->method() === 'GET')->count();
 
+    // Mount first, so the baseline already includes the GET the first render makes.
+    $table = livewire(NetworksRelationManager::class, ['ownerRecord' => $node, 'pageClass' => EditNode::class]);
+
     $before = $networkGets();
 
-    livewire(NetworksRelationManager::class, ['ownerRecord' => $node, 'pageClass' => EditNode::class])
-        ->callAction(TestAction::make('create_network')->table(), [
-            'name' => 'brand_new',
-            'driver' => 'bridge',
-            'enable_ipv4' => true,
-        ])
+    $table->callAction(TestAction::make('create_network')->table(), [
+        'name' => 'brand_new',
+        'driver' => 'bridge',
+        'enable_ipv4' => true,
+    ])
         ->assertHasNoFormErrors();
 
     expect($networkGets())->toBeGreaterThan($before);
@@ -169,7 +171,7 @@ it('rejects a bad subnet or an out-of-range gateway before calling wings', funct
         ->callAction(TestAction::make('create_network')->table(), [
             'name' => 'bad_gateway',
             'enable_ipv4' => true,
-            'specify_gateway' => true,
+            'set_ipv4_gateway' => true,
             'ipv4_range' => '10.27.0.0/24',
             'ipv4_gateway' => '10.28.0.1',
         ])
@@ -256,8 +258,8 @@ it('suggests the existing address space when recreating a network', function () 
         ->assertSchemaStateSet([
             'enable_ipv4' => true,
             'enable_ipv6' => true,
-            // The smallest block covering 10.27.0.1 and 10.27.0.40.
-            'ipv4_range' => '10.27.0.0/26',
+            // The smallest block covering 10.27.0.1 and 10.27.0.40, floored at a /24.
+            'ipv4_range' => '10.27.0.0/24',
             // .1 is held by an interface, so the gateway steps past it.
             'ipv4_gateway' => '10.27.0.2',
             'ipv6_range' => 'fd00:27::/64',
@@ -348,6 +350,12 @@ it('authorizes every interface write against the allocation ability', function (
         ->and($viewer->can('attach', $interface))->toBeFalse()
         ->and($viewer->can('detach', $interface))->toBeFalse();
 
+    // The inline notes editor has to be closed to them too, since it skips the policy.
+    $column = livewire(ServerInterfacesRelationManager::class, ['ownerRecord' => $server, 'pageClass' => ViewServer::class])
+        ->instance()->getTable()->getColumn('notes');
+
+    expect($column->record($interface)->isDisabled())->toBeTrue();
+
     [$editor] = generateTestAccount([]);
     // Owning the server is what lets them open the edit page at all.
     $server->update(['owner_id' => $editor->id]);
@@ -370,6 +378,11 @@ it('authorizes every interface write against the allocation ability', function (
         ->assertActionVisible(TestAction::make(AssociateAction::class)->table())
         ->assertActionVisible(TestAction::make(DissociateBulkAction::class)->table())
         ->assertActionVisible(TestAction::make(DissociateAction::class)->table($interface));
+
+    $column = livewire(ServerInterfacesRelationManager::class, ['ownerRecord' => $server, 'pageClass' => EditServer::class])
+        ->instance()->getTable()->getColumn('notes');
+
+    expect($column->record($interface)->isDisabled())->toBeFalse();
 });
 
 it('creates an internal network without a gateway by default', function () {
@@ -378,8 +391,13 @@ it('creates an internal network without a gateway by default', function () {
 
     livewire(NetworksRelationManager::class, ['ownerRecord' => $node, 'pageClass' => EditNode::class])
         ->mountAction(TestAction::make('create_network')->table())
-        ->assertSchemaStateSet(['specify_gateway' => false]);
+        ->assertSchemaStateSet(['set_ipv4_gateway' => false])
+        // Locked until the checkbox in the field's label is ticked.
+        ->assertFormFieldDisabled('ipv4_gateway')
+        ->set('mountedActions.0.data.set_ipv4_gateway', true)
+        ->assertFormFieldEnabled('ipv4_gateway');
 
+    // A gateway typed into the greyed out box is not sent until it is ticked.
     livewire(NetworksRelationManager::class, ['ownerRecord' => $node, 'pageClass' => EditNode::class])
         ->callAction(TestAction::make('create_network')->table(), [
             'name' => 'intranet',
@@ -393,6 +411,18 @@ it('creates an internal network without a gateway by default', function () {
         && $request['ipv4_range'] === '10.50.0.0/24'
         && $request['ipv4_gateway'] === ''
         && $request['internal'] === true);
+
+    livewire(NetworksRelationManager::class, ['ownerRecord' => $node, 'pageClass' => EditNode::class])
+        ->callAction(TestAction::make('create_network')->table(), [
+            'name' => 'routed',
+            'set_ipv4_gateway' => true,
+            'ipv4_range' => '10.51.0.0/24',
+            'ipv4_gateway' => '10.51.0.1',
+        ])
+        ->assertHasNoFormErrors();
+
+    Http::assertSent(fn ($request) => $request->method() === 'POST'
+        && $request['ipv4_gateway'] === '10.51.0.1');
 });
 
 it('renders server interfaces read-only in the server panel widget', function () {

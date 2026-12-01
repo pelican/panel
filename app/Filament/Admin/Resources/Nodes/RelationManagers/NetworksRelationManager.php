@@ -10,6 +10,7 @@ use BackedEnum;
 use Closure;
 use Exception;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -104,6 +105,10 @@ class NetworksRelationManager extends RelationManager
 
                 $prefix = min($prefix, $common);
             }
+
+            // Never hand back something narrower than a /24 or /64; the block is easier to
+            // fit alongside other networks and still holds every address.
+            $prefix = min($prefix, $family === 'ipv4' ? 24 : 64);
         }
 
         $network = substr($packed, 0, intdiv($prefix, 8));
@@ -161,7 +166,9 @@ class NetworksRelationManager extends RelationManager
         }
     }
 
-    /** @param string[] $addresses */
+    /**
+     * @param  string[]  $addresses
+     */
     private static function inList(string $address, array $addresses): bool
     {
         foreach ($addresses as $known) {
@@ -365,12 +372,6 @@ class NetworksRelationManager extends RelationManager
                             ->inlineLabel()
                             ->default(true)
                             ->live(),
-                        Toggle::make('specify_gateway')
-                            ->label(trans('admin/node.networks.specify_gateway'))
-                            ->helperText(trans('admin/node.networks.specify_gateway_help'))
-                            ->inlineLabel()
-                            ->default(false)
-                            ->live(),
                         TextInput::make('ipv4_range')
                             ->label(trans('admin/node.networks.ipv4_range'))
                             ->inlineLabel()
@@ -381,13 +382,24 @@ class NetworksRelationManager extends RelationManager
                                 }
                             })
                             ->visible(fn (Get $get) => (bool) $get('enable_ipv4')),
+                        Hidden::make('set_ipv4_gateway')->default(false),
                         TextInput::make('ipv4_gateway')
                             ->label(trans('admin/node.networks.ipv4_gateway'))
                             ->inlineLabel()
                             ->placeholder('10.27.0.1')
                             ->ipv4()
                             ->rule($gatewayRules('ipv4'))
-                            ->visible(fn (Get $get) => (bool) $get('enable_ipv4') && (bool) $get('specify_gateway')),
+                            // A prefix action renders inside the field, so the input keeps the
+                            // same left edge as every other one and the tick sits before it.
+                            ->prefixAction(
+                                Action::make('set_ipv4_gateway')
+                                    ->icon(fn (Get $get) => $get('set_ipv4_gateway') ? TablerIcon::Checkbox : TablerIcon::Square)
+                                    ->color(fn (Get $get) => $get('set_ipv4_gateway') ? 'primary' : 'gray')
+                                    ->tooltip(trans('admin/node.networks.set_gateway'))
+                                    ->action(fn (Get $get, Set $set) => $set('set_ipv4_gateway', !$get('set_ipv4_gateway')))
+                            )
+                            ->disabled(fn (Get $get) => !$get('set_ipv4_gateway'))
+                            ->visible(fn (Get $get) => (bool) $get('enable_ipv4')),
                         Toggle::make('enable_ipv6')
                             ->label(trans('admin/node.networks.enable_ipv6'))
                             ->inlineLabel()
@@ -403,13 +415,22 @@ class NetworksRelationManager extends RelationManager
                                 }
                             })
                             ->visible(fn (Get $get) => (bool) $get('enable_ipv6')),
+                        Hidden::make('set_ipv6_gateway')->default(false),
                         TextInput::make('ipv6_gateway')
                             ->label(trans('admin/node.networks.ipv6_gateway'))
                             ->inlineLabel()
                             ->placeholder('fd00:27::1')
                             ->ipv6()
                             ->rule($gatewayRules('ipv6'))
-                            ->visible(fn (Get $get) => (bool) $get('enable_ipv6') && (bool) $get('specify_gateway')),
+                            ->prefixAction(
+                                Action::make('set_ipv6_gateway')
+                                    ->icon(fn (Get $get) => $get('set_ipv6_gateway') ? TablerIcon::Checkbox : TablerIcon::Square)
+                                    ->color(fn (Get $get) => $get('set_ipv6_gateway') ? 'primary' : 'gray')
+                                    ->tooltip(trans('admin/node.networks.set_gateway'))
+                                    ->action(fn (Get $get, Set $set) => $set('set_ipv6_gateway', !$get('set_ipv6_gateway')))
+                            )
+                            ->disabled(fn (Get $get) => !$get('set_ipv6_gateway'))
+                            ->visible(fn (Get $get) => (bool) $get('enable_ipv6')),
                         Section::make(trans('admin/node.tabs.advanced_settings'))
                             ->collapsible()
                             ->collapsed()
@@ -449,7 +470,8 @@ class NetworksRelationManager extends RelationManager
                     ->action(function (array $data) use ($node) {
                         $enableIpv4 = (bool) ($data['enable_ipv4'] ?? true);
                         $enableIpv6 = (bool) ($data['enable_ipv6'] ?? false);
-                        $withGateway = (bool) ($data['specify_gateway'] ?? true);
+                        $setIpv4Gateway = (bool) ($data['set_ipv4_gateway'] ?? false);
+                        $setIpv6Gateway = (bool) ($data['set_ipv6_gateway'] ?? false);
 
                         try {
                             $network = $node->createDockerNetwork([
@@ -458,9 +480,9 @@ class NetworksRelationManager extends RelationManager
                                 'enable_ipv4' => $enableIpv4,
                                 'enable_ipv6' => $enableIpv6,
                                 'ipv4_range' => $enableIpv4 ? trim((string) ($data['ipv4_range'] ?? '')) : '',
-                                'ipv4_gateway' => $enableIpv4 && $withGateway ? trim((string) ($data['ipv4_gateway'] ?? '')) : '',
+                                'ipv4_gateway' => $enableIpv4 && $setIpv4Gateway ? trim((string) ($data['ipv4_gateway'] ?? '')) : '',
                                 'ipv6_range' => $enableIpv6 ? trim((string) ($data['ipv6_range'] ?? '')) : '',
-                                'ipv6_gateway' => $enableIpv6 && $withGateway ? trim((string) ($data['ipv6_gateway'] ?? '')) : '',
+                                'ipv6_gateway' => $enableIpv6 && $setIpv6Gateway ? trim((string) ($data['ipv6_gateway'] ?? '')) : '',
                                 'internal' => (bool) ($data['internal'] ?? false),
                                 'attachable' => (bool) ($data['attachable'] ?? false),
                                 'options' => array_map(

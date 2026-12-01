@@ -161,7 +161,7 @@ class Server extends Model implements HasAvatar, Validatable
     /**
      * The default relationships to load for all server models.
      */
-    protected $with = ['allocation'];
+    protected $with = ['allocation', 'networkInterfaces'];
 
     /**
      * Fields that are not mass assignable.

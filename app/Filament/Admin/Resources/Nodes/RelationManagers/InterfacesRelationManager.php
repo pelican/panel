@@ -52,6 +52,11 @@ class InterfacesRelationManager extends RelationManager
             // the request entirely and warnings never showed on a cold or expired cache.
             $available = $networks();
 
+            // A concurrent request may have filled the cache while this one failed.
+            if ($available === [] && cache()->has("nodes.$node->id.docker_networks")) {
+                $available = (array) cache()->get("nodes.$node->id.docker_networks", []);
+            }
+
             // An empty list on an unreachable node proves nothing, so only judge what it answered.
             if (!cache()->has("nodes.$node->id.docker_networks")) {
                 return null;
@@ -94,7 +99,8 @@ class InterfacesRelationManager extends RelationManager
                 TextInputColumn::make('notes')
                     ->label(trans('admin/node.table.allocation_notes'))
                     ->placeholder(trans('admin/node.table.no_notes'))
-                    ->disabled(fn () => $this->isReadOnly()),
+                    // Inline column updates do not run the model policy on their own.
+                    ->disabled(fn (NetworkInterface $record) => $this->isReadOnly() || user()?->cannot('update', $record)),
                 TextColumn::make('server.name')
                     ->label(trans('admin/node.table.servers'))
                     ->placeholder(trans('admin/node.table.no_server'))
@@ -132,6 +138,7 @@ class InterfacesRelationManager extends RelationManager
                     }),
                 DeleteBulkAction::make()
                     ->authorize(fn () => user()?->can('delete', NetworkInterface::class))
+                    ->authorizeIndividualRecords('delete')
                     ->hidden(fn () => $this->isReadOnly()),
             ]);
     }

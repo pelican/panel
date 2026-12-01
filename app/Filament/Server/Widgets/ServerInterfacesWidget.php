@@ -21,10 +21,24 @@ class ServerInterfacesWidget extends TableWidget
         $server = Filament::getTenant();
         $node = $server->node;
 
-        $problem = function (NetworkInterface $interface) use ($node): ?string {
-            $available = $node->dockerNetworks();
+        $available = null;
+        $answered = false;
 
-            if (!cache()->has("nodes.$node->id.docker_networks")) {
+        // One daemon request per render, failure included: an unreachable node is not
+        // cached, so without this every row would wait on its own timeout.
+        $problem = function (NetworkInterface $interface) use ($node, &$available, &$answered): ?string {
+            if ($available === null) {
+                $available = $node->dockerNetworks();
+
+                // A concurrent request may have filled the cache while this one failed.
+                if ($available === [] && cache()->has("nodes.$node->id.docker_networks")) {
+                    $available = (array) cache()->get("nodes.$node->id.docker_networks", []);
+                }
+
+                $answered = cache()->has("nodes.$node->id.docker_networks");
+            }
+
+            if (!$answered) {
                 return null;
             }
 

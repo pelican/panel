@@ -2,6 +2,7 @@
 
 use App\Exceptions\DisplayException;
 use App\Exceptions\Service\Allocation\ServerUsingAllocationException;
+use App\Models\Allocation;
 use App\Models\NetworkInterface;
 use App\Models\Node;
 use App\Models\Server;
@@ -145,10 +146,10 @@ it('prevents deleting an assigned interface and releases interfaces on dissociat
 
     expect($interface->refresh())
         ->server_id->toBeNull()
-        ->notes->toBeNull();
+        ->notes->toBe('Static default network IP');
 
     // Re-attach and verify server deletion releases the interface back to the pool
-    $interface->update(['server_id' => $server->id, 'notes' => 'Re-attached']);
+    $interface->update(['server_id' => $server->id]);
 
     $this->mock(DaemonServerRepository::class)
         ->shouldReceive('setServer->delete')
@@ -158,7 +159,7 @@ it('prevents deleting an assigned interface and releases interfaces on dissociat
 
     expect($interface->refresh())
         ->server_id->toBeNull()
-        ->notes->toBeNull();
+        ->notes->toBe('Static default network IP');
 });
 
 it('reports an interface that no longer fits its network', function () {
@@ -188,7 +189,7 @@ it('reports an interface that no longer fits its network', function () {
     expect($interface->problemAgainst($network))->toContain('fd00:27::42');
 });
 
-it('keeps notes on a pool interface but clears them on release', function () {
+it('keeps notes on a pool interface and across a release', function () {
     $server = createServerModel();
     $interface = NetworkInterface::factory()->create([
         'node_id' => $server->node_id,
@@ -203,7 +204,7 @@ it('keeps notes on a pool interface but clears them on release', function () {
     expect($interface->refresh()->notes)->toBe('reserved for later');
 
     $server->releaseNetworkInterfaces([$interface->id]);
-    expect($interface->refresh()->notes)->toBeNull();
+    expect($interface->refresh()->notes)->toBe('reserved for later');
 });
 
 it('fails creation when a requested interface is no longer available', function () {
@@ -216,7 +217,8 @@ it('fails creation when a requested interface is no longer available', function 
         'server_id' => $server->id,
     ]);
 
-    $other = createServerModel(['node_id' => $node->id]);
+    // A spare allocation, so the server's own unique allocation rule cannot trip first.
+    $allocation = Allocation::factory()->create(['node_id' => $node->id, 'server_id' => null]);
     $service = app(ServerCreationService::class);
 
     $this->mock(DaemonServerRepository::class, fn ($mock) => $mock->shouldNotReceive('setServer'));
@@ -224,16 +226,16 @@ it('fails creation when a requested interface is no longer available', function 
     expect(fn () => $service->handle([
         'node_id' => $node->id,
         'name' => 'stale-interface',
-        'owner_id' => $other->owner_id,
-        'allocation_id' => $other->allocation_id,
-        'egg_id' => $other->egg_id,
+        'owner_id' => $server->owner_id,
+        'allocation_id' => $allocation->id,
+        'egg_id' => $server->egg_id,
         'memory' => 512,
         'swap' => 0,
         'disk' => 512,
         'io' => 500,
         'cpu' => 100,
         'network_interfaces' => [$taken->id],
-    ]))->toThrow(DisplayException::class, 'pelican_nw');
+    ]))->toThrow(DisplayException::class, 'no longer available');
 
     expect(Server::query()->where('name', 'stale-interface')->exists())->toBeFalse();
 });

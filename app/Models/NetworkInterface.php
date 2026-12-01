@@ -51,12 +51,12 @@ class NetworkInterface extends Model
 
     /**
      * Attribute resets applied whenever an interface is released back to the node pool.
+     * Notes describe the interface itself, so they stay with it across attach and detach.
      *
      * @var array<string, mixed>
      */
     public const RELEASE_ATTRIBUTES = [
         'server_id' => null,
-        'notes' => null,
     ];
 
     protected $guarded = ['id', 'created_at', 'updated_at'];
@@ -73,13 +73,6 @@ class NetworkInterface extends Model
 
     protected static function booted(): void
     {
-        static::updating(function (self $interface) {
-            // Only on release: notes describing a pool entry have to survive a plain edit.
-            if (is_null($interface->server_id) && !is_null($interface->getOriginal('server_id'))) {
-                $interface->notes = null;
-            }
-        });
-
         static::deleting(function (self $interface) {
             throw_if($interface->server_id, new ServerUsingAllocationException(trans('exceptions.network_interfaces.server_using')));
         });
