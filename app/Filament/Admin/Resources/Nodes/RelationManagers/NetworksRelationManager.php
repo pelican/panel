@@ -323,8 +323,8 @@ class NetworksRelationManager extends RelationManager
                         Html::make(new HtmlString(
                             '<style>
                                 .fi-input-wrp:has(.gw-toggle) { position: relative; }
-                                .fi-input-wrp:has(.gw-toggle) .fi-input-wrp-prefix { position: absolute; inset-inline-start: 0.5rem; top: 50%; transform: translateY(-50%); }
-                                .fi-input-wrp:has(.gw-toggle) .fi-input { padding-inline-start: 2.5rem; }
+                                /* Outside the field, in the gutter before it, so the box stays aligned. */
+                                .fi-input-wrp:has(.gw-toggle) .fi-input-wrp-prefix { position: absolute; inset-inline-end: 100%; margin-inline-end: 0.4rem; top: 50%; transform: translateY(-50%); }
                             </style>'
                         )),
                         TextInput::make('name')
