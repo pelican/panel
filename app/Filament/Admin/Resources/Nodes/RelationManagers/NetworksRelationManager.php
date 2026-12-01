@@ -572,23 +572,6 @@ class NetworksRelationManager extends RelationManager
                                 ->title(trans('admin/node.networks.created', ['name' => $data['name']]))
                                 ->success()
                                 ->send();
-
-                            // The network exists again, but its old interfaces only work if the
-                            // recreated subnet still serves their addresses.
-                            $recreated = ['ipv4_enabled' => $enableIpv4, 'ipv6_enabled' => $enableIpv6]
-                                + array_intersect_key($network, array_flip(['ipv4_range', 'ipv6_range', 'ipv4_gateway', 'ipv6_gateway']));
-
-                            $unusable = self::interfacesOn($node, $data['name'])
-                                ->filter(fn (NetworkInterface $interface) => $interface->problemAgainst($recreated) !== null);
-
-                            if ($unusable->isNotEmpty()) {
-                                Notification::make()
-                                    ->title(trans('admin/node.networks.created_unusable', ['count' => $unusable->count()]))
-                                    ->body(trans('admin/node.networks.created_unusable_body'))
-                                    ->warning()
-                                    ->persistent()
-                                    ->send();
-                            }
                         } catch (Exception $exception) {
                             Notification::make()
                                 ->title(trans('admin/node.networks.create_failed'))
@@ -618,7 +601,7 @@ class NetworksRelationManager extends RelationManager
 
                             if ($unusable->isNotEmpty()) {
                                 Notification::make()
-                                    ->title(trans('admin/node.networks.created_unusable', ['count' => $unusable->count()]))
+                                    ->title(trans_choice('admin/node.networks.created_unusable', $unusable->count()))
                                     ->body(trans('admin/node.networks.created_unusable_body'))
                                     ->warning()
                                     ->persistent()

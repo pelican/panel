@@ -22,6 +22,8 @@ use Filament\Actions\DissociateAction;
 use Filament\Actions\DissociateBulkAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Filament\Livewire\Notifications;
+use Filament\Notifications\NotificationMailbox;
 use Illuminate\Support\Facades\Http;
 use Spatie\Permission\Models\Permission;
 
@@ -34,30 +36,28 @@ beforeEach(function () {
     $this->admin->syncRoles(Role::getRootAdmin());
     $this->actingAs($this->admin);
 
-    Http::fake([
-        '*/api/system/docker/networks' => Http::response([
-            [
-                'id' => 'net-1',
-                'name' => 'pelican_nw',
-                'ipv4_enabled' => true,
-                'ipv6_enabled' => false,
-                'ipv4_range' => '172.18.0.0/16',
-                'ipv6_range' => '',
-                'ipv4_gateway' => '172.18.0.1',
-                'ipv6_gateway' => '',
-            ],
-            [
-                'id' => 'net-2',
-                'name' => 'secondary_net',
-                'ipv4_enabled' => true,
-                'ipv6_enabled' => false,
-                'ipv4_range' => '10.27.0.0/24',
-                'ipv6_range' => '',
-                'ipv4_gateway' => '10.27.0.1',
-                'ipv6_gateway' => '',
-            ],
-        ]),
-    ]);
+    Http::fake(fn ($request) => $request->method() === 'GET' ? Http::response([
+        [
+            'id' => 'net-1',
+            'name' => 'pelican_nw',
+            'ipv4_enabled' => true,
+            'ipv6_enabled' => false,
+            'ipv4_range' => '172.18.0.0/16',
+            'ipv6_range' => '',
+            'ipv4_gateway' => '172.18.0.1',
+            'ipv6_gateway' => '',
+        ],
+        [
+            'id' => 'net-2',
+            'name' => 'secondary_net',
+            'ipv4_enabled' => true,
+            'ipv6_enabled' => false,
+            'ipv4_range' => '10.27.0.0/24',
+            'ipv6_range' => '',
+            'ipv4_gateway' => '10.27.0.1',
+            'ipv6_gateway' => '',
+        ],
+    ]) : null);
 });
 
 afterEach(fn () => Filament::setCurrentPanel(null));
@@ -131,6 +131,37 @@ it('refuses an interface another admin claimed first', function () {
         ->assertHasFormErrors(['recordId']);
 
     expect($interface->refresh()->server_id)->toBe($other->id);
+});
+
+it('warns once about interfaces the recreated range does not serve', function () {
+    $node = Node::factory()->create();
+    Http::fake(['*' => fn ($request) => Http::response(json_decode($request->body(), true) ?: [])]);
+
+    NetworkInterface::factory()->create([
+        'node_id' => $node->id,
+        'network' => 'narrow_net',
+        'ipv4_address' => '10.80.9.9',
+    ]);
+
+    livewire(NetworksRelationManager::class, ['ownerRecord' => $node, 'pageClass' => EditNode::class])
+        ->callAction(TestAction::make('create_network')->table(), [
+            'name' => 'narrow_net',
+            'enable_ipv4' => true,
+            'ipv4_range' => '10.90.0.0/24',
+            'set_ipv4_gateway' => true,
+            'ipv4_gateway' => '10.90.0.1',
+        ])
+        ->assertHasNoFormErrors();
+
+    // Pull the mailbox by hand so the count can be inspected; assertNotified consumes it.
+    app(NotificationMailbox::class)->flush();
+    $notifications = new Notifications();
+    $notifications->mount();
+    $notifications->pullNotifications();
+
+    expect($notifications->notifications->filter(
+        fn ($notification) => ($notification->toArray()['title'] ?? null) === trans_choice('admin/node.networks.created_unusable', 1)
+    ))->toHaveCount(1);
 });
 
 it('reports a created network even when the response omits the ranges', function () {
