@@ -4,9 +4,11 @@ use App\Exceptions\DisplayException;
 use App\Exceptions\Service\Allocation\ServerUsingAllocationException;
 use App\Models\NetworkInterface;
 use App\Models\Node;
+use App\Models\Server;
 use App\Repositories\Daemon\DaemonServerRepository;
 use App\Services\Allocations\NetworkInterfaceAssignmentService;
 use App\Services\Servers\ServerConfigurationStructureService;
+use App\Services\Servers\ServerCreationService;
 use App\Services\Servers\ServerDeletionService;
 use Illuminate\Support\Facades\Http;
 
@@ -184,6 +186,56 @@ it('reports an interface that no longer fits its network', function () {
     // The family was switched off on the network after the address was handed out.
     $interface->update(['ipv6_address' => 'fd00:27::42']);
     expect($interface->problemAgainst($network))->toContain('fd00:27::42');
+});
+
+it('keeps notes on a pool interface but clears them on release', function () {
+    $server = createServerModel();
+    $interface = NetworkInterface::factory()->create([
+        'node_id' => $server->node_id,
+        'network' => 'pelican_nw',
+        'ipv4_address' => '172.18.0.60',
+    ]);
+
+    $interface->update(['notes' => 'reserved for later']);
+    expect($interface->refresh()->notes)->toBe('reserved for later');
+
+    $interface->update(['server_id' => $server->id]);
+    expect($interface->refresh()->notes)->toBe('reserved for later');
+
+    $server->releaseNetworkInterfaces([$interface->id]);
+    expect($interface->refresh()->notes)->toBeNull();
+});
+
+it('fails creation when a requested interface is no longer available', function () {
+    $node = Node::factory()->create();
+    $server = createServerModel(['node_id' => $node->id]);
+    $taken = NetworkInterface::factory()->create([
+        'node_id' => $node->id,
+        'network' => 'pelican_nw',
+        'ipv4_address' => '172.18.0.70',
+        'server_id' => $server->id,
+    ]);
+
+    $other = createServerModel(['node_id' => $node->id]);
+    $service = app(ServerCreationService::class);
+
+    $this->mock(DaemonServerRepository::class, fn ($mock) => $mock->shouldNotReceive('setServer'));
+
+    expect(fn () => $service->handle([
+        'node_id' => $node->id,
+        'name' => 'stale-interface',
+        'owner_id' => $other->owner_id,
+        'allocation_id' => $other->allocation_id,
+        'egg_id' => $other->egg_id,
+        'memory' => 512,
+        'swap' => 0,
+        'disk' => 512,
+        'io' => 500,
+        'cpu' => 100,
+        'network_interfaces' => [$taken->id],
+    ]))->toThrow(DisplayException::class, 'pelican_nw');
+
+    expect(Server::query()->where('name', 'stale-interface')->exists())->toBeFalse();
 });
 
 it('omits empty driver options but sends them as a JSON object otherwise', function () {

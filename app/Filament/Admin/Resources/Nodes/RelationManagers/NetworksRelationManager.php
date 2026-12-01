@@ -61,8 +61,8 @@ class NetworksRelationManager extends RelationManager
     }
 
     /**
-     * A subnet that keeps every given address inside it, masked at a /24 or /64 so the
-     * admin has a working starting point to widen.
+     * The smallest subnet that keeps every given address inside it. A single address
+     * falls back to a /24 or /64, which is a saner starting point than a /32.
      *
      * @param  string[]  $addresses
      */
@@ -73,11 +73,50 @@ class NetworksRelationManager extends RelationManager
             return '';
         }
 
-        $bits = $family === 'ipv4' ? 24 : 64;
-        $network = substr($packed, 0, intdiv($bits, 8)) . str_repeat("\0", strlen($packed) - intdiv($bits, 8));
+        $bytes = strlen($packed);
+        $bits = $bytes * 8;
+
+        // One address has nothing to cover, so it gets a workable block instead of a /32.
+        $prefix = $bits;
+        if (count($addresses) === 1) {
+            $prefix = $family === 'ipv4' ? 24 : 64;
+        } else {
+            // Otherwise keep the longest prefix that still holds every address.
+            foreach (array_slice($addresses, 1) as $address) {
+                $other = @inet_pton($address);
+                if ($other === false || strlen($other) !== $bytes) {
+                    continue;
+                }
+
+                $common = 0;
+                for ($i = 0; $i < $bytes; $i++) {
+                    $difference = ord($packed[$i]) ^ ord($other[$i]);
+                    if ($difference === 0) {
+                        $common += 8;
+
+                        continue;
+                    }
+
+                    $common += 8 - strlen(decbin($difference));
+
+                    break;
+                }
+
+                $prefix = min($prefix, $common);
+            }
+        }
+
+        $network = substr($packed, 0, intdiv($prefix, 8));
+
+        if ($prefix % 8 !== 0) {
+            $mask = (0xFF << (8 - $prefix % 8)) & 0xFF;
+            $network .= chr(ord($packed[intdiv($prefix, 8)]) & $mask);
+        }
+
+        $network = str_pad($network, $bytes, "\0");
         $address = @inet_ntop($network);
 
-        return $address === false ? '' : $address . '/' . $bits;
+        return $address === false ? '' : $address . '/' . $prefix;
     }
 
     /**
@@ -107,6 +146,12 @@ class NetworksRelationManager extends RelationManager
 
             $candidate = @inet_ntop($packed);
             if ($candidate === false) {
+                return '';
+            }
+
+            // Running past the last host means the subnet is full; an address outside it
+            // would be rejected by the field's own rule.
+            if (!NetworkInterfaceAssignmentService::ipInCidr($candidate, $range)) {
                 return '';
             }
 
@@ -320,6 +365,12 @@ class NetworksRelationManager extends RelationManager
                             ->inlineLabel()
                             ->default(true)
                             ->live(),
+                        Toggle::make('specify_gateway')
+                            ->label(trans('admin/node.networks.specify_gateway'))
+                            ->helperText(trans('admin/node.networks.specify_gateway_help'))
+                            ->inlineLabel()
+                            ->default(false)
+                            ->live(),
                         TextInput::make('ipv4_range')
                             ->label(trans('admin/node.networks.ipv4_range'))
                             ->inlineLabel()
@@ -336,7 +387,7 @@ class NetworksRelationManager extends RelationManager
                             ->placeholder('10.27.0.1')
                             ->ipv4()
                             ->rule($gatewayRules('ipv4'))
-                            ->visible(fn (Get $get) => (bool) $get('enable_ipv4')),
+                            ->visible(fn (Get $get) => (bool) $get('enable_ipv4') && (bool) $get('specify_gateway')),
                         Toggle::make('enable_ipv6')
                             ->label(trans('admin/node.networks.enable_ipv6'))
                             ->inlineLabel()
@@ -358,7 +409,7 @@ class NetworksRelationManager extends RelationManager
                             ->placeholder('fd00:27::1')
                             ->ipv6()
                             ->rule($gatewayRules('ipv6'))
-                            ->visible(fn (Get $get) => (bool) $get('enable_ipv6')),
+                            ->visible(fn (Get $get) => (bool) $get('enable_ipv6') && (bool) $get('specify_gateway')),
                         Section::make(trans('admin/node.tabs.advanced_settings'))
                             ->collapsible()
                             ->collapsed()
@@ -398,6 +449,7 @@ class NetworksRelationManager extends RelationManager
                     ->action(function (array $data) use ($node) {
                         $enableIpv4 = (bool) ($data['enable_ipv4'] ?? true);
                         $enableIpv6 = (bool) ($data['enable_ipv6'] ?? false);
+                        $withGateway = (bool) ($data['specify_gateway'] ?? true);
 
                         try {
                             $network = $node->createDockerNetwork([
@@ -406,9 +458,9 @@ class NetworksRelationManager extends RelationManager
                                 'enable_ipv4' => $enableIpv4,
                                 'enable_ipv6' => $enableIpv6,
                                 'ipv4_range' => $enableIpv4 ? trim((string) ($data['ipv4_range'] ?? '')) : '',
-                                'ipv4_gateway' => $enableIpv4 ? trim((string) ($data['ipv4_gateway'] ?? '')) : '',
+                                'ipv4_gateway' => $enableIpv4 && $withGateway ? trim((string) ($data['ipv4_gateway'] ?? '')) : '',
                                 'ipv6_range' => $enableIpv6 ? trim((string) ($data['ipv6_range'] ?? '')) : '',
-                                'ipv6_gateway' => $enableIpv6 ? trim((string) ($data['ipv6_gateway'] ?? '')) : '',
+                                'ipv6_gateway' => $enableIpv6 && $withGateway ? trim((string) ($data['ipv6_gateway'] ?? '')) : '',
                                 'internal' => (bool) ($data['internal'] ?? false),
                                 'attachable' => (bool) ($data['attachable'] ?? false),
                                 'options' => array_map(

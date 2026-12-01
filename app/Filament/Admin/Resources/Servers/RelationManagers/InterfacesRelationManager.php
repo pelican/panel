@@ -44,12 +44,16 @@ class InterfacesRelationManager extends RelationManager
         $networks = fn () => once(fn () => $node->dockerNetworks());
 
         $problem = function (NetworkInterface $record) use ($node, $networks): ?string {
-            // An empty list on an unreachable node proves nothing, so only judge what the node answered.
+            // Fetch first: this is what fills the cache, so checking it beforehand skipped
+            // the request entirely and warnings never showed on a cold or expired cache.
+            $available = $networks();
+
+            // An empty list on an unreachable node proves nothing, so only judge what it answered.
             if (!cache()->has("nodes.$node->id.docker_networks")) {
                 return null;
             }
 
-            return $record->problemAgainst($networks()[$record->network] ?? null);
+            return $record->problemAgainst($available[$record->network] ?? null);
         };
 
         return $table
@@ -85,7 +89,7 @@ class InterfacesRelationManager extends RelationManager
             ->emptyStateHeading(trans('admin/server.interfaces.no_interfaces'))
             ->recordActions([
                 DissociateAction::make()
-                    ->authorize(fn (NetworkInterface $interface) => user()?->can('update', $interface))
+                    ->authorize(fn () => user()?->can('detach', NetworkInterface::class))
                     ->tooltip(trans('admin/server.interfaces.remove'))
                     ->hidden(fn () => $this->isReadOnly())
                     ->action(function (NetworkInterface $interface, DissociateAction $action) {
@@ -95,12 +99,14 @@ class InterfacesRelationManager extends RelationManager
             ])
             ->toolbarActions([
                 DissociateBulkAction::make()
+                    ->authorize(fn () => user()?->can('detach', NetworkInterface::class))
                     ->hidden(fn () => $this->isReadOnly())
                     ->action(function (Collection $records, DissociateBulkAction $action) {
                         $this->getOwnerRecord()->releaseNetworkInterfaces($records->pluck('id')->all());
                         $action->success();
                     }),
                 CreateAction::make()
+                    ->authorize(fn () => user()?->can('create', NetworkInterface::class))
                     ->hidden(fn () => $this->isReadOnly())
                     ->hiddenLabel()
                     ->tooltip(trans('admin/server.interfaces.create'))
@@ -122,6 +128,7 @@ class InterfacesRelationManager extends RelationManager
                         }
                     }),
                 AssociateAction::make()
+                    ->authorize(fn () => user()?->can('attach', NetworkInterface::class))
                     ->hidden(fn () => $this->isReadOnly())
                     ->icon(TablerIcon::PlugConnected)
                     ->associateAnother(false)

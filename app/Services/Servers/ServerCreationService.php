@@ -217,12 +217,27 @@ class ServerCreationService
      */
     private function storeAssignedNetworkInterfaces(Server $server, array $interfaceIds): void
     {
+        $wanted = array_values(array_unique(array_map('intval', array_filter($interfaceIds, fn ($id) => filled($id)))));
+
         $interfaces = NetworkInterface::query()
             ->where('node_id', $server->node_id)
-            ->whereIn('id', array_values(array_unique(array_filter($interfaceIds))))
+            ->whereIn('id', $wanted)
             ->whereNull('server_id')
             ->lockForUpdate()
             ->get();
+
+        // Creating the server without the networks that were asked for would leave it
+        // silently missing interfaces, so abort and let the transaction roll back.
+        $missing = array_diff($wanted, $interfaces->pluck('id')->all());
+        if ($missing !== []) {
+            $names = NetworkInterface::query()->whereIn('id', $missing)->distinct()->pluck('network');
+
+            throw new DisplayException(trans('exceptions.network_interfaces.unavailable', [
+                'interfaces' => $names->isEmpty()
+                    ? implode(', ', $missing)
+                    : $names->implode(', '),
+            ]));
+        }
 
         $seenNetworks = [];
         foreach ($interfaces as $interface) {

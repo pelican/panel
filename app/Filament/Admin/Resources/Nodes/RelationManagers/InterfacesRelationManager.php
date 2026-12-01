@@ -48,12 +48,16 @@ class InterfacesRelationManager extends RelationManager
         $networks = fn () => once(fn () => $node->dockerNetworks());
 
         $problem = function (NetworkInterface $record) use ($node, $networks): ?string {
-            // An empty list on an unreachable node proves nothing, so only judge what the node answered.
+            // Fetch first: this is what fills the cache, so checking it beforehand skipped
+            // the request entirely and warnings never showed on a cold or expired cache.
+            $available = $networks();
+
+            // An empty list on an unreachable node proves nothing, so only judge what it answered.
             if (!cache()->has("nodes.$node->id.docker_networks")) {
                 return null;
             }
 
-            return $record->problemAgainst($networks()[$record->network] ?? null);
+            return $record->problemAgainst($available[$record->network] ?? null);
         };
 
         return $table
@@ -101,6 +105,7 @@ class InterfacesRelationManager extends RelationManager
             ->emptyStateHeading(trans('admin/node.interfaces.no_interfaces'))
             ->recordActions([
                 DeleteAction::make()
+                    ->authorize(fn () => user()?->can('delete', NetworkInterface::class))
                     ->visible(fn (NetworkInterface $interface) => $interface->server_id === null),
             ])
             ->toolbarActions([
@@ -109,6 +114,7 @@ class InterfacesRelationManager extends RelationManager
                     ->icon(TablerIcon::Plus)
                     ->modalHeading(trans('admin/node.interfaces.create'))
                     ->tooltip(trans('admin/node.interfaces.create'))
+                    ->authorize(fn () => user()?->can('create', NetworkInterface::class))
                     ->visible(fn () => !$this->isReadOnly())
                     ->schema(fn () => self::getCreateFormSchema($node))
                     ->action(function (array $data, NetworkInterfaceAssignmentService $service) use ($node) {
@@ -125,6 +131,7 @@ class InterfacesRelationManager extends RelationManager
                         }
                     }),
                 DeleteBulkAction::make()
+                    ->authorize(fn () => user()?->can('delete', NetworkInterface::class))
                     ->hidden(fn () => $this->isReadOnly()),
             ]);
     }

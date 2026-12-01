@@ -22,11 +22,13 @@ class ServerInterfacesWidget extends TableWidget
         $node = $server->node;
 
         $problem = function (NetworkInterface $interface) use ($node): ?string {
+            $available = $node->dockerNetworks();
+
             if (!cache()->has("nodes.$node->id.docker_networks")) {
                 return null;
             }
 
-            return $interface->problemAgainst($node->dockerNetworks()[$interface->network] ?? null);
+            return $interface->problemAgainst($available[$interface->network] ?? null);
         };
 
         return $table

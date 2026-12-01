@@ -62,20 +62,32 @@ class NetworkInterfacePolicy
         return $server ? false : $this->adminCreate($user);
     }
 
-    public function update(User $user, Model $model): bool
+    public function update(User $user, string|Model|null $model = null): bool
     {
+        $model ??= NetworkInterface::class;
+
         /** @var ?Server $server */
         $server = Filament::getTenant();
 
-        return $server ? false : $this->adminUpdate($user, $model);
+        if ($server) {
+            return false;
+        }
+
+        return is_string($model) ? $user->can('update ' . $this->modelName) : $this->adminUpdate($user, $model);
     }
 
-    public function delete(User $user, Model $model): bool
+    public function delete(User $user, string|Model|null $model = null): bool
     {
+        $model ??= NetworkInterface::class;
+
         /** @var ?Server $server */
         $server = Filament::getTenant();
 
-        return $server ? false : $this->adminDelete($user, $model);
+        if ($server) {
+            return false;
+        }
+
+        return is_string($model) ? $user->can('delete ' . $this->modelName) : $this->adminDelete($user, $model);
     }
 
     public function deleteAny(User $user): bool
@@ -84,5 +96,20 @@ class NetworkInterfacePolicy
         $server = Filament::getTenant();
 
         return $server ? false : $this->adminDeleteAny($user);
+    }
+
+    /**
+     * Attaching and detaching only changes which server holds an interface, so both ride
+     * the same ability as editing one. Filament calls these without a record for bulk
+     * actions, hence the default.
+     */
+    public function attach(User $user, string|Model|null $model = null): bool
+    {
+        return $this->update($user, $model);
+    }
+
+    public function detach(User $user, string|Model|null $model = null): bool
+    {
+        return $this->update($user, $model);
     }
 }

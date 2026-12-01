@@ -74,7 +74,8 @@ class NetworkInterface extends Model
     protected static function booted(): void
     {
         static::updating(function (self $interface) {
-            if (is_null($interface->server_id)) {
+            // Only on release: notes describing a pool entry have to survive a plain edit.
+            if (is_null($interface->server_id) && !is_null($interface->getOriginal('server_id'))) {
                 $interface->notes = null;
             }
         });

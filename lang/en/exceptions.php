@@ -27,6 +27,7 @@ return [
         'ip_outside_subnet' => 'The IP address :ip is outside the subnet (:subnet) configured for network :network.',
         'ip_in_use' => 'The IP address :ip is already assigned to another interface on network :network.',
         'server_already_attached' => 'This server already has an interface attached to network :network.',
+        'unavailable' => 'These interfaces are no longer available on this node: :interfaces.',
     ],
     'egg' => [
         'delete_has_servers' => 'An Egg with active servers attached to it cannot be deleted from the Panel.',

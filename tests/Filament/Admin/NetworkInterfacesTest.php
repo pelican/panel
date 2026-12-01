@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\RolePermissionModels;
 use App\Enums\SubuserPermission;
 use App\Filament\Admin\Resources\Nodes\Pages\EditNode;
 use App\Filament\Admin\Resources\Nodes\RelationManagers\InterfacesRelationManager as NodeInterfacesRelationManager;
@@ -18,9 +19,11 @@ use App\Repositories\Daemon\DaemonServerRepository;
 use Filament\Actions\AssociateAction;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DissociateAction;
+use Filament\Actions\DissociateBulkAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Http;
+use Spatie\Permission\Models\Permission;
 
 use function Pest\Livewire\livewire;
 
@@ -58,6 +61,23 @@ beforeEach(function () {
 });
 
 afterEach(fn () => Filament::setCurrentPanel(null));
+
+/** @param string[] $abilities */
+function interfaceTestRole(string $name, array $abilities, ?Node $node = null): Role
+{
+    $role = Role::factory()->create(['name' => $name, 'guard_name' => 'web']);
+
+    foreach ($abilities as $ability) {
+        $role->givePermissionTo(Permission::findOrCreate($ability, 'web'));
+    }
+
+    // Without a node the role cannot target the server's node at all.
+    if ($node) {
+        $role->nodes()->attach($node->id);
+    }
+
+    return $role;
+}
 
 it('lists node docker networks and hides delete on default networks', function () {
     $node = Node::factory()->create();
@@ -149,6 +169,7 @@ it('rejects a bad subnet or an out-of-range gateway before calling wings', funct
         ->callAction(TestAction::make('create_network')->table(), [
             'name' => 'bad_gateway',
             'enable_ipv4' => true,
+            'specify_gateway' => true,
             'ipv4_range' => '10.27.0.0/24',
             'ipv4_gateway' => '10.28.0.1',
         ])
@@ -235,12 +256,143 @@ it('suggests the existing address space when recreating a network', function () 
         ->assertSchemaStateSet([
             'enable_ipv4' => true,
             'enable_ipv6' => true,
-            'ipv4_range' => '10.27.0.0/24',
+            // The smallest block covering 10.27.0.1 and 10.27.0.40.
+            'ipv4_range' => '10.27.0.0/26',
             // .1 is held by an interface, so the gateway steps past it.
             'ipv4_gateway' => '10.27.0.2',
             'ipv6_range' => 'fd00:27::/64',
             'ipv6_gateway' => 'fd00:27::1',
         ]);
+});
+
+it('warns on a cold cache instead of skipping the node', function () {
+    $node = Node::factory()->create();
+    NetworkInterface::factory()->create([
+        'node_id' => $node->id,
+        'network' => 'never_created',
+        'ipv4_address' => '10.44.0.5',
+    ]);
+
+    cache()->forget("nodes.$node->id.docker_networks");
+
+    livewire(NodeInterfacesRelationManager::class, ['ownerRecord' => $node, 'pageClass' => EditNode::class])
+        ->assertSuccessful()
+        ->assertSee('never_created');
+
+    // The fetch fills the cache, which is what proves the node answered at all.
+    expect(cache()->has("nodes.$node->id.docker_networks"))->toBeTrue();
+});
+
+it('leaves the gateway blank when the suggested subnet is full', function () {
+    $node = Node::factory()->create();
+
+    // Every host of 10.27.0.0/24 except the network address itself.
+    foreach (range(1, 255) as $host) {
+        NetworkInterface::factory()->create([
+            'node_id' => $node->id,
+            'network' => 'full_net',
+            'ipv4_address' => "10.27.0.$host",
+        ]);
+    }
+
+    livewire(NetworksRelationManager::class, ['ownerRecord' => $node, 'pageClass' => EditNode::class])
+        ->mountAction(TestAction::make('create_network')->table())
+        ->fillForm(['name' => 'full_net'])
+        ->assertSchemaStateSet([
+            'ipv4_range' => '10.27.0.0/24',
+            'ipv4_gateway' => '',
+        ]);
+});
+
+it('suggests a subnet that spans the addresses it has to cover', function () {
+    $node = Node::factory()->create();
+
+    foreach (['10.27.0.40', '10.27.1.40'] as $address) {
+        NetworkInterface::factory()->create([
+            'node_id' => $node->id,
+            'network' => 'wide_net',
+            'ipv4_address' => $address,
+        ]);
+    }
+
+    livewire(NetworksRelationManager::class, ['ownerRecord' => $node, 'pageClass' => EditNode::class])
+        ->mountAction(TestAction::make('create_network')->table())
+        ->fillForm(['name' => 'wide_net'])
+        ->assertSchemaStateSet(['ipv4_range' => '10.27.0.0/23']);
+});
+
+it('authorizes every interface write against the allocation ability', function () {
+    $node = Node::factory()->create();
+    $server = createServerModel(['node_id' => $node->id]);
+    $interface = NetworkInterface::factory()->forServer($server)->create(['network' => 'secondary_net']);
+
+    [$viewer] = generateTestAccount([]);
+    $viewer->syncRoles(interfaceTestRole('Node Viewer', [
+        RolePermissionModels::Node->viewAny(),
+        RolePermissionModels::Node->view(),
+        RolePermissionModels::Server->viewAny(),
+        RolePermissionModels::Server->view(),
+        RolePermissionModels::Allocation->viewAny(),
+        RolePermissionModels::Allocation->view(),
+    ], $node));
+    $this->actingAs($viewer);
+
+    livewire(ServerInterfacesRelationManager::class, ['ownerRecord' => $server, 'pageClass' => ViewServer::class])
+        ->assertSuccessful()
+        ->assertActionHidden(TestAction::make(CreateAction::class)->table())
+        ->assertActionHidden(TestAction::make(AssociateAction::class)->table())
+        ->assertActionHidden(TestAction::make(DissociateBulkAction::class)->table());
+
+    // Row actions are only mounted once authorized, so check the abilities directly.
+    expect($viewer->can('create', NetworkInterface::class))->toBeFalse()
+        ->and($viewer->can('attach', $interface))->toBeFalse()
+        ->and($viewer->can('detach', $interface))->toBeFalse();
+
+    [$editor] = generateTestAccount([]);
+    // Owning the server is what lets them open the edit page at all.
+    $server->update(['owner_id' => $editor->id]);
+    $editor->syncRoles(interfaceTestRole('Allocation Editor', [
+        RolePermissionModels::Node->viewAny(),
+        RolePermissionModels::Node->view(),
+        RolePermissionModels::Server->viewAny(),
+        RolePermissionModels::Server->view(),
+        RolePermissionModels::Server->update(),
+        RolePermissionModels::Allocation->viewAny(),
+        RolePermissionModels::Allocation->create(),
+        RolePermissionModels::Allocation->update(),
+        RolePermissionModels::Allocation->delete(),
+    ], $node));
+    $this->actingAs($editor);
+
+    livewire(ServerInterfacesRelationManager::class, ['ownerRecord' => $server, 'pageClass' => EditServer::class])
+        ->assertSuccessful()
+        ->assertActionVisible(TestAction::make(CreateAction::class)->table())
+        ->assertActionVisible(TestAction::make(AssociateAction::class)->table())
+        ->assertActionVisible(TestAction::make(DissociateBulkAction::class)->table())
+        ->assertActionVisible(TestAction::make(DissociateAction::class)->table($interface));
+});
+
+it('creates an internal network without a gateway by default', function () {
+    $node = Node::factory()->create();
+    Http::fake(['*' => Http::response([])]);
+
+    livewire(NetworksRelationManager::class, ['ownerRecord' => $node, 'pageClass' => EditNode::class])
+        ->mountAction(TestAction::make('create_network')->table())
+        ->assertSchemaStateSet(['specify_gateway' => false]);
+
+    livewire(NetworksRelationManager::class, ['ownerRecord' => $node, 'pageClass' => EditNode::class])
+        ->callAction(TestAction::make('create_network')->table(), [
+            'name' => 'intranet',
+            'internal' => true,
+            'ipv4_range' => '10.50.0.0/24',
+            'ipv4_gateway' => '10.50.0.1',
+        ])
+        ->assertHasNoFormErrors();
+
+    Http::assertSent(fn ($request) => $request->method() === 'POST'
+        && $request['ipv4_range'] === '10.50.0.0/24'
+        && $request['ipv4_gateway'] === ''
+        && $request['internal'] === true);
 });
 
 it('renders server interfaces read-only in the server panel widget', function () {
