@@ -127,6 +127,37 @@ class NetworksRelationManager extends RelationManager
     }
 
     /**
+     * The last address of an IPv4 range. Docker keeps it back as the broadcast address.
+     */
+    private static function broadcastOf(string $range): ?string
+    {
+        if (!str_contains($range, '/')) {
+            return null;
+        }
+
+        [$subnet, $bits] = explode('/', $range, 2);
+        $packed = @inet_pton($subnet);
+
+        if ($packed === false || strlen($packed) !== 4 || !ctype_digit($bits)) {
+            return null;
+        }
+
+        $prefix = (int) $bits;
+        for ($i = 0; $i < 32; $i++) {
+            if ($i < $prefix) {
+                continue;
+            }
+
+            $byte = intdiv($i, 8);
+            $packed[$byte] = chr(ord($packed[$byte]) | (0x80 >> ($i % 8)));
+        }
+
+        $address = @inet_ntop($packed);
+
+        return $address === false ? null : $address;
+    }
+
+    /**
      * The first host after the network address that no existing interface holds.
      *
      * @param  string[]  $used
@@ -141,6 +172,8 @@ class NetworksRelationManager extends RelationManager
         if ($packed === false) {
             return '';
         }
+
+        $broadcast = $family === 'ipv4' ? self::broadcastOf($range) : null;
 
         // Skip the network address itself, then walk up until a free host is found.
         while (true) {
@@ -160,6 +193,10 @@ class NetworksRelationManager extends RelationManager
             // would be rejected by the field's own rule.
             if (!NetworkInterfaceAssignmentService::ipInCidr($candidate, $range)) {
                 return '';
+            }
+
+            if ($candidate === $broadcast) {
+                continue;
             }
 
             if (!self::inList($candidate, $used) && !self::isNetworkAddress($candidate, $family)) {
@@ -320,6 +357,7 @@ class NetworksRelationManager extends RelationManager
                     ->visible(fn () => !$this->isReadOnly())
                     ->authorize(fn () => user()?->can('update', $node))
                     ->schema([
+                        Hidden::make('seeded_from'),
                         Html::make(new HtmlString(
                             '<style>
                                 /* The prefix is pulled outside the field, so the wrapper may not clip it. */
@@ -336,31 +374,53 @@ class NetworksRelationManager extends RelationManager
                             ->maxLength(255)
                             ->regex('/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/')
                             ->live(debounce: 500)
-                            ->afterStateUpdated(function (?string $state, Set $set) use ($node) {
+                            ->afterStateUpdated(function (?string $state, Set $set, Get $get) use ($node) {
                                 // A recreated network with the same name has to keep serving the
                                 // interfaces that outlived the original, so seed the form with
                                 // the address space those interfaces already use.
                                 $interfaces = self::interfacesOn($node, $state);
-                                if ($interfaces->isEmpty()) {
+
+                                // Seeds belong to the name they came from, so leaving that name
+                                // clears them instead of carrying another network's space along.
+                                $reseeding = filled($state) && $interfaces->isNotEmpty();
+                                if (!$reseeding && blank($get('seeded_from'))) {
+                                    return;
+                                }
+
+                                $set('seeded_from', $reseeding ? $state : null);
+                                $set('enable_ipv4', true);
+                                $set('enable_ipv6', false);
+                                $set('ipv4_range', null);
+                                $set('ipv4_gateway', null);
+                                $set('set_ipv4_gateway', false);
+                                $set('ipv6_range', null);
+                                $set('ipv6_gateway', null);
+                                $set('set_ipv6_gateway', false);
+
+                                if (!$reseeding) {
                                     return;
                                 }
 
                                 $ipv4 = $interfaces->pluck('ipv4_address')->filter()->values()->all();
                                 $ipv6 = $interfaces->pluck('ipv6_address')->filter()->values()->all();
 
-                                $set('enable_ipv4', $ipv4 !== []);
-                                $set('enable_ipv6', $ipv6 !== []);
-
                                 if ($ipv4 !== []) {
+                                    // Only tick the gateway when one could be suggested, so a
+                                    // prefilled value is both visible and actually submitted.
                                     $range = self::suggestRange('ipv4', $ipv4);
+                                    $gateway = self::suggestGateway('ipv4', $range, $ipv4);
                                     $set('ipv4_range', $range);
-                                    $set('ipv4_gateway', self::suggestGateway('ipv4', $range, $ipv4));
+                                    $set('ipv4_gateway', $gateway);
+                                    $set('set_ipv4_gateway', $gateway !== '');
                                 }
 
                                 if ($ipv6 !== []) {
                                     $range = self::suggestRange('ipv6', $ipv6);
+                                    $gateway = self::suggestGateway('ipv6', $range, $ipv6);
+                                    $set('enable_ipv6', true);
                                     $set('ipv6_range', $range);
-                                    $set('ipv6_gateway', self::suggestGateway('ipv6', $range, $ipv6));
+                                    $set('ipv6_gateway', $gateway);
+                                    $set('set_ipv6_gateway', $gateway !== '');
                                 }
                             })
                             ->helperText(fn (?string $state) => self::interfacesOn($node, $state)->isEmpty()
@@ -540,6 +600,33 @@ class NetworksRelationManager extends RelationManager
                         }
 
                         $this->resetTable();
+
+                        // The network exists now, so nothing below may report it as failed. Its
+                        // old interfaces only work if the recreated subnet still serves them.
+                        try {
+                            $recreated = [
+                                'ipv4_enabled' => $enableIpv4,
+                                'ipv6_enabled' => $enableIpv6,
+                                'ipv4_range' => (string) ($network['ipv4_range'] ?? ''),
+                                'ipv6_range' => (string) ($network['ipv6_range'] ?? ''),
+                                'ipv4_gateway' => (string) ($network['ipv4_gateway'] ?? ''),
+                                'ipv6_gateway' => (string) ($network['ipv6_gateway'] ?? ''),
+                            ];
+
+                            $unusable = self::interfacesOn($node, $data['name'])
+                                ->filter(fn (NetworkInterface $interface) => $interface->problemAgainst($recreated) !== null);
+
+                            if ($unusable->isNotEmpty()) {
+                                Notification::make()
+                                    ->title(trans('admin/node.networks.created_unusable', ['count' => $unusable->count()]))
+                                    ->body(trans('admin/node.networks.created_unusable_body'))
+                                    ->warning()
+                                    ->persistent()
+                                    ->send();
+                            }
+                        } catch (Exception $exception) {
+                            report($exception);
+                        }
                     }),
             ]);
     }

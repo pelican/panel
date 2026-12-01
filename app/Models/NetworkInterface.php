@@ -137,16 +137,16 @@ class NetworkInterface extends Model
                 continue;
             }
 
-            if (!$network["{$family}_enabled"]) {
+            if (!($network["{$family}_enabled"] ?? false)) {
                 return trans('admin/node.interfaces.family_disabled', ['ip' => $address, 'network' => $this->network]);
             }
 
-            $gateway = $network["{$family}_gateway"];
+            $gateway = (string) ($network["{$family}_gateway"] ?? '');
             if ($gateway !== '' && NetworkInterfaceAssignmentService::sameIp($address, $gateway)) {
                 return trans('admin/node.interfaces.ip_is_gateway', ['ip' => $address, 'network' => $this->network]);
             }
 
-            $range = $network["{$family}_range"];
+            $range = (string) ($network["{$family}_range"] ?? '');
             if ($range !== '' && !NetworkInterfaceAssignmentService::ipInCidr($address, $range)) {
                 return trans('admin/node.interfaces.ip_outside_range', [
                     'ip' => $address,

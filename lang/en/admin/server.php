@@ -168,6 +168,8 @@ return [
         'ipv6_address' => 'IPv6 Address',
         'create' => 'Create Interface',
         'add' => 'Add Existing Interface',
+        'add_failed' => 'Interface already taken',
+        'add_failed_body' => 'Another admin attached it to a server first. Reopen the list to pick a different one.',
         'remove' => 'Remove Interface',
         'select' => 'Select Interfaces',
         'no_interfaces' => 'No Interfaces',

@@ -119,6 +119,44 @@ it('creates and associates network interfaces on node and server relation manage
     expect($interface->refresh()->server_id)->toBeNull();
 });
 
+it('refuses an interface another admin claimed first', function () {
+    $node = Node::factory()->create();
+    $server = createServerModel(['node_id' => $node->id]);
+    $other = createServerModel(['node_id' => $node->id]);
+    $interface = NetworkInterface::factory()->forServer($other)->create(['network' => 'secondary_net']);
+
+    livewire(ServerInterfacesRelationManager::class, ['ownerRecord' => $server, 'pageClass' => EditServer::class])
+        ->callAction(TestAction::make(AssociateAction::class)->table(), ['recordId' => $interface->id])
+        // The select re-checks availability on submit, before the action claims anything.
+        ->assertHasFormErrors(['recordId']);
+
+    expect($interface->refresh()->server_id)->toBe($other->id);
+});
+
+it('reports a created network even when the response omits the ranges', function () {
+    $node = Node::factory()->create();
+    // Wings answering without the range/gateway keys must not turn a success into a failure.
+    Http::fake(['*' => Http::response([])]);
+
+    NetworkInterface::factory()->create([
+        'node_id' => $node->id,
+        'network' => 'bare_response',
+        'ipv4_address' => '10.71.0.20',
+    ]);
+
+    livewire(NetworksRelationManager::class, ['ownerRecord' => $node, 'pageClass' => EditNode::class])
+        ->callAction(TestAction::make('create_network')->table(), [
+            'name' => 'bare_response',
+            'enable_ipv4' => true,
+            'ipv4_range' => '10.71.0.0/24',
+            'set_ipv4_gateway' => true,
+            'ipv4_gateway' => '10.71.0.1',
+        ])
+        ->assertHasNoFormErrors()
+        ->assertNotified(trans('admin/node.networks.created', ['name' => 'bare_response']))
+        ->assertNotNotified(trans('admin/node.networks.create_failed'));
+});
+
 it('names the network in the delete confirmation', function () {
     $node = Node::factory()->create();
 
@@ -264,6 +302,72 @@ it('suggests the existing address space when recreating a network', function () 
             'ipv4_gateway' => '10.27.0.2',
             'ipv6_range' => 'fd00:27::/64',
             'ipv6_gateway' => 'fd00:27::1',
+            // Tickled, so the suggested gateways are enabled and get submitted.
+            'set_ipv4_gateway' => true,
+            'set_ipv6_gateway' => true,
+        ]);
+});
+
+it('sends the suggested gateway instead of dropping it', function () {
+    $node = Node::factory()->create();
+    Http::fake(['*' => Http::response([])]);
+
+    NetworkInterface::factory()->create([
+        'node_id' => $node->id,
+        'network' => 'seeded_net',
+        'ipv4_address' => '10.61.0.20',
+    ]);
+
+    livewire(NetworksRelationManager::class, ['ownerRecord' => $node, 'pageClass' => EditNode::class])
+        ->mountAction(TestAction::make('create_network')->table())
+        ->fillForm(['name' => 'seeded_net'])
+        ->callMountedAction()
+        ->assertHasNoFormErrors();
+
+    Http::assertSent(fn ($request) => $request->method() === 'POST'
+        && $request['ipv4_range'] === '10.61.0.0/24'
+        && $request['ipv4_gateway'] === '10.61.0.1');
+});
+
+it('clears the seeds when the name moves to a network without interfaces', function () {
+    $node = Node::factory()->create();
+
+    NetworkInterface::factory()->create([
+        'node_id' => $node->id,
+        'network' => 'seeded_net',
+        'ipv4_address' => '10.62.0.20',
+    ]);
+
+    livewire(NetworksRelationManager::class, ['ownerRecord' => $node, 'pageClass' => EditNode::class])
+        ->mountAction(TestAction::make('create_network')->table())
+        ->fillForm(['name' => 'seeded_net'])
+        ->assertSchemaStateSet(['ipv4_range' => '10.62.0.0/24', 'set_ipv4_gateway' => true])
+        ->fillForm(['name' => 'other_net'])
+        ->assertSchemaStateSet([
+            'ipv4_range' => null,
+            'ipv4_gateway' => null,
+            'set_ipv4_gateway' => false,
+            'seeded_from' => null,
+        ]);
+});
+
+it('keeps the broadcast address out of the suggestion', function () {
+    $node = Node::factory()->create();
+
+    foreach (range(1, 254) as $host) {
+        NetworkInterface::factory()->create([
+            'node_id' => $node->id,
+            'network' => 'full_net',
+            'ipv4_address' => "10.27.0.$host",
+        ]);
+    }
+
+    livewire(NetworksRelationManager::class, ['ownerRecord' => $node, 'pageClass' => EditNode::class])
+        ->mountAction(TestAction::make('create_network')->table())
+        ->fillForm(['name' => 'full_net'])
+        ->assertSchemaStateSet([
+            'ipv4_gateway' => '',
+            'set_ipv4_gateway' => false,
         ]);
 });
 

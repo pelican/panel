@@ -145,7 +145,29 @@ class InterfacesRelationManager extends RelationManager
                         ->whereNull('server_id')
                         ->whereNotIn('network', $this->getOwnerRecord()->networkInterfaces()->pluck('network')))
                     ->recordSelectSearchColumns(['network', 'ipv4_address', 'ipv6_address'])
-                    ->tooltip(trans('admin/server.interfaces.add')),
+                    ->tooltip(trans('admin/server.interfaces.add'))
+                    // Filament re-reads and saves without a guard, so two admins could claim
+                    // the same interface; claim it with a conditional update instead.
+                    ->action(function (array $data, AssociateAction $action) {
+                        $server = $this->getOwnerRecord();
+                        $id = (int) $data['recordId'];
+
+                        $claimed = NetworkInterface::query()
+                            ->whereKey($id)
+                            ->whereBelongsTo($server->node)
+                            ->whereNull('server_id')
+                            ->update(['server_id' => $server->id]);
+
+                        if (!$claimed) {
+                            Notification::make()
+                                ->title(trans('admin/server.interfaces.add_failed'))
+                                ->body(trans('admin/server.interfaces.add_failed_body'))
+                                ->danger()
+                                ->send();
+                        }
+
+                        $action->success();
+                    }),
             ]);
     }
 }
