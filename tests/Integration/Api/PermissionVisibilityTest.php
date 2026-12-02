@@ -238,6 +238,41 @@ class PermissionVisibilityTest extends IntegrationTestCase
         $this->getJson("/api/application/mounts/$mount->id/eggs")->assertOk()->assertJsonCount(1, 'data');
     }
 
+    public function test_node_configuration_masks_daemon_token_for_sessions_that_cannot_update_the_node(): void
+    {
+        $node = Node::factory()->create();
+        $view = [RolePermissionModels::Node->viewAny(), RolePermissionModels::Node->view()];
+        $url = "/api/application/nodes/$node->id/configuration";
+
+        $this->actingAs($this->admin($view), 'web');
+        $this->getJson($url)->assertOk()
+            ->assertJsonPath('api.port', $node->daemon_listen)
+            ->assertJsonPath('token_id', Node::REDACTED)
+            ->assertJsonPath('token', Node::REDACTED);
+
+        // Like the edit page of the node, a session that may update it gets the token.
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->admin([...$view, RolePermissionModels::Node->update()]), 'web');
+        $this->getJson($url)->assertOk()
+            ->assertJsonPath('token_id', $node->daemon_token_id)
+            ->assertJsonPath('token', $node->daemon_token);
+
+        // ...unless the role is limited to other nodes.
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->admin([...$view, RolePermissionModels::Node->update()], Node::factory()->create()), 'web');
+        $this->getJson($url)->assertOk()
+            ->assertJsonPath('token_id', Node::REDACTED)
+            ->assertJsonPath('token', Node::REDACTED);
+
+        // API keys follow their own permissions, and node read is what automated deployments use.
+        $this->app['auth']->forgetGuards();
+        $this->app['auth']->guard('web')->logout();
+        $this->useKey($this->admin($view), ApiKey::TYPE_APPLICATION, [Node::RESOURCE_NAME => AdminAcl::READ]);
+        $this->getJson($url)->assertOk()
+            ->assertJsonPath('token_id', $node->daemon_token_id)
+            ->assertJsonPath('token', $node->daemon_token);
+    }
+
     public function test_non_root_admin_cannot_change_root_admin_via_application_api(): void
     {
         $root = User::factory()->create();
