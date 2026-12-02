@@ -431,7 +431,7 @@ class UserResource extends Resource
                                         ->hiddenLabel()
                                         ->state(fn (ApiKey $key) => $key->memo),
                                 ])
-                                ->visible(fn (User $user) => $user->apiKeys()->exists()),
+                                ->visible(fn (?User $user) => $user?->apiKeys()->exists() ?? false),
 
                             TextEntry::make('no_api_keys')
                                 ->state(trans('profile.no_api_keys'))
@@ -475,7 +475,7 @@ class UserResource extends Resource
                                         ->hiddenLabel()
                                         ->state(fn (UserSSHKey $key) => "SHA256:{$key->fingerprint}"),
                                 ])
-                                ->visible(fn (User $user) => $user->sshKeys()->exists()),
+                                ->visible(fn (?User $user) => $user?->sshKeys()->exists() ?? false),
 
                             TextEntry::make('no_ssh_keys')
                                 ->state(trans('profile.no_ssh_keys'))
