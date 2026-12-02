@@ -323,16 +323,17 @@ class ServerResource extends Resource
                         ])
                         ->unique()
                         ->maxLength(255),
-                    Select::make('node_id')
+                    TextInput::make('node_name')
                         ->label(trans('admin/server.node'))
-                        ->relationship('node', 'name', fn (Builder $query) => $query->whereIn('id', user()?->accessibleNodes()->pluck('id')))
+                        ->formatStateUsing(fn (?Server $record) => $record?->node?->name)
                         ->columnSpan([
                             'default' => 2,
                             'sm' => 1,
                             'md' => 2,
                             'lg' => 3,
                         ])
-                        ->disabled(),
+                        ->readOnly()
+                        ->dehydrated(false),
                 ]),
             Tab::make('environment_configuration')
                 ->label(trans('admin/server.tabs.environment_configuration'))
