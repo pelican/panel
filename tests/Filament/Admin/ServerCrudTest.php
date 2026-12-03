@@ -151,3 +151,68 @@ it('non root admin without permission cannot create servers', function () {
     $this->actingAs($user);
     livewire(CreateServer::class)->assertForbidden();
 });
+
+it('only offers allocations of nodes the administrator can access when creating a server', function () {
+    $visibleNode = Node::factory()->create();
+    $hiddenNode = Node::factory()->create();
+    $visible = Allocation::factory()->create(['node_id' => $visibleNode->id]);
+    Allocation::factory()->create(['node_id' => $hiddenNode->id]);
+
+    $role = Role::factory()->create(['name' => 'Node admin', 'guard_name' => 'web']);
+    $role->givePermissionTo([
+        Permission::findOrCreate(RolePermissionModels::Server->viewAny(), 'web'),
+        Permission::findOrCreate(RolePermissionModels::Server->create(), 'web'),
+    ]);
+    $role->nodes()->sync([$visibleNode->id]);
+    [$nodeAdmin] = generateTestAccount();
+    $nodeAdmin->syncRoles($role);
+    $this->actingAs($nodeAdmin);
+
+    $page = livewire(CreateServer::class);
+    $options = fn () => $page->instance()->getSchemaComponent('form.allocation_id')->getOptions();
+
+    $page->set('data.node_id', (string) $visibleNode->id);
+    expect(array_keys($options()))->toBe([$visible->id]);
+
+    // The node select only offers accessible nodes, but the form state can be set to any.
+    $page->set('data.node_id', (string) $hiddenNode->id);
+    expect($options())->toBeEmpty();
+});
+
+it('only offers allocations of nodes the administrator can access when transferring a server', function () {
+    $daemon = Mockery::mock(DaemonServerRepository::class);
+    $daemon->shouldReceive('setServer')->andReturnSelf();
+    $daemon->shouldReceive('getState')->andReturn(ContainerStatus::Offline);
+    $this->swap(DaemonServerRepository::class, $daemon);
+
+    $server = createServerModel();
+    $visibleNode = Node::factory()->create();
+    $hiddenNode = Node::factory()->create();
+    $visible = Allocation::factory()->create(['node_id' => $visibleNode->id]);
+    Allocation::factory()->create(['node_id' => $hiddenNode->id]);
+
+    $role = Role::factory()->create(['name' => 'Node admin', 'guard_name' => 'web']);
+    $role->givePermissionTo([
+        Permission::findOrCreate(RolePermissionModels::Server->viewAny(), 'web'),
+        Permission::findOrCreate(RolePermissionModels::Server->update(), 'web'),
+    ]);
+    $role->nodes()->sync([$server->node_id, $visibleNode->id]);
+    [$nodeAdmin] = generateTestAccount();
+    $nodeAdmin->syncRoles($role);
+    $this->actingAs($nodeAdmin);
+
+    $page = livewire(EditServer::class, ['record' => $server->getKey()])
+        ->mountAction(TestAction::make('exclude_transfer')->schemaComponent(true));
+    $options = fn (string $field) => $page->instance()->getSchemaComponent("mountedActionSchema0.$field")->getOptions();
+
+    $page->set('mountedActions.0.data.node_id', (string) $visibleNode->id);
+
+    expect(array_keys($options('allocation_id')))->toBe([$visible->id])
+        ->and(array_keys($options('allocation_additional')))->toBe([$visible->id]);
+
+    // The node select only offers accessible nodes, but the form state can be set to any.
+    $page->set('mountedActions.0.data.node_id', (string) $hiddenNode->id);
+
+    expect($options('allocation_id'))->toBeEmpty()
+        ->and($options('allocation_additional'))->toBeEmpty();
+});

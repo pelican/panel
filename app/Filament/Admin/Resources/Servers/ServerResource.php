@@ -1034,7 +1034,7 @@ class ServerResource extends Resource
                 ->disabled(fn (Get $get, Server $server) => !$get('node_id') || !$server->allocation_id)
                 ->required(fn (Server $server) => $server->allocation_id)
                 ->prefixIcon(TablerIcon::Network)
-                ->options(fn (Get $get) => Allocation::where('node_id', $get('node_id'))->whereNull('server_id')->get()->mapWithKeys(fn (Allocation $allocation) => [$allocation->id => $allocation->address]))
+                ->options(fn (Get $get) => Allocation::where('node_id', $get('node_id'))->whereIn('node_id', user()?->accessibleNodes()->pluck('id'))->whereNull('server_id')->get()->mapWithKeys(fn (Allocation $allocation) => [$allocation->id => $allocation->address]))
                 ->searchable(['ip', 'port', 'ip_alias'])
                 ->placeholder(trans('admin/server.select_allocation')),
             Select::make('allocation_additional')
@@ -1045,7 +1045,7 @@ class ServerResource extends Resource
                 ->maxItems(fn (Select $select, Server $server) => $select->isDisabled() ? null : $server->allocations->count() - 1)
                 ->prefixIcon(TablerIcon::Network)
                 ->required(fn (Server $server) => $server->allocations->count() > 1)
-                ->options(fn (Get $get) => Allocation::where('node_id', $get('node_id'))->whereNull('server_id')->when($get('allocation_id'), fn ($query) => $query->whereNot('id', $get('allocation_id')))->get()->mapWithKeys(fn (Allocation $allocation) => [$allocation->id => $allocation->address]))
+                ->options(fn (Get $get) => Allocation::where('node_id', $get('node_id'))->whereIn('node_id', user()?->accessibleNodes()->pluck('id'))->whereNull('server_id')->when($get('allocation_id'), fn ($query) => $query->whereNot('id', $get('allocation_id')))->get()->mapWithKeys(fn (Allocation $allocation) => [$allocation->id => $allocation->address]))
                 ->searchable(['ip', 'port', 'ip_alias'])
                 ->placeholder(trans('admin/server.select_additional')),
             Grid::make()
