@@ -8,6 +8,7 @@ use App\Exceptions\PanelException;
 use App\Helpers\ProcessEnv;
 use App\Http\Controllers\Api\Application\ApplicationApiController;
 use App\Http\Requests\Api\Application\Plugins\ImportFilePluginRequest;
+use App\Http\Requests\Api\Application\Plugins\ImportPluginRequest;
 use App\Http\Requests\Api\Application\Plugins\ReadPluginRequest;
 use App\Http\Requests\Api\Application\Plugins\UninstallPluginRequest;
 use App\Http\Requests\Api\Application\Plugins\UpdateHubCredentialsRequest;
@@ -72,7 +73,7 @@ class PluginController extends ApplicationApiController
      *
      * @throws Exception
      */
-    public function importFile(WritePluginRequest $request): Response
+    public function importFile(ImportPluginRequest $request): Response
     {
         throw_unless($request->hasFile('plugin'), new PanelException("No 'plugin' file in request"));
 

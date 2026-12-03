@@ -18,6 +18,8 @@ class UpdateUserRequest extends StoreUserRequest
 {
     use ProtectsRootAdmins;
 
+    protected array $rolePermissions = ['update'];
+
     public function authorize(): bool
     {
         if (!parent::authorize()) {

@@ -15,6 +15,8 @@ use Illuminate\Contracts\Validation\ValidationRule;
 #[BodyParameter('node_ids', description: self::FIELDS['node_ids'])]
 class UpdateDatabaseHostRequest extends StoreDatabaseHostRequest
 {
+    protected array $rolePermissions = ['update'];
+
     /** @return array<string, string|array<string|\Stringable|ValidationRule>> */
     public function rules(?array $rules = null): array
     {
