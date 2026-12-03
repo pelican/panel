@@ -100,6 +100,14 @@ class DatabaseHost extends Model implements Validatable
         return $this->hasMany(Database::class);
     }
 
+    /**
+     * Determines if this host has reached its database limit and cannot take another database.
+     */
+    public function isFull(): bool
+    {
+        return !is_null($this->max_databases) && $this->databases()->count() >= $this->max_databases;
+    }
+
     public function buildConnection(string $database = 'mysql', string $charset = 'utf8', string $collation = 'utf8_unicode_ci'): Connection
     {
         /** @var Connection $connection */

@@ -4,9 +4,11 @@ namespace App\Services\Databases;
 
 use App\Exceptions\Repository\DuplicateDatabaseNameException;
 use App\Exceptions\Service\Database\DatabaseClientFeatureNotEnabledException;
+use App\Exceptions\Service\Database\DatabaseHostFullException;
 use App\Exceptions\Service\Database\TooManyDatabasesException;
 use App\Helpers\Utilities;
 use App\Models\Database;
+use App\Models\DatabaseHost;
 use App\Models\Server;
 use App\Services\Activity\ActivityLogService;
 use Exception;
@@ -69,6 +71,7 @@ class DatabaseManagementService
      *
      * @throws Throwable
      * @throws TooManyDatabasesException
+     * @throws DatabaseHostFullException
      * @throws DatabaseClientFeatureNotEnabledException
      */
     public function create(Server $server, array $data): Database
@@ -91,6 +94,9 @@ class DatabaseManagementService
         ]);
 
         return $this->connection->transaction(function () use ($data) {
+            // The host's own limit applies to every caller, whether or not the server's limit is validated.
+            $this->assertHostHasRoom((int) $data['database_host_id']);
+
             $database = $this->createModel($data);
 
             // Check the grant can be issued before touching the remote host, so a name that is too
@@ -110,6 +116,36 @@ class DatabaseManagementService
 
             return $database;
         });
+    }
+
+    /**
+     * Refuse to create a database on a host that has reached its database limit. Hosts without a
+     * limit are not locked, so creates on them are not serialised.
+     *
+     * Must be called inside a transaction: the host row is locked so concurrent creates for different
+     * servers cannot both take the last slot, and the databases are counted with a locking read so the
+     * count sees committed rows rather than an older snapshot of this transaction.
+     *
+     * @throws DatabaseHostFullException
+     */
+    private function assertHostHasRoom(int $hostId): void
+    {
+        if (is_null(DatabaseHost::query()->whereKey($hostId)->value('max_databases'))) {
+            return;
+        }
+
+        /** @var DatabaseHost $host */
+        $host = DatabaseHost::query()->lockForUpdate()->findOrFail($hostId);
+        if (is_null($host->max_databases)) {
+            return;
+        }
+
+        // Lock the rows in a subquery and count outside it, since PostgreSQL refuses FOR SHARE alongside an aggregate.
+        $count = $this->connection
+            ->table($host->databases()->select('id')->sharedLock()->toBase(), 'host_databases')
+            ->count();
+
+        throw_if($count >= $host->max_databases, new DatabaseHostFullException());
     }
 
     /**
