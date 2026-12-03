@@ -62,6 +62,8 @@ class StoreNodeRequest extends ApplicationApiRequest
 
     protected int $permission = AdminAcl::WRITE;
 
+    protected array $rolePermissions = ['create'];
+
     /**
      * @param  array<string, string|string[]>|null  $rules
      * @return array<string, string|string[]>

@@ -73,3 +73,17 @@ it('keeps node restrictions in force', function () {
         ->and($admin->can('update', $other))->toBeFalse()
         ->and($admin->can(SubuserPermission::ControlConsole, $other))->toBeFalse();
 });
+
+it('keeps a role limited to its nodes after they are deleted', function () {
+    $node = Node::factory()->create();
+    $other = Node::factory()->create();
+    $admin = restrictedAdmin($node);
+
+    $node->delete();
+    $admin = $admin->fresh();
+
+    // Without nodes the role must not turn into one for all nodes.
+    expect($admin->roles->first()->restricted_to_nodes)->toBeTrue()
+        ->and($admin->accessibleNodes()->pluck('id')->all())->toBe([])
+        ->and($admin->canTarget($other))->toBeFalse();
+});

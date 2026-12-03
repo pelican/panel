@@ -11,6 +11,7 @@ use App\Models\User;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Http;
 use Spatie\Permission\Models\Permission;
 
 use function Pest\Livewire\livewire;
@@ -141,4 +142,38 @@ it('hides servers on nodes a restricted admin cannot access', function () {
     livewire(ServersRelationManager::class, ['ownerRecord' => $user, 'pageClass' => EditUser::class])
         ->assertCanSeeTableRecords([$visible])
         ->assertCanNotSeeTableRecords([$hiddenOwned, $hiddenShared]);
+});
+
+it('only suspends and unsuspends servers on nodes a restricted admin can access', function () {
+    Http::fake();
+
+    $user = User::factory()->create();
+    $accessible = createServerModel(['owner_id' => $user->id]);
+    $otherRunning = createServerModel(['owner_id' => $user->id]);
+    $otherSuspended = createServerModel(['owner_id' => $user->id]);
+    $otherSuspended->forceFill(['status' => ServerState::Suspended])->saveQuietly();
+
+    $role = Role::factory()->create(['name' => 'Node Admin', 'guard_name' => 'web']);
+    $role->givePermissionTo(collect([RolePermissionModels::User, RolePermissionModels::Server])
+        ->flatMap(fn (RolePermissionModels $model) => [$model->viewAny(), $model->view(), $model->update()])
+        ->map(fn (string $permission) => Permission::findOrCreate($permission, 'web')));
+    $role->nodes()->sync([$accessible->node_id]);
+    [$admin] = generateTestAccount();
+    $admin->syncRoles($role);
+    $this->actingAs($admin->fresh());
+
+    // The only suspended server is on another node, so there is nothing to unsuspend.
+    livewire(ServersRelationManager::class, ['ownerRecord' => $user, 'pageClass' => EditUser::class])
+        ->assertActionHidden(TestAction::make('toggle_unsuspend')->table())
+        ->callAction(TestAction::make('toggle_suspend')->table());
+
+    expect($accessible->refresh()->isSuspended())->toBeTrue()
+        ->and($otherRunning->refresh()->isSuspended())->toBeFalse();
+
+    livewire(ServersRelationManager::class, ['ownerRecord' => $user, 'pageClass' => EditUser::class])
+        ->assertActionHidden(TestAction::make('toggle_suspend')->table())
+        ->callAction(TestAction::make('toggle_unsuspend')->table());
+
+    expect($accessible->refresh()->isSuspended())->toBeFalse()
+        ->and($otherSuspended->refresh()->isSuspended())->toBeTrue();
 });
