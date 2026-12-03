@@ -352,6 +352,7 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
 
     /**
      * Node ids the user's roles are limited to, or null when no role restricts nodes.
+     * Empty when the nodes of a limited role were all deleted.
      * Cached per role set, since policies call this once per row.
      *
      * @return int[]|null
@@ -363,7 +364,8 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
 
         if (!array_key_exists($key, $this->restrictedNodeIdsCache)) {
             $nodeIds = NodeRole::whereIn('role_id', $roleIds)->distinct()->pluck('node_id')->all();
-            $this->restrictedNodeIdsCache[$key] = $nodeIds === [] ? null : $nodeIds;
+            $restricted = $nodeIds !== [] || $this->roles->contains('restricted_to_nodes', true);
+            $this->restrictedNodeIdsCache[$key] = $restricted ? $nodeIds : null;
         }
 
         return $this->restrictedNodeIdsCache[$key];

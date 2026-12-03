@@ -20,6 +20,7 @@ class DatabaseActivityLogTest extends ClientApiIntegrationTestCase
         $connection = \Mockery::mock(Connection::class);
         $connection->allows('statement')->andReturnTrue();
         $connection->allows('select')->andReturns([]);
+        $connection->allows('escape')->andReturnUsing(fn (string $value) => "'" . addcslashes($value, "'\\") . "'");
 
         $manager = \Mockery::mock(DB::getFacadeRoot());
         $manager->allows('build')->andReturns($connection);
