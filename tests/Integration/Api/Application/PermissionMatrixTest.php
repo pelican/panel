@@ -79,6 +79,26 @@ class PermissionMatrixTest extends IntegrationTestCase
 ', $mismatches));
     }
 
+    /**
+     * Importing can replace an installed plugin, so create or update alone is not enough.
+     */
+    public function test_plugin_import_requires_create_and_update(): void
+    {
+        foreach (['/plugins/import/file', '/plugins/import/url'] as $path) {
+            foreach (['create', 'update'] as $permission) {
+                $this->app['auth']->forgetGuards();
+                $this->actingAs($this->makeAdmin(["$permission plugin"]), 'web');
+
+                $this->postJson('/api/application' . $path)->assertForbidden();
+            }
+
+            $this->app['auth']->forgetGuards();
+            $this->actingAs($this->makeAdmin(['create plugin', 'update plugin']), 'web');
+
+            $this->assertNotContains($this->postJson('/api/application' . $path)->getStatusCode(), [401, 403, 404]);
+        }
+    }
+
     private const ACTORS = [
         'root_full_key',
         'root_read_only_key',
@@ -203,8 +223,8 @@ class PermissionMatrixTest extends IntegrationTestCase
             $e('DELETE', '/roles/{role}', $role, $w, needs: ['delete']),
 
             $e('GET', '/plugins', $plugin, $r),
-            $e('POST', '/plugins/import/file', $plugin, $w, needs: ['create']),
-            $e('POST', '/plugins/import/url', $plugin, $w, needs: ['create']),
+            $e('POST', '/plugins/import/file', $plugin, $w, needs: ['create', 'update']),
+            $e('POST', '/plugins/import/url', $plugin, $w, needs: ['create', 'update']),
             $e('PUT', '/plugins/hub', $plugin, $w),
 
             $e('GET', '/webhooks', $webhook, $r),
