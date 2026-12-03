@@ -4,6 +4,7 @@ namespace App\Tests\Integration\Api\Client\Server;
 
 use App\Enums\SubuserPermission;
 use App\Models\ActivityLog;
+use App\Models\Filters\LimitedPartialFilter;
 use App\Models\Role;
 use App\Models\Server;
 use App\Models\User;
@@ -132,6 +133,73 @@ class ActivityLogControllerTest extends ClientApiIntegrationTestCase
             ->getJson($this->link($server, '/activity'))
             ->assertOk()
             ->assertJsonCount(0, 'data');
+    }
+
+    /**
+     * Test that only the activity of the requested server is returned, with and without a filter.
+     */
+    public function test_activity_of_another_server_is_not_returned(): void
+    {
+        [$user, $server] = $this->generateTestAccount();
+        [, $otherServer] = $this->generateTestAccount();
+
+        // Building the fixtures above is audited; only count what this test logs.
+        ActivityLog::query()->delete();
+
+        $log = $this->createActivity($server, $user);
+        $this->createActivity($otherServer, $user);
+        $this->createActivity($otherServer, null, 'server:backup.start');
+
+        foreach (['/activity', '/activity?filter[event]=file', '/activity?filter[event]=file,backup'] as $uri) {
+            $this->actingAs($user)
+                ->getJson($this->link($server, $uri))
+                ->assertOk()
+                ->assertJsonCount(1, 'data')
+                ->assertJsonPath('data.0.attributes.id', sha1((string) $log->id));
+        }
+    }
+
+    /**
+     * Test that the event filter accepts a handful of values, comma separated or as an array,
+     * and rejects a request passing more of them than the limit instead of running the query.
+     */
+    public function test_event_filter_values_are_limited(): void
+    {
+        [$user, $server] = $this->generateTestAccount();
+
+        // Building the fixtures above is audited; only count what this test logs.
+        ActivityLog::query()->delete();
+
+        $this->createActivity($server, $user, 'server:file.read');
+        $this->createActivity($server, $user, 'server:backup.start');
+        $this->createActivity($server, $user, 'server:power.start');
+
+        $this->actingAs($user)
+            ->getJson($this->link($server, '/activity?filter[event]=file'))
+            ->assertOk()
+            ->assertJsonCount(1, 'data');
+
+        $this->actingAs($user)
+            ->getJson($this->link($server, '/activity?filter[event]=file,backup'))
+            ->assertOk()
+            ->assertJsonCount(2, 'data');
+
+        $allowed = array_fill(0, LimitedPartialFilter::MAX_VALUES, 'file');
+
+        $this->actingAs($user)
+            ->getJson($this->link($server, '/activity?filter[event]=' . implode(',', $allowed)))
+            ->assertOk()
+            ->assertJsonCount(1, 'data');
+
+        $tooMany = [...$allowed, 'backup'];
+
+        $this->actingAs($user)
+            ->getJson($this->link($server, '/activity?filter[event]=' . implode(',', $tooMany)))
+            ->assertBadRequest();
+
+        $this->actingAs($user)
+            ->getJson($this->link($server, '/activity?' . http_build_query(['filter' => ['event' => $tooMany]])))
+            ->assertBadRequest();
     }
 
     private function createActivity(Server $server, ?User $actor, string $event = 'server:file.read'): ActivityLog
