@@ -7,6 +7,7 @@ use App\Models\ActivityLog;
 use App\Models\Filters\LimitedPartialFilter;
 use App\Models\Role;
 use App\Models\Server;
+use App\Models\Subuser;
 use App\Models\User;
 use App\Tests\Integration\Api\Client\ClientApiIntegrationTestCase;
 use Spatie\Permission\Models\Permission;
@@ -132,6 +133,9 @@ class ActivityLogControllerTest extends ClientApiIntegrationTestCase
         $admin = User::factory()->create(['mfa_app_secret' => 'JBSWY3DPEHPK3PXP']);
         $admin->syncRoles(Role::getRootAdmin());
 
+        // As a subuser of the server, the actor is described in full rather than only named.
+        Subuser::query()->create(['user_id' => $admin->id, 'server_id' => $server->id, 'permissions' => [SubuserPermission::ActivityRead->value]]);
+
         // Building the fixtures above is audited; only count what this test logs.
         ActivityLog::query()->delete();
 
@@ -140,6 +144,7 @@ class ActivityLogControllerTest extends ClientApiIntegrationTestCase
         $this->actingAs($user)
             ->getJson($this->link($server, '/activity?include=actor'))
             ->assertOk()
+            ->assertJsonPath('data.0.attributes.relationships.actor.attributes.email', $admin->email)
             ->assertJsonMissingPath('data.0.attributes.relationships.actor.attributes.admin')
             ->assertJsonMissingPath('data.0.attributes.relationships.actor.attributes.root_admin')
             ->assertJsonMissingPath('data.0.attributes.relationships.actor.attributes.2fa_enabled');
@@ -168,8 +173,12 @@ class ActivityLogControllerTest extends ClientApiIntegrationTestCase
             ->assertOk()
             ->assertJsonPath('data.0.attributes.relationships.actor.attributes', ['username' => $admin->username]);
 
-        // Admins see the full actor.
-        $this->actingAs($admin)
+        // Admins see the full actor, also when they are not the actor themselves.
+        /** @var User $otherAdmin */
+        $otherAdmin = User::factory()->create();
+        $otherAdmin->syncRoles(Role::getRootAdmin());
+
+        $this->actingAs($otherAdmin)
             ->getJson($this->link($server, '/activity?include=actor'))
             ->assertOk()
             ->assertJsonPath('data.0.attributes.relationships.actor.attributes.email', $admin->email);
