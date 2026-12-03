@@ -95,7 +95,9 @@ class DatabaseManagementService
 
         return $this->connection->transaction(function () use ($data) {
             // The host's own limit applies to every caller, whether or not the server's limit is validated.
-            $this->assertHostHasRoom((int) $data['database_host_id']);
+            // It is a soft limit: nothing is locked, so concurrent creates racing for the last slot can take
+            // the host slightly over it, rather than serialising creates or risking deadlocks.
+            throw_if(DatabaseHost::query()->find($data['database_host_id'])?->isFull(), new DatabaseHostFullException());
 
             $database = $this->createModel($data);
 
@@ -116,36 +118,6 @@ class DatabaseManagementService
 
             return $database;
         });
-    }
-
-    /**
-     * Refuse to create a database on a host that has reached its database limit. Hosts without a
-     * limit are not locked, so creates on them are not serialised.
-     *
-     * Must be called inside a transaction: the host row is locked so concurrent creates for different
-     * servers cannot both take the last slot, and the databases are counted with a locking read so the
-     * count sees committed rows rather than an older snapshot of this transaction.
-     *
-     * @throws DatabaseHostFullException
-     */
-    private function assertHostHasRoom(int $hostId): void
-    {
-        if (is_null(DatabaseHost::query()->whereKey($hostId)->value('max_databases'))) {
-            return;
-        }
-
-        /** @var DatabaseHost $host */
-        $host = DatabaseHost::query()->lockForUpdate()->findOrFail($hostId);
-        if (is_null($host->max_databases)) {
-            return;
-        }
-
-        // Lock the rows in a subquery and count outside it, since PostgreSQL refuses FOR SHARE alongside an aggregate.
-        $count = $this->connection
-            ->table($host->databases()->select('id')->sharedLock()->toBase(), 'host_databases')
-            ->count();
-
-        throw_if($count >= $host->max_databases, new DatabaseHostFullException());
     }
 
     /**
