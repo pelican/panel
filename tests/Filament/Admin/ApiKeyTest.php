@@ -264,3 +264,12 @@ it('only lets an admin who can import eggs give a key write access to eggs', fun
     $canImport ? $page->assertHasNoFormErrors() : $page->assertHasFormErrors(['permissions_egg']);
     expect(ApiKey::query()->where('memo', 'egg key')->exists())->toBe($canImport);
 })->with(['with import' => [true], 'without import' => [false]]);
+
+it('rejects an application api key with an invalid allowed ip', function () {
+    livewire(CreateApiKey::class)
+        ->fillForm(['memo' => 'bad ip key', 'allowed_ips' => ['127.0.0.1', 'not-an-ip']])
+        ->call('create')
+        ->assertHasFormErrors(['allowed_ips.1']);
+
+    $this->assertDatabaseMissing('api_keys', ['memo' => 'bad ip key']);
+});
