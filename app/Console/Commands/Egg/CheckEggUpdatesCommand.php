@@ -6,14 +6,14 @@ use App\Enums\EggFormat;
 use App\Models\Egg;
 use App\Services\Eggs\Sharing\EggExporterService;
 use Exception;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\Yaml\Yaml;
 
+#[Signature('p:egg:check-updates')]
 class CheckEggUpdatesCommand extends Command
 {
-    protected $signature = 'p:egg:check-updates';
-
     public function handle(EggExporterService $exporterService): void
     {
         $eggs = Egg::all();

@@ -6,14 +6,14 @@ use App\Enums\PluginStatus;
 use App\Models\Plugin;
 use App\Services\Helpers\PluginService;
 use Exception;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
+#[Signature('p:plugin:uninstall {id?} {--delete : Delete the plugin files}')]
+#[Description('Uninstalls a plugin')]
 class UninstallPluginCommand extends Command
 {
-    protected $signature = 'p:plugin:uninstall {id?} {--delete : Delete the plugin files}';
-
-    protected $description = 'Uninstalls a plugin';
-
     public function handle(PluginService $pluginService): void
     {
         $id = $this->argument('id') ?? $this->choice('Plugin', Plugin::pluck('name', 'id')->toArray());

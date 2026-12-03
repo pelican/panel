@@ -3,19 +3,14 @@
 namespace Database\Factories;
 
 use App\Models\Node;
+use Illuminate\Database\Eloquent\Factories\Attributes\UseModel;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 use Ramsey\Uuid\Uuid;
 
+#[UseModel(Node::class)]
 class NodeFactory extends Factory
 {
-    /**
-     * The name of the factory's corresponding model.
-     *
-     * @var string
-     */
-    protected $model = Node::class;
-
     /**
      * Define the model's default state.
      */

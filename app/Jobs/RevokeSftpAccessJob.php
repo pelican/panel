@@ -10,19 +10,19 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
+use Illuminate\Queue\Attributes\MaxExceptions;
+use Illuminate\Queue\Attributes\Tries;
 use Illuminate\Queue\Attributes\WithoutRelations;
 
 /**
  * Revokes all SFTP access for a user on a given node or for a specific server.
  */
+#[Tries(3)]
+#[MaxExceptions(1)]
 #[DeleteWhenMissingModels]
 class RevokeSftpAccessJob implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
-
-    public int $tries = 3;
-
-    public int $maxExceptions = 1;
 
     public function __construct(
         public readonly string $user,

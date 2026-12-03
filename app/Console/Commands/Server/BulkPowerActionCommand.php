@@ -5,20 +5,17 @@ namespace App\Console\Commands\Server;
 use App\Models\Server;
 use App\Repositories\Daemon\DaemonServerRepository;
 use Exception;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\Factory as ValidatorFactory;
 use Illuminate\Validation\ValidationException;
 
+#[Signature('p:server:bulk-power {action : The action to perform (start, stop, restart, kill)} {--servers= : A comma separated list of servers.} {--nodes= : A comma separated list of nodes.}')]
+#[Description('Perform bulk power management on large groupings of servers or nodes at once.')]
 class BulkPowerActionCommand extends Command
 {
-    protected $signature = 'p:server:bulk-power
-                            {action : The action to perform (start, stop, restart, kill)}
-                            {--servers= : A comma separated list of servers.}
-                            {--nodes= : A comma separated list of nodes.}';
-
-    protected $description = 'Perform bulk power management on large groupings of servers or nodes at once.';
-
     public function handle(DaemonServerRepository $serverRepository, ValidatorFactory $validator): void
     {
         $action = $this->argument('action');

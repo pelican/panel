@@ -12,6 +12,9 @@ use App\Services\Helpers\HubCredentials;
 use App\Services\Helpers\SoftwareVersionService;
 use Exception;
 use Filament\Schemas\Components\Component;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Attributes\WithoutIncrementing;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
@@ -61,6 +64,9 @@ use Throwable;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Plugin whereUrl($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Plugin whereVersion($value)
  */
+#[Table(key: 'id', keyType: 'string')]
+#[WithoutIncrementing]
+#[Fillable('status', 'status_message', 'load_order')]
 class Plugin extends Model implements HasPluginSettings
 {
     use Sushi;
@@ -69,18 +75,6 @@ class Plugin extends Model implements HasPluginSettings
 
     /** The highest plugin.json api_version this panel supports. */
     public const SUPPORTED_API_VERSION = 1;
-
-    protected $primaryKey = 'id';
-
-    protected $keyType = 'string';
-
-    public $incrementing = false;
-
-    protected $fillable = [
-        'status',
-        'status_message',
-        'load_order',
-    ];
 
     /** @return string[] */
     public function getSchema(): array

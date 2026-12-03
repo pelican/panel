@@ -4,15 +4,15 @@ namespace App\Console\Commands\Maintenance;
 
 use App\Models\Node;
 use Exception;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
 
+#[Signature('p:maintenance:prune-images {node?}')]
+#[Description('Clean up all dangling docker images to clear up disk space.')]
 class PruneImagesCommand extends Command
 {
-    protected $signature = 'p:maintenance:prune-images {node?}';
-
-    protected $description = 'Clean up all dangling docker images to clear up disk space.';
-
     public function handle(): void
     {
         $node = $this->argument('node');

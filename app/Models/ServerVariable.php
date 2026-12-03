@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Contracts\Validatable;
 use App\Traits\HasValidation;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -28,6 +29,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|ServerVariable whereVariableId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|ServerVariable whereVariableValue($value)
  */
+#[Guarded('id', 'created_at', 'updated_at')]
 class ServerVariable extends Model implements Validatable
 {
     use HasValidation;
@@ -37,8 +39,6 @@ class ServerVariable extends Model implements Validatable
      * API representation using fractal.
      */
     public const RESOURCE_NAME = 'server_variable';
-
-    protected $guarded = ['id', 'created_at', 'updated_at'];
 
     /** @var array<array-key, string[]> */
     public static array $validationRules = [

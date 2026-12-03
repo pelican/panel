@@ -3,18 +3,13 @@
 namespace Database\Factories;
 
 use App\Models\EggVariable;
+use Illuminate\Database\Eloquent\Factories\Attributes\UseModel;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
+#[UseModel(EggVariable::class)]
 class EggVariableFactory extends Factory
 {
-    /**
-     * The name of the factory's corresponding model.
-     *
-     * @var string
-     */
-    protected $model = EggVariable::class;
-
     /**
      * Define the model's default state.
      */

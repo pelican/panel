@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -28,6 +29,7 @@ use Illuminate\Support\Carbon;
  * @property-read Backup|null $backup
  * @property-read BackupHost|null $backupHost
  */
+#[Guarded('id', 'created_at', 'updated_at')]
 class ServerRestore extends Model
 {
     public const STATUS_PENDING = 'pending';
@@ -37,8 +39,6 @@ class ServerRestore extends Model
     public const STATUS_COMPLETED = 'completed';
 
     public const STATUS_FAILED = 'failed';
-
-    protected $guarded = ['id', 'created_at', 'updated_at'];
 
     protected $attributes = [
         'status' => self::STATUS_PENDING,

@@ -3,13 +3,13 @@
 namespace Database\Factories;
 
 use App\Models\Role;
+use Illuminate\Database\Eloquent\Factories\Attributes\UseModel;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Carbon;
 
+#[UseModel(Role::class)]
 class RoleFactory extends Factory
 {
-    protected $model = Role::class;
-
     public function definition(): array
     {
         return [

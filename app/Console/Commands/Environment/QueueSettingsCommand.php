@@ -4,9 +4,13 @@ namespace App\Console\Commands\Environment;
 
 use App\Traits\Commands\RequestRedisSettingsTrait;
 use App\Traits\EnvironmentWriterTrait;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Console\Kernel;
 
+#[Description('Configure queue settings for the Panel.')]
+#[Signature('p:environment:queue {--driver= : The queue driver backend to use.} {--redis-host= : Redis host to use for connections.} {--redis-user= : User used to connect to redis.} {--redis-pass= : Password used to connect to redis.} {--redis-port= : Port to connect to redis over.}')]
 class QueueSettingsCommand extends Command
 {
     use EnvironmentWriterTrait;
@@ -17,15 +21,6 @@ class QueueSettingsCommand extends Command
         'redis' => 'Redis',
         'sync' => 'Synchronous',
     ];
-
-    protected $description = 'Configure queue settings for the Panel.';
-
-    protected $signature = 'p:environment:queue
-                            {--driver= : The queue driver backend to use.}
-                            {--redis-host= : Redis host to use for connections.}
-                            {--redis-user= : User used to connect to redis.}
-                            {--redis-pass= : Password used to connect to redis.}
-                            {--redis-port= : Port to connect to redis over.}';
 
     /**
      * QueueSettingsCommand constructor.

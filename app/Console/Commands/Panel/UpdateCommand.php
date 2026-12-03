@@ -5,22 +5,16 @@ namespace App\Console\Commands\Panel;
 use App\Services\Helpers\PanelUpdateService;
 use App\Services\Helpers\SoftwareVersionService;
 use Exception;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 use Throwable;
 
+#[Signature('p:update {version? : The version to update to, defaults to the latest release.} {--check : Only run the pre-update checks.} {--force-plugins : Update even if enabled plugins would become incompatible.} {--skip-db-backup : Update without a database backup when no dump tool is available.} {--from-request : Prepare the queued update for the update script of the new release.} {--running-jobs : Print how many queue jobs are running, used by the update script.}')]
+#[Description('Updates the panel to a newer release, rolling back if anything fails.')]
 class UpdateCommand extends Command
 {
-    protected $signature = 'p:update
-        {version? : The version to update to, defaults to the latest release.}
-        {--check : Only run the pre-update checks.}
-        {--force-plugins : Update even if enabled plugins would become incompatible.}
-        {--skip-db-backup : Update without a database backup when no dump tool is available.}
-        {--from-request : Prepare the queued update for the update script of the new release.}
-        {--running-jobs : Print how many queue jobs are running, used by the update script.}';
-
-    protected $description = 'Updates the panel to a newer release, rolling back if anything fails.';
-
     public function handle(PanelUpdateService $updateService, SoftwareVersionService $versionService): int
     {
         if ($this->option('running-jobs')) {

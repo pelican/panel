@@ -4,17 +4,12 @@ namespace Database\Factories;
 
 use App\Enums\SubuserPermission;
 use App\Models\Subuser;
+use Illuminate\Database\Eloquent\Factories\Attributes\UseModel;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
+#[UseModel(Subuser::class)]
 class SubuserFactory extends Factory
 {
-    /**
-     * The name of the factory's corresponding model.
-     *
-     * @var string
-     */
-    protected $model = Subuser::class;
-
     /**
      * Define the model's default state.
      */

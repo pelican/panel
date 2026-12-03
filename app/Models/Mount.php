@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Contracts\Validatable;
 use App\Traits\HasValidation;
+use Illuminate\Database\Eloquent\Attributes\Guarded;
+use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
@@ -36,6 +38,8 @@ use Illuminate\Database\Eloquent\Relations\MorphToMany;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Mount whereUserMountable($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Mount whereUuid($value)
  */
+#[WithoutTimestamps]
+#[Guarded('id')]
 class Mount extends Model implements Validatable
 {
     use HasValidation { getRules as getValidationRules; }
@@ -45,13 +49,6 @@ class Mount extends Model implements Validatable
      * API representation using fractal.
      */
     public const RESOURCE_NAME = 'mount';
-
-    /**
-     * Fields that are not mass assignable.
-     *
-     * @var string[]
-     */
-    protected $guarded = ['id'];
 
     /**
      * The database columns carry no defaults, so creating a mount without
@@ -91,11 +88,6 @@ class Mount extends Model implements Validatable
 
         return $rules;
     }
-
-    /**
-     * Disable timestamps on this model.
-     */
-    public $timestamps = false;
 
     /**
      * Blacklisted source paths.

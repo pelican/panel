@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\WebhookScope;
 use App\Extensions\Webhooks\WebhookTypeService;
 use App\Jobs\ProcessWebhook;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -49,6 +50,7 @@ use Livewire\Features\SupportEvents\HandlesEvents;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|WebhookConfiguration withTrashed(bool $withTrashed = true)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|WebhookConfiguration withoutTrashed()
  */
+#[Fillable('name', 'scope', 'server_id', 'type', 'payload', 'endpoint', 'description', 'events', 'headers')]
 class WebhookConfiguration extends Model
 {
     use HandlesEvents, HasFactory, SoftDeletes;
@@ -62,18 +64,6 @@ class WebhookConfiguration extends Model
     /** @var string[] */
     protected static array $eventBlacklist = [
         'eloquent.created: App\Models\Webhook',
-    ];
-
-    protected $fillable = [
-        'name',
-        'scope',
-        'server_id',
-        'type',
-        'payload',
-        'endpoint',
-        'description',
-        'events',
-        'headers',
     ];
 
     /**

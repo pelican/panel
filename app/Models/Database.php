@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Contracts\Validatable;
 use App\Exceptions\Service\Database\DatabaseNameTooLongException;
 use App\Traits\HasValidation;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -43,6 +45,8 @@ use PDOException;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Database whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Database whereUsername($value)
  */
+#[Hidden('password')]
+#[Fillable('server_id', 'database_host_id', 'database', 'username', 'password', 'remote', 'max_connections')]
 class Database extends Model implements Validatable
 {
     use HasFactory;
@@ -58,18 +62,6 @@ class Database extends Model implements Validatable
      * MySQL and MariaDB store grant database names in a 64 character column.
      */
     public const MAX_GRANT_PATTERN_LENGTH = 64;
-
-    /**
-     * The attributes excluded from the model's JSON form.
-     */
-    protected $hidden = ['password'];
-
-    /**
-     * Fields that are mass assignable.
-     */
-    protected $fillable = [
-        'server_id', 'database_host_id', 'database', 'username', 'password', 'remote', 'max_connections',
-    ];
 
     /** @var array<array-key, string[]> */
     public static array $validationRules = [

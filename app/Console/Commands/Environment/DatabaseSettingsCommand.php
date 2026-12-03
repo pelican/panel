@@ -3,11 +3,15 @@
 namespace App\Console\Commands\Environment;
 
 use App\Traits\EnvironmentWriterTrait;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\DatabaseManager;
 use PDOException;
 
+#[Description('Configure database settings for the Panel.')]
+#[Signature('p:environment:database {--driver= : The database driver backend to use.} {--database= : The database to use.} {--schema= : The schema to use for the PostgreSQL database.} {--host= : The connection address for the MySQL/ MariaDB/ PostgreSQL server.} {--port= : The connection port for the MySQL/ MariaDB/ PostgreSQL server.} {--username= : Username to use when connecting to the MySQL/ MariaDB/ PostgreSQL server.} {--password= : Password to use for the MySQL/ MariaDB/ PostgreSQL database.}')]
 class DatabaseSettingsCommand extends Command
 {
     use EnvironmentWriterTrait;
@@ -18,17 +22,6 @@ class DatabaseSettingsCommand extends Command
         'mysql' => 'MySQL',
         'pgsql' => 'PostgreSQL',
     ];
-
-    protected $description = 'Configure database settings for the Panel.';
-
-    protected $signature = 'p:environment:database
-                            {--driver= : The database driver backend to use.}
-                            {--database= : The database to use.}
-                            {--schema= : The schema to use for the PostgreSQL database.}
-                            {--host= : The connection address for the MySQL/ MariaDB/ PostgreSQL server.}
-                            {--port= : The connection port for the MySQL/ MariaDB/ PostgreSQL server.}
-                            {--username= : Username to use when connecting to the MySQL/ MariaDB/ PostgreSQL server.}
-                            {--password= : Password to use for the MySQL/ MariaDB/ PostgreSQL database.}';
 
     /** @var array<array-key, mixed> */
     protected array $variables = [];

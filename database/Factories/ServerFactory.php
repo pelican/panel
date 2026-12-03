@@ -7,20 +7,15 @@ use App\Models\Egg;
 use App\Models\Node;
 use App\Models\Server;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Factories\Attributes\UseModel;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Ramsey\Uuid\Uuid;
 
+#[UseModel(Server::class)]
 class ServerFactory extends Factory
 {
-    /**
-     * The name of the factory's corresponding model.
-     *
-     * @var string
-     */
-    protected $model = Server::class;
-
     public function withNode(?Node $node = null): static
     {
         $node ??= Node::factory()->create();

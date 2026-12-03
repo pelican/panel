@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Traits\HasValidation;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -39,6 +41,8 @@ use Illuminate\Support\Carbon;
  * @method static Builder<static>|UserSSHKey withTrashed(bool $withTrashed = true)
  * @method static Builder<static>|UserSSHKey withoutTrashed()
  */
+#[Table('user_ssh_keys')]
+#[Fillable('name', 'public_key', 'fingerprint')]
 class UserSSHKey extends Model
 {
     use HasFactory;
@@ -46,14 +50,6 @@ class UserSSHKey extends Model
     use SoftDeletes;
 
     public const RESOURCE_NAME = 'ssh_key';
-
-    protected $table = 'user_ssh_keys';
-
-    protected $fillable = [
-        'name',
-        'public_key',
-        'fingerprint',
-    ];
 
     /** @var array<array-key, string[]> */
     public static array $validationRules = [

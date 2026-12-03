@@ -3,14 +3,14 @@
 namespace App\Console\Commands\Plugin;
 
 use App\Models\Plugin;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
+#[Signature('p:plugin:list')]
+#[Description('List all installed plugins')]
 class ListPluginsCommand extends Command
 {
-    protected $signature = 'p:plugin:list';
-
-    protected $description = 'List all installed plugins';
-
     public function handle(): void
     {
         $plugins = Plugin::query()->get(['name', 'author', 'status', 'version', 'panels', 'category']);

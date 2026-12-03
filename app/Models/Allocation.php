@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Exceptions\Service\Allocation\ServerUsingAllocationException;
 use App\Traits\HasValidation;
+use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -48,6 +49,7 @@ use Illuminate\Support\Carbon;
  * @method static Builder<static>|Allocation whereShowPort($value)
  * @method static Builder<static>|Allocation whereUpdatedAt($value)
  */
+#[Guarded('id', 'created_at', 'updated_at')]
 class Allocation extends Model
 {
     use HasFactory;
@@ -78,11 +80,6 @@ class Allocation extends Model
         'is_locked' => false,
         'show_port' => true,
     ];
-
-    /**
-     * Fields that are not mass assignable.
-     */
-    protected $guarded = ['id', 'created_at', 'updated_at'];
 
     /** @var array<array-key, string[]> */
     public static array $validationRules = [

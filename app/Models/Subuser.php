@@ -6,6 +6,7 @@ use App\Contracts\Validatable;
 use App\Enums\SubuserPermission;
 use App\Traits\HasValidation;
 use BackedEnum;
+use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -33,6 +34,7 @@ use Illuminate\Support\Carbon;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Subuser whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Subuser whereUserId($value)
  */
+#[Guarded('id', 'created_at', 'updated_at')]
 class Subuser extends Model implements Validatable
 {
     use HasFactory;
@@ -70,11 +72,6 @@ class Subuser extends Model implements Validatable
 
         static::$customPermissions[$name] = $customPermission;
     }
-
-    /**
-     * Fields that are not mass assignable.
-     */
-    protected $guarded = ['id', 'created_at', 'updated_at'];
 
     /** @var array<array-key, string[]> */
     public static array $validationRules = [

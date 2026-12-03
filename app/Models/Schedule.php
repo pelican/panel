@@ -7,6 +7,7 @@ use App\Enums\ScheduleStatus;
 use App\Helpers\Utilities;
 use App\Traits\HasValidation;
 use Exception;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -57,6 +58,7 @@ use Illuminate\Support\Carbon;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Schedule whereServerId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Schedule whereUpdatedAt($value)
  */
+#[Fillable('server_id', 'name', 'cron_day_of_week', 'cron_month', 'cron_day_of_month', 'cron_hour', 'cron_minute', 'timezone', 'is_active', 'is_processing', 'only_when_online', 'last_run_at', 'next_run_at')]
 class Schedule extends Model implements Validatable
 {
     use HasFactory;
@@ -72,25 +74,6 @@ class Schedule extends Model implements Validatable
      * Always return the tasks associated with this schedule.
      */
     protected $with = ['tasks'];
-
-    /**
-     * Mass assignable attributes on this model.
-     */
-    protected $fillable = [
-        'server_id',
-        'name',
-        'cron_day_of_week',
-        'cron_month',
-        'cron_day_of_month',
-        'cron_hour',
-        'cron_minute',
-        'timezone',
-        'is_active',
-        'is_processing',
-        'only_when_online',
-        'last_run_at',
-        'next_run_at',
-    ];
 
     protected $attributes = [
         'name' => null,

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Contracts\Validatable;
 use App\Traits\HasValidation;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -26,18 +27,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @method static Builder<static>|BackupHost accessibleBy(?User $user)
  */
+#[Fillable('name', 'schema', 'configuration')]
 class BackupHost extends Model implements Validatable
 {
     use HasFactory;
     use HasValidation;
 
     public const RESOURCE_NAME = 'backup_host';
-
-    protected $fillable = [
-        'name',
-        'schema',
-        'configuration',
-    ];
 
     /** @var array<array-key, string[]> */
     public static array $validationRules = [

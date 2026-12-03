@@ -8,6 +8,8 @@ use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Support\Contracts\HasIcon;
 use Filament\Support\Contracts\HasLabel;
+use Illuminate\Database\Eloquent\Attributes\Guarded;
+use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
@@ -55,6 +57,8 @@ use LogicException;
  * @method static Builder<static>|ActivityLog whereProperties($value)
  * @method static Builder<static>|ActivityLog whereTimestamp($value)
  */
+#[WithoutTimestamps]
+#[Guarded('id', 'timestamp')]
 class ActivityLog extends Model implements HasIcon, HasLabel
 {
     use HasValidation;
@@ -67,13 +71,6 @@ class ActivityLog extends Model implements HasIcon, HasLabel
      * events or just events where we never ended up using the associated data.
      */
     public const DISABLED_EVENTS = ['server:file.upload'];
-
-    public $timestamps = false;
-
-    protected $guarded = [
-        'id',
-        'timestamp',
-    ];
 
     protected $with = ['subjects'];
 

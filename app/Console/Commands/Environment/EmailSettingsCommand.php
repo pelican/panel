@@ -5,24 +5,15 @@ namespace App\Console\Commands\Environment;
 use App\Exceptions\PanelException;
 use App\Helpers\ProcessEnv;
 use App\Traits\EnvironmentWriterTrait;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
+#[Description('Set or update the email sending configuration for the Panel.')]
+#[Signature('p:environment:mail {--driver= : The mail driver to use.} {--email= : Email address that messages from the Panel will originate from.} {--from= : The name emails from the Panel will appear to be from.} {--scheme=} {--host=} {--port=} {--endpoint=} {--username=} {--password=}')]
 class EmailSettingsCommand extends Command
 {
     use EnvironmentWriterTrait;
-
-    protected $description = 'Set or update the email sending configuration for the Panel.';
-
-    protected $signature = 'p:environment:mail
-                            {--driver= : The mail driver to use.}
-                            {--email= : Email address that messages from the Panel will originate from.}
-                            {--from= : The name emails from the Panel will appear to be from.}
-                            {--scheme=}
-                            {--host=}
-                            {--port=}
-                            {--endpoint=}
-                            {--username=}
-                            {--password=}';
 
     /** @var array<array-key, mixed> */
     protected array $variables = [];

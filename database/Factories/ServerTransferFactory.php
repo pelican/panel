@@ -3,17 +3,12 @@
 namespace Database\Factories;
 
 use App\Models\ServerTransfer;
+use Illuminate\Database\Eloquent\Factories\Attributes\UseModel;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
+#[UseModel(ServerTransfer::class)]
 class ServerTransferFactory extends Factory
 {
-    /**
-     * The name of the factory's corresponding model.
-     *
-     * @var string
-     */
-    protected $model = ServerTransfer::class;
-
     /**
      * Define the model's default state.
      */

@@ -4,34 +4,14 @@ namespace App\Console\Commands\Node;
 
 use App\Exceptions\Model\DataValidationException;
 use App\Models\Node;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
+#[Signature('p:node:make {--name= : A name to identify the node.} {--description= : A description to identify the node.} {--locationId= : A valid locationId.} {--fqdn= : The domain name (e.g node.example.com) to be used for connecting to the daemon. An IP address may only be used if you are not using SSL for this node.} {--public= : Should the node be public or private? (public=1 / private=0).} {--scheme= : Which scheme should be used? (Enable SSL=https / Disable SSL=http).} {--proxy= : Is the daemon behind a proxy? (Yes=1 / No=0).} {--maintenance= : Should maintenance mode be enabled? (Enable Maintenance mode=1 / Disable Maintenance mode=0).} {--maxMemory= : Set the max memory amount.} {--overallocateMemory= : Enter the amount of ram to overallocate (% or -1 to overallocate the maximum).} {--maxDisk= : Set the max disk amount.} {--overallocateDisk= : Enter the amount of disk to overallocate (% or -1 to overallocate the maximum).} {--maxCpu= : Set the max cpu amount.} {--overallocateCpu= : Enter the amount of cpu to overallocate (% or -1 to overallocate the maximum).} {--uploadSize= : Enter the maximum upload filesize.} {--daemonListeningPort= : Enter the daemon listening port.} {--daemonConnectingPort= : Enter the daemon connecting port.} {--daemonSFTPPort= : Enter the daemon SFTP listening port.} {--daemonSFTPAlias= : Enter the daemon SFTP alias.} {--daemonBase= : Enter the base folder.}')]
+#[Description('Creates a new node on the system via the CLI.')]
 class MakeNodeCommand extends Command
 {
-    protected $signature = 'p:node:make
-                            {--name= : A name to identify the node.}
-                            {--description= : A description to identify the node.}
-                            {--locationId= : A valid locationId.}
-                            {--fqdn= : The domain name (e.g node.example.com) to be used for connecting to the daemon. An IP address may only be used if you are not using SSL for this node.}
-                            {--public= : Should the node be public or private? (public=1 / private=0).}
-                            {--scheme= : Which scheme should be used? (Enable SSL=https / Disable SSL=http).}
-                            {--proxy= : Is the daemon behind a proxy? (Yes=1 / No=0).}
-                            {--maintenance= : Should maintenance mode be enabled? (Enable Maintenance mode=1 / Disable Maintenance mode=0).}
-                            {--maxMemory= : Set the max memory amount.}
-                            {--overallocateMemory= : Enter the amount of ram to overallocate (% or -1 to overallocate the maximum).}
-                            {--maxDisk= : Set the max disk amount.}
-                            {--overallocateDisk= : Enter the amount of disk to overallocate (% or -1 to overallocate the maximum).}
-                            {--maxCpu= : Set the max cpu amount.}
-                            {--overallocateCpu= : Enter the amount of cpu to overallocate (% or -1 to overallocate the maximum).}
-                            {--uploadSize= : Enter the maximum upload filesize.}
-                            {--daemonListeningPort= : Enter the daemon listening port.}
-                            {--daemonConnectingPort= : Enter the daemon connecting port.}
-                            {--daemonSFTPPort= : Enter the daemon SFTP listening port.}
-                            {--daemonSFTPAlias= : Enter the daemon SFTP alias.}
-                            {--daemonBase= : Enter the base folder.}';
-
-    protected $description = 'Creates a new node on the system via the CLI.';
-
     /**
      * Handle the command execution process.
      *

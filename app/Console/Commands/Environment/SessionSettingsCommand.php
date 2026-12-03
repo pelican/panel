@@ -4,9 +4,13 @@ namespace App\Console\Commands\Environment;
 
 use App\Traits\Commands\RequestRedisSettingsTrait;
 use App\Traits\EnvironmentWriterTrait;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Console\Kernel;
 
+#[Description('Configure session settings for the Panel.')]
+#[Signature('p:environment:session {--driver= : The session driver backend to use.} {--redis-host= : Redis host to use for connections.} {--redis-user= : User used to connect to redis.} {--redis-pass= : Password used to connect to redis.} {--redis-port= : Port to connect to redis over.}')]
 class SessionSettingsCommand extends Command
 {
     use EnvironmentWriterTrait;
@@ -18,15 +22,6 @@ class SessionSettingsCommand extends Command
         'database' => 'Database',
         'cookie' => 'Cookie',
     ];
-
-    protected $description = 'Configure session settings for the Panel.';
-
-    protected $signature = 'p:environment:session
-                            {--driver= : The session driver backend to use.}
-                            {--redis-host= : Redis host to use for connections.}
-                            {--redis-user= : User used to connect to redis.}
-                            {--redis-pass= : Password used to connect to redis.}
-                            {--redis-port= : Port to connect to redis over.}';
 
     /**
      * SessionSettingsCommand constructor.

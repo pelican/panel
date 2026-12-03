@@ -7,6 +7,7 @@ use App\Exceptions\Service\Egg\HasChildrenException;
 use App\Exceptions\Service\HasActiveServersException;
 use App\Models\Traits\HasIcon;
 use App\Traits\HasValidation;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -91,6 +92,7 @@ use Illuminate\Support\Str;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Egg whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Egg whereUuid($value)
  */
+#[Fillable('uuid', 'name', 'author', 'description', 'features', 'docker_images', 'force_outgoing_ip', 'file_denylist', 'config_files', 'config_startup', 'config_logs', 'config_stop', 'config_from', 'startup_commands', 'update_url', 'script_is_privileged', 'script_install', 'script_entry', 'script_container', 'copy_script_from', 'tags')]
 class Egg extends Model implements Validatable
 {
     use HasFactory;
@@ -107,33 +109,6 @@ class Egg extends Model implements Validatable
      * Defines the current egg export version.
      */
     public const EXPORT_VERSION = 'PLCN_v3';
-
-    /**
-     * Fields that are not mass assignable.
-     */
-    protected $fillable = [
-        'uuid',
-        'name',
-        'author',
-        'description',
-        'features',
-        'docker_images',
-        'force_outgoing_ip',
-        'file_denylist',
-        'config_files',
-        'config_startup',
-        'config_logs',
-        'config_stop',
-        'config_from',
-        'startup_commands',
-        'update_url',
-        'script_is_privileged',
-        'script_install',
-        'script_entry',
-        'script_container',
-        'copy_script_from',
-        'tags',
-    ];
 
     /** @var array<array-key, string[]> */
     public static array $validationRules = [

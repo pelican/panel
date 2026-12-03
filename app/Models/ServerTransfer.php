@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Contracts\Validatable;
 use App\Traits\HasValidation;
+use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -45,6 +46,7 @@ use Illuminate\Support\Carbon;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|ServerTransfer whereSuccessful($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|ServerTransfer whereUpdatedAt($value)
  */
+#[Guarded('id', 'created_at', 'updated_at')]
 class ServerTransfer extends Model implements Validatable
 {
     use HasFactory;
@@ -55,11 +57,6 @@ class ServerTransfer extends Model implements Validatable
      * API representation using fractal.
      */
     public const RESOURCE_NAME = 'server_transfer';
-
-    /**
-     * Fields that are not mass assignable.
-     */
-    protected $guarded = ['id', 'created_at', 'updated_at'];
 
     /** @var array<array-key, string[]> */
     public static array $validationRules = [

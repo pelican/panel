@@ -3,13 +3,13 @@
 namespace App\Console\Commands\Egg;
 
 use Exception;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
 
+#[Signature('p:egg:update-index')]
 class UpdateEggIndexCommand extends Command
 {
-    protected $signature = 'p:egg:update-index';
-
     public function handle(): int
     {
         try {

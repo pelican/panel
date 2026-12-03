@@ -7,6 +7,7 @@ use App\Eloquent\BackupQueryBuilder;
 use App\Enums\BackupStatus;
 use App\Traits\HasValidation;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -60,6 +61,7 @@ use Illuminate\Database\Query\Builder;
  * @method static BackupQueryBuilder<static>|Backup whereUploadId($value)
  * @method static BackupQueryBuilder<static>|Backup whereUuid($value)
  */
+#[Guarded('id', 'created_at', 'updated_at')]
 class Backup extends Model implements Validatable
 {
     use HasFactory;
@@ -75,8 +77,6 @@ class Backup extends Model implements Validatable
         'bytes' => 0,
         'upload_id' => null,
     ];
-
-    protected $guarded = ['id', 'created_at', 'updated_at'];
 
     /** @var array<array-key, string[]> */
     public static array $validationRules = [

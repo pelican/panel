@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ServerTransferBatchItemStatus;
 use App\Enums\ServerTransferBatchStatus;
+use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -30,10 +31,9 @@ use Illuminate\Support\Carbon;
  * @property-read ServerTransferBatchItem|null $activeItem
  * @property-read int|null $finished_items_count
  */
+#[Guarded('id', 'created_at', 'updated_at')]
 class ServerTransferBatch extends Model
 {
-    protected $guarded = ['id', 'created_at', 'updated_at'];
-
     protected function casts(): array
     {
         return [

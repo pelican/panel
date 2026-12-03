@@ -4,16 +4,16 @@ namespace App\Console\Commands\Schedule;
 
 use App\Models\Schedule;
 use App\Services\Schedules\ProcessScheduleService;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Throwable;
 
+#[Signature('p:schedule:process')]
+#[Description('Process schedules in the database and determine which are ready to run.')]
 class ProcessRunnableCommand extends Command
 {
-    protected $signature = 'p:schedule:process';
-
-    protected $description = 'Process schedules in the database and determine which are ready to run.';
-
     public function handle(ProcessScheduleService $processScheduleService): int
     {
         $schedules = Schedule::query()

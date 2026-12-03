@@ -4,14 +4,14 @@ namespace App\Console\Commands\User;
 
 use App\Exceptions\Model\DataValidationException;
 use App\Models\User;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
+#[Description('Disable two-factor authentication for a specific user in the Panel.')]
+#[Signature('p:user:disable2fa {--email= : The email of the user to disable 2-Factor for.}')]
 class DisableTwoFactorCommand extends Command
 {
-    protected $description = 'Disable two-factor authentication for a specific user in the Panel.';
-
-    protected $signature = 'p:user:disable2fa {--email= : The email of the user to disable 2-Factor for.}';
-
     /**
      * Handle command execution process.
      *

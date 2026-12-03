@@ -9,19 +9,15 @@ use Exception;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\Attributes\Tries;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Arr;
 
+#[Tries(3)]
 class ProcessWebhook implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
-
-    /**
-     * Upper bound for schema requested retries. Set on the job so a released
-     * delivery survives a worker running with the default --tries=1.
-     */
-    public int $tries = 3;
 
     /**
      * @param  array<mixed>  $data

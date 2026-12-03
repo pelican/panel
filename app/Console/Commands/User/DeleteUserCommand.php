@@ -3,15 +3,15 @@
 namespace App\Console\Commands\User;
 
 use App\Models\User;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Webmozart\Assert\Assert;
 
+#[Description('Deletes a user from the Panel if no servers are attached to their account.')]
+#[Signature('p:user:delete {--user=}')]
 class DeleteUserCommand extends Command
 {
-    protected $description = 'Deletes a user from the Panel if no servers are attached to their account.';
-
-    protected $signature = 'p:user:delete {--user=}';
-
     public function handle(): int
     {
         $search = $this->option('user') ?? $this->ask(trans('command/messages.user.search_users'));

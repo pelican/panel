@@ -6,24 +6,16 @@ use App\Enums\PluginCategory;
 use App\Enums\PluginStatus;
 use App\Models\Plugin;
 use App\Services\Helpers\SoftwareVersionService;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Str;
 
+#[Signature('p:plugin:make {--name=} {--author=} {--description=} {--category=} {--url=} {--updateUrl=} {--panels=} {--panelVersion=}')]
+#[Description('Create a new plugin')]
 class MakePluginCommand extends Command
 {
-    protected $signature = 'p:plugin:make
-                            {--name=}
-                            {--author=}
-                            {--description=}
-                            {--category=}
-                            {--url=}
-                            {--updateUrl=}
-                            {--panels=}
-                            {--panelVersion=}';
-
-    protected $description = 'Create a new plugin';
-
     public function __construct(private Filesystem $filesystem)
     {
         parent::__construct();

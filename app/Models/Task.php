@@ -6,6 +6,8 @@ use App\Contracts\Validatable;
 use App\Extensions\Tasks\TaskSchemaInterface;
 use App\Extensions\Tasks\TaskService;
 use App\Traits\HasValidation;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Touches;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -41,6 +43,8 @@ use Illuminate\Support\Carbon;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Task whereTimeOffset($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Task whereUpdatedAt($value)
  */
+#[Touches('schedule')]
+#[Fillable('schedule_id', 'sequence_id', 'action', 'payload', 'time_offset', 'is_queued', 'continue_on_failure')]
 class Task extends Model implements Validatable
 {
     use HasFactory;
@@ -51,26 +55,6 @@ class Task extends Model implements Validatable
      * API representation using fractal.
      */
     public const RESOURCE_NAME = 'schedule_task';
-
-    /**
-     * Relationships to be updated when this model is updated.
-     *
-     * @var string[]
-     */
-    protected $touches = ['schedule'];
-
-    /**
-     * Fields that are mass assignable.
-     */
-    protected $fillable = [
-        'schedule_id',
-        'sequence_id',
-        'action',
-        'payload',
-        'time_offset',
-        'is_queued',
-        'continue_on_failure',
-    ];
 
     /**
      * Default attributes when creating a new model.

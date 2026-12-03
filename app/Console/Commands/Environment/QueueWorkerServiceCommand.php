@@ -2,20 +2,16 @@
 
 namespace App\Console\Commands\Environment;
 
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 
+#[Description('Create the service for the queue worker.')]
+#[Signature('p:environment:queue-service {--service-name= : Name of the queue worker service.} {--user= : The user that PHP runs under.} {--group= : The group that PHP runs under.} {--overwrite : Force overwrite if the service file already exists.}')]
 class QueueWorkerServiceCommand extends Command
 {
-    protected $description = 'Create the service for the queue worker.';
-
-    protected $signature = 'p:environment:queue-service
-        {--service-name= : Name of the queue worker service.}
-        {--user= : The user that PHP runs under.}
-        {--group= : The group that PHP runs under.}
-        {--overwrite : Force overwrite if the service file already exists.}';
-
     public function handle(): int
     {
         if (is_running_in_docker()) {

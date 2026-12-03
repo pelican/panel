@@ -5,17 +5,12 @@ namespace Database\Factories;
 use App\Models\Allocation;
 use App\Models\Node;
 use App\Models\Server;
+use Illuminate\Database\Eloquent\Factories\Attributes\UseModel;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
+#[UseModel(Allocation::class)]
 class AllocationFactory extends Factory
 {
-    /**
-     * The name of the factory's corresponding model.
-     *
-     * @var string
-     */
-    protected $model = Allocation::class;
-
     /**
      * Define the model's default state.
      */

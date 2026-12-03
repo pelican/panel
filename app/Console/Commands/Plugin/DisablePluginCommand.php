@@ -4,14 +4,14 @@ namespace App\Console\Commands\Plugin;
 
 use App\Models\Plugin;
 use App\Services\Helpers\PluginService;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
+#[Signature('p:plugin:disable {id?}')]
+#[Description('Disables a plugin')]
 class DisablePluginCommand extends Command
 {
-    protected $signature = 'p:plugin:disable {id?}';
-
-    protected $description = 'Disables a plugin';
-
     public function handle(PluginService $pluginService): void
     {
         $id = $this->argument('id') ?? $this->choice('Plugin', Plugin::pluck('name', 'id')->toArray());

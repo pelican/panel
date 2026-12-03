@@ -3,17 +3,12 @@
 namespace Database\Factories;
 
 use App\Models\DatabaseHost;
+use Illuminate\Database\Eloquent\Factories\Attributes\UseModel;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
+#[UseModel(DatabaseHost::class)]
 class DatabaseHostFactory extends Factory
 {
-    /**
-     * The name of the factory's corresponding model.
-     *
-     * @var string
-     */
-    protected $model = DatabaseHost::class;
-
     /**
      * Define the model's default state.
      */

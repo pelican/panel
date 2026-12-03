@@ -7,16 +7,16 @@ use App\Exceptions\Service\InvalidFileUploadException;
 use App\Models\Egg;
 use App\Services\Eggs\Sharing\EggExporterService;
 use App\Services\Eggs\Sharing\EggImporterService;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Symfony\Component\Yaml\Yaml;
 
+#[Description('Upgrades egg json/yaml to latest format as yaml')]
+#[Signature('p:egg:normalize {file} {--delete-original}')]
 class NormalizeEggCommand extends Command
 {
-    protected $description = 'Upgrades egg json/yaml to latest format as yaml';
-
-    protected $signature = 'p:egg:normalize {file} {--delete-original}';
-
     public function __construct(
         private EggExporterService $exporter,
     ) {

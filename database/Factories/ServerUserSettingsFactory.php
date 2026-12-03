@@ -4,17 +4,12 @@ namespace Database\Factories;
 
 use App\Enums\ServerUserSettingKey;
 use App\Models\ServerUserSettings;
+use Illuminate\Database\Eloquent\Factories\Attributes\UseModel;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
+#[UseModel(ServerUserSettings::class)]
 class ServerUserSettingsFactory extends Factory
 {
-    /**
-     * The name of the factory's corresponding model.
-     *
-     * @var string
-     */
-    protected $model = ServerUserSettings::class;
-
     /**
      * Define the model's default state.
      */

@@ -3,12 +3,12 @@
 namespace Database\Factories;
 
 use App\Models\WebhookConfiguration;
+use Illuminate\Database\Eloquent\Factories\Attributes\UseModel;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
+#[UseModel(WebhookConfiguration::class)]
 class WebhookConfigurationFactory extends Factory
 {
-    protected $model = WebhookConfiguration::class;
-
     public function definition(): array
     {
         return [

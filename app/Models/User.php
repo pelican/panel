@@ -26,6 +26,8 @@ use Illuminate\Auth\Passwords\CanResetPassword;
 use Illuminate\Contracts\Auth\Access\Authorizable as AuthorizableContract;
 use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Contracts\Auth\CanResetPassword as CanResetPasswordContract;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -119,6 +121,8 @@ use Spatie\Permission\Traits\HasRoles;
  * @method static Builder<static>|User withoutPermission($permissions)
  * @method static Builder<static>|User withoutRole($roles, $guard = null)
  */
+#[Fillable('external_id', 'is_managed_externally', 'username', 'email', 'password', 'language', 'timezone', 'mfa_app_secret', 'mfa_app_recovery_codes', 'mfa_email_enabled', 'oauth', 'customization')]
+#[Hidden('password', 'remember_token', 'mfa_app_secret', 'mfa_app_recovery_codes', 'oauth')]
 class User extends Model implements AuthenticatableContract, AuthorizableContract, CanResetPasswordContract, FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery, HasAvatar, HasEmailAuthentication, HasName, HasTenants, PasskeyUser, Validatable
 {
     use Authenticatable;
@@ -140,29 +144,6 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
      * API representation using fractal. Also used as name for api key permissions.
      */
     public const RESOURCE_NAME = 'user';
-
-    /**
-     * A list of mass-assignable variables.
-     */
-    protected $fillable = [
-        'external_id',
-        'is_managed_externally',
-        'username',
-        'email',
-        'password',
-        'language',
-        'timezone',
-        'mfa_app_secret',
-        'mfa_app_recovery_codes',
-        'mfa_email_enabled',
-        'oauth',
-        'customization',
-    ];
-
-    /**
-     * The attributes excluded from the model's JSON form.
-     */
-    protected $hidden = ['password', 'remember_token', 'mfa_app_secret', 'mfa_app_recovery_codes', 'oauth'];
 
     /** @var array<string, int[]|null> */
     protected array $restrictedNodeIdsCache = [];

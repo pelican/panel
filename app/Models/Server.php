@@ -17,6 +17,7 @@ use App\Traits\HasValidation;
 use Carbon\CarbonInterface;
 use Exception;
 use Filament\Models\Contracts\HasAvatar;
+use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
@@ -133,6 +134,7 @@ use Psr\Http\Message\ResponseInterface;
  * @method static Builder<static>|Server whereUuid($value)
  * @method static Builder<static>|Server whereUuidShort($value)
  */
+#[Guarded('id', self::CREATED_AT, self::UPDATED_AT, 'installed_at')]
 class Server extends Model implements HasAvatar, Validatable
 {
     use HasFactory;
@@ -160,11 +162,6 @@ class Server extends Model implements HasAvatar, Validatable
      * The default relationships to load for all server models.
      */
     protected $with = ['allocation'];
-
-    /**
-     * Fields that are not mass assignable.
-     */
-    protected $guarded = ['id', self::CREATED_AT, self::UPDATED_AT, 'installed_at'];
 
     /** @var array<array-key, string[]> */
     public static array $validationRules = [

@@ -2,15 +2,15 @@
 
 namespace App\Console\Commands\Dev;
 
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 
+#[Signature('dev:generate-tabler-icons-enum')]
+#[Description('Generate an enum for tabler icons based on the secondnetwork/blade-tabler-icons svgs')]
 class GenerateTablerIconsEnum extends Command
 {
-    protected $signature = 'dev:generate-tabler-icons-enum';
-
-    protected $description = 'Generate an enum for tabler icons based on the secondnetwork/blade-tabler-icons svgs';
-
     public function handle(): void
     {
         $files = File::files(base_path('vendor/secondnetwork/blade-tabler-icons/resources/svg'));

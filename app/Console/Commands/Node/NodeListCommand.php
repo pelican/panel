@@ -3,12 +3,12 @@
 namespace App\Console\Commands\Node;
 
 use App\Models\Node;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
+#[Signature('p:node:list {--format=text : The output format: "text" or "json". }')]
 class NodeListCommand extends Command
 {
-    protected $signature = 'p:node:list {--format=text : The output format: "text" or "json". }';
-
     public function handle(): int
     {
         $nodes = Node::query()->get()->map(function (Node $node) {

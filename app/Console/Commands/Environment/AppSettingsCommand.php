@@ -4,16 +4,15 @@ namespace App\Console\Commands\Environment;
 
 use App\Traits\EnvironmentWriterTrait;
 use Exception;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
+#[Description('Configure basic environment settings for the Panel.')]
+#[Signature('p:environment:setup {--url= : The URL that this Panel is running on.}')]
 class AppSettingsCommand extends Command
 {
     use EnvironmentWriterTrait;
-
-    protected $description = 'Configure basic environment settings for the Panel.';
-
-    protected $signature = 'p:environment:setup
-                            {--url= : The URL that this Panel is running on.}';
 
     public function handle(): int
     {

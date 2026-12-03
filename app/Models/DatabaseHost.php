@@ -6,6 +6,8 @@ use App\Contracts\Validatable;
 use App\Traits\HasValidation;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Connection;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -42,6 +44,8 @@ use Illuminate\Support\Facades\DB;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|DatabaseHost whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|DatabaseHost whereUsername($value)
  */
+#[Hidden('password')]
+#[Fillable('name', 'host', 'port', 'username', 'password', 'max_databases')]
 class DatabaseHost extends Model implements Validatable
 {
     use HasFactory;
@@ -52,18 +56,6 @@ class DatabaseHost extends Model implements Validatable
      * API representation using fractal. Also used as name for api key permissions.
      */
     public const RESOURCE_NAME = 'database_host';
-
-    /**
-     * The attributes excluded from the model's JSON form.
-     */
-    protected $hidden = ['password'];
-
-    /**
-     * Fields that are mass assignable.
-     */
-    protected $fillable = [
-        'name', 'host', 'port', 'username', 'password', 'max_databases',
-    ];
 
     /** @var array<array-key, string[]> */
     public static array $validationRules = [

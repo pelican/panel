@@ -4,21 +4,17 @@ namespace App\Console\Commands\Environment;
 
 use App\Traits\Commands\RequestRedisSettingsTrait;
 use App\Traits\EnvironmentWriterTrait;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Console\Kernel;
 
+#[Description('Configure the Panel to use Redis as cache, queue and session driver.')]
+#[Signature('p:redis:setup {--redis-host= : Redis host to use for connections.} {--redis-user= : User used to connect to redis.} {--redis-pass= : Password used to connect to redis.} {--redis-port= : Port to connect to redis over.}')]
 class RedisSetupCommand extends Command
 {
     use EnvironmentWriterTrait;
     use RequestRedisSettingsTrait;
-
-    protected $description = 'Configure the Panel to use Redis as cache, queue and session driver.';
-
-    protected $signature = 'p:redis:setup
-                            {--redis-host= : Redis host to use for connections.}
-                            {--redis-user= : User used to connect to redis.}
-                            {--redis-pass= : Password used to connect to redis.}
-                            {--redis-port= : Port to connect to redis over.}';
 
     /**
      * RedisSetupCommand constructor.

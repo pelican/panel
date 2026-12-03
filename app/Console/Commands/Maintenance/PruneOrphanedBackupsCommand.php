@@ -4,15 +4,15 @@ namespace App\Console\Commands\Maintenance;
 
 use App\Models\Backup;
 use Carbon\CarbonImmutable;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use InvalidArgumentException;
 
+#[Signature('p:maintenance:prune-backups {--prune-age=}')]
+#[Description('Marks all backups older than "n" minutes that have not yet completed as being failed.')]
 class PruneOrphanedBackupsCommand extends Command
 {
-    protected $signature = 'p:maintenance:prune-backups {--prune-age=}';
-
-    protected $description = 'Marks all backups older than "n" minutes that have not yet completed as being failed.';
-
     public function handle(): void
     {
         $since = $this->option('prune-age') ?? config('backups.prune_age', 360);

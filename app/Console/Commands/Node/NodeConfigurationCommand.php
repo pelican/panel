@@ -3,16 +3,14 @@
 namespace App\Console\Commands\Node;
 
 use App\Models\Node;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
+#[Signature('p:node:configuration {node : The ID or UUID of the node to return the configuration for.} {--format=yaml : The output format. Options are "yaml" and "json".}')]
+#[Description('Displays the configuration for the specified node.')]
 class NodeConfigurationCommand extends Command
 {
-    protected $signature = 'p:node:configuration
-                            {node : The ID or UUID of the node to return the configuration for.}
-                            {--format=yaml : The output format. Options are "yaml" and "json".}';
-
-    protected $description = 'Displays the configuration for the specified node.';
-
     public function handle(): int
     {
         $column = ctype_digit((string) $this->argument('node')) ? 'id' : 'uuid';

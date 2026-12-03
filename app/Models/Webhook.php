@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\MassPrunable;
@@ -30,11 +31,10 @@ use Illuminate\Support\Carbon;
  * @method static Builder<static>|Webhook whereUpdatedAt($value)
  * @method static Builder<static>|Webhook whereWebhookConfigurationId($value)
  */
+#[Fillable('payload', 'successful_at', 'event', 'endpoint')]
 class Webhook extends Model
 {
     use HasFactory, MassPrunable;
-
-    protected $fillable = ['payload', 'successful_at', 'event', 'endpoint'];
 
     public function casts()
     {

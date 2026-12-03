@@ -9,6 +9,8 @@ use App\Exceptions\Service\HasActiveServersException;
 use App\Repositories\Daemon\DaemonSystemRepository;
 use App\Traits\HasValidation;
 use Exception;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -105,6 +107,8 @@ use Symfony\Component\Yaml\Yaml;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Node whereUploadSize($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Node whereUuid($value)
  */
+#[Hidden('daemon_token_id', 'daemon_token')]
+#[Fillable('public', 'name', 'fqdn', 'scheme', 'behind_proxy', 'memory', 'memory_overallocate', 'disk', 'disk_overallocate', 'cpu', 'cpu_overallocate', 'upload_size', 'daemon_base', 'daemon_config', 'daemon_sftp', 'daemon_sftp_alias', 'daemon_listen', 'daemon_connect', 'description', 'maintenance_mode', 'tags')]
 class Node extends Model implements Validatable
 {
     use HasFactory;
@@ -172,24 +176,6 @@ class Node extends Model implements Validatable
         'throttles.enabled' => 'bool',
         'throttles.lines' => 'int',
         'throttles.line_reset_interval' => 'int',
-    ];
-
-    /**
-     * The attributes excluded from the model's JSON form.
-     */
-    protected $hidden = ['daemon_token_id', 'daemon_token'];
-
-    /**
-     * Fields that are mass assignable.
-     */
-    protected $fillable = [
-        'public', 'name',
-        'fqdn', 'scheme', 'behind_proxy',
-        'memory', 'memory_overallocate', 'disk',
-        'disk_overallocate', 'cpu', 'cpu_overallocate',
-        'upload_size', 'daemon_base', 'daemon_config',
-        'daemon_sftp', 'daemon_sftp_alias', 'daemon_listen', 'daemon_connect',
-        'description', 'maintenance_mode', 'tags',
     ];
 
     /** @var array<array-key, string[]> */

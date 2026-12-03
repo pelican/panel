@@ -5,15 +5,15 @@ namespace App\Console\Commands\User;
 use App\Exceptions\Model\DataValidationException;
 use App\Services\Users\UserCreationService;
 use Exception;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
+#[Description('Creates a user on the system via the CLI.')]
+#[Signature('p:user:make {--email=} {--username=} {--password=} {--admin=} {--no-password}')]
 class MakeUserCommand extends Command
 {
-    protected $description = 'Creates a user on the system via the CLI.';
-
-    protected $signature = 'p:user:make {--email=} {--username=} {--password=} {--admin=} {--no-password}';
-
     /**
      * MakeUserCommand constructor.
      */

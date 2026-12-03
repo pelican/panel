@@ -2,19 +2,19 @@
 
 namespace App\Console\Commands\Maintenance;
 
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Carbon;
 use SplFileInfo;
 
+#[Description('Clean orphaned .bak files created when modifying services.')]
+#[Signature('p:maintenance:clean-service-backups')]
 class CleanServiceBackupFilesCommand extends Command
 {
     public const BACKUP_THRESHOLD_MINUTES = 5;
-
-    protected $description = 'Clean orphaned .bak files created when modifying services.';
-
-    protected $signature = 'p:maintenance:clean-service-backups';
 
     protected Filesystem $disk;
 
