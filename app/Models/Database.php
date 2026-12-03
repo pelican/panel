@@ -6,6 +6,7 @@ use App\Contracts\Validatable;
 use App\Exceptions\Service\Database\DatabaseNameTooLongException;
 use App\Traits\HasValidation;
 use Illuminate\Database\Connection;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -46,6 +47,7 @@ use PDOException;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Database whereServerId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Database whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Database whereUsername($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Database accessibleBy(?User $user)
  */
 class Database extends Model implements Validatable
 {
@@ -102,6 +104,24 @@ class Database extends Model implements Validatable
     public function host(): BelongsTo
     {
         return $this->belongsTo(DatabaseHost::class, 'database_host_id');
+    }
+
+    /**
+     * Databases of servers on the nodes the user can access. A database host can hold
+     * the databases of servers on other nodes.
+     *
+     * @param  Builder<Database>  $query
+     * @return Builder<Database>
+     */
+    public function scopeAccessibleBy(Builder $query, ?User $user): Builder
+    {
+        if ($user && !$user->isNodeRestricted()) {
+            return $query;
+        }
+
+        $nodes = $user ? $user->accessibleNodes()->pluck('id')->all() : [];
+
+        return $query->whereHas('server', fn (Builder $query) => $query->whereIn('node_id', $nodes));
     }
 
     /**

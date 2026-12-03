@@ -170,6 +170,8 @@ class CreateDatabaseHost extends CreateRecord
                         ->preload()
                         ->helperText(trans('admin/databasehost.linked_nodes_help'))
                         ->label(trans('admin/databasehost.linked_nodes'))
+                        // Without nodes a host serves every node, which a node-restricted admin may not set up.
+                        ->required(fn () => user()?->isNodeRestricted() ?? false)
                         // Selecting only non-json fields to prevent Postgres from choking on DISTINCT JSON columns
                         ->relationship('nodes', 'name', fn (Builder $query) => $query->select(['nodes.id', 'nodes.name'])->whereIn('nodes.id', user()?->accessibleNodes()->pluck('id'))),
                 ]),

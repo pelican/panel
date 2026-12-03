@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Contracts\LimitedToNodes;
 use App\Contracts\Validatable;
 use App\Traits\HasValidation;
+use App\Traits\LimitsToNodes;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -26,10 +28,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @method static Builder<static>|BackupHost accessibleBy(?User $user)
  */
-class BackupHost extends Model implements Validatable
+class BackupHost extends Model implements LimitedToNodes, Validatable
 {
     use HasFactory;
     use HasValidation;
+    use LimitsToNodes;
 
     public const RESOURCE_NAME = 'backup_host';
 
@@ -61,33 +64,6 @@ class BackupHost extends Model implements Validatable
     public function backups(): HasMany
     {
         return $this->hasMany(Backup::class);
-    }
-
-    /**
-     * Backup hosts the user may see, like BackupHostPolicy. A node-restricted user
-     * sees the hosts whose nodes are all accessible to them, and the global hosts
-     * (without nodes) only when one of their nodes has no host of its own and so
-     * backs up to a global host.
-     *
-     * @param  Builder<BackupHost>  $query
-     * @return Builder<BackupHost>
-     */
-    public function scopeAccessibleBy(Builder $query, ?User $user): Builder
-    {
-        if ($user && !$user->isNodeRestricted()) {
-            return $query;
-        }
-
-        $nodes = $user ? $user->accessibleNodes()->pluck('id')->all() : [];
-
-        return $query->where(function (Builder $query) use ($user, $nodes) {
-            $query->whereHas('nodes')
-                ->whereDoesntHave('nodes', fn (Builder $query) => $query->whereNotIn('nodes.id', $nodes));
-
-            if ($user && static::globalAppliesTo($user)) {
-                $query->orDoesntHave('nodes');
-            }
-        });
     }
 
     /**
