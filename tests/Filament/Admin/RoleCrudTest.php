@@ -76,6 +76,39 @@ it('limits a role to the selected nodes until it is saved without any', function
     expect($role->refresh()->restricted_to_nodes)->toBeFalse();
 });
 
+it('can save the root admin role', function () {
+    $role = Role::getRootAdmin();
+
+    livewire(EditRole::class, ['record' => $role->getKey()])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $this->assertDatabaseHas('roles', ['id' => $role->id, 'name' => Role::ROOT_ADMIN]);
+});
+
+it('cannot rename the root admin role by changing the submitted name', function () {
+    $role = Role::getRootAdmin();
+
+    livewire(EditRole::class, ['record' => $role->getKey()])
+        ->set('data.name', 'Retired')
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $this->assertDatabaseHas('roles', ['id' => $role->id, 'name' => Role::ROOT_ADMIN]);
+    expect($this->admin->fresh()->isRootAdmin())->toBeTrue();
+});
+
+it('cannot give another role the root admin name', function () {
+    $role = Role::factory()->create(['name' => 'Old Name', 'guard_name' => 'web']);
+
+    livewire(EditRole::class, ['record' => $role->getKey()])
+        ->fillForm(['name' => Role::ROOT_ADMIN])
+        ->call('save')
+        ->assertHasFormErrors(['name' => 'not_in']);
+
+    $this->assertDatabaseHas('roles', ['id' => $role->id, 'name' => 'Old Name']);
+});
+
 it('can delete a role with no users', function () {
     $role = Role::factory()->create(['name' => 'Doomed Role', 'guard_name' => 'web']);
 

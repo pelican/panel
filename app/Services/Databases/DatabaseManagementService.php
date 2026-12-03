@@ -148,7 +148,8 @@ class DatabaseManagementService
                 'password' => $password,
             ]);
 
-            // Check the grant can be issued before dropping the user, or a failure would lock the owner out.
+            // Check the user and grant can be created again before dropping the user, or a failure would lock the owner out.
+            $database->ensureValidNames();
             $database->grantPattern();
 
             $database

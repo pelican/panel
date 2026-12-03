@@ -18,6 +18,8 @@ class StoreWebhookRequest extends ApplicationApiRequest
 
     protected int $permission = AdminAcl::WRITE;
 
+    protected array $rolePermissions = ['create'];
+
     /** @return array<string, string|array<string|\Stringable|ValidationRule>> */
     public function rules(): array
     {

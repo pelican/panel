@@ -11,4 +11,6 @@ class DeleteWebhookRequest extends ApplicationApiRequest
     protected ?string $resource = WebhookConfiguration::RESOURCE_NAME;
 
     protected int $permission = AdminAcl::WRITE;
+
+    protected array $rolePermissions = ['delete'];
 }

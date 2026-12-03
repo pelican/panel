@@ -139,7 +139,9 @@ class RoleResource extends Resource
                     ->label(trans('admin/role.name'))
                     ->required()
                     ->unique()
-                    ->disabled(fn (Get $get) => $get('name') === Role::ROOT_ADMIN),
+                    // The stored role decides what is locked, the form state is set by the client.
+                    ->notIn([Role::ROOT_ADMIN], fn (?Role $record) => !$record?->isRootAdmin())
+                    ->disabled(fn (?Role $record) => $record?->isRootAdmin() ?? false),
                 TextInput::make('guard_name')
                     ->default(Role::DEFAULT_GUARD_NAME)
                     ->nullable()
@@ -147,11 +149,11 @@ class RoleResource extends Resource
                 Fieldset::make(trans('admin/role.permissions'))
                     ->columns(3)
                     ->schema($permissionSections)
-                    ->hidden(fn (Get $get) => $get('name') === Role::ROOT_ADMIN),
+                    ->hidden(fn (?Role $record) => $record?->isRootAdmin() ?? false),
                 TextEntry::make('permissions')
                     ->label(trans('admin/role.permissions'))
                     ->state(trans('admin/role.root_admin', ['role' => Role::ROOT_ADMIN]))
-                    ->visible(fn (Get $get) => $get('name') === Role::ROOT_ADMIN),
+                    ->visible(fn (?Role $record) => $record?->isRootAdmin() ?? false),
                 Select::make('nodes')
                     ->label(trans('admin/role.nodes'))
                     ->multiple()
@@ -160,7 +162,7 @@ class RoleResource extends Resource
                     ->searchable(['name', 'fqdn'])
                     ->preload()
                     ->hint(fn (?Role $record) => $record?->restricted_to_nodes && $record->nodes()->doesntExist() ? trans('admin/role.nodes_deleted_hint') : trans('admin/role.nodes_hint'))
-                    ->hidden(fn (Get $get) => $get('name') === Role::ROOT_ADMIN),
+                    ->hidden(fn (?Role $record) => $record?->isRootAdmin() ?? false),
             ]);
     }
 

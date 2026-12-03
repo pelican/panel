@@ -11,4 +11,6 @@ class ImportEggRequest extends ApplicationApiRequest
     protected ?string $resource = Egg::RESOURCE_NAME;
 
     protected int $permission = AdminAcl::WRITE;
+
+    protected array $rolePermissions = ['import'];
 }
