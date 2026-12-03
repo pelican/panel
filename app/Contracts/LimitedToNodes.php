@@ -23,4 +23,10 @@ interface LimitedToNodes
      * Whether a global record serves any node the user can access.
      */
     public static function globalAppliesTo(User $user): bool;
+
+    /**
+     * Whether any record, whatever nodes it is linked to, may serve the nodes the user
+     * can access, so a node-restricted user may view (but not change) every record.
+     */
+    public static function everyRecordAppliesTo(User $user): bool;
 }

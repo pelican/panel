@@ -105,13 +105,20 @@ class DatabaseHost extends Model implements LimitedToNodes, Validatable
     }
 
     /**
-     * A node only uses a database host without nodes when it has no host of its own and
-     * random hosts are allowed, see DeployServerDatabaseService.
+     * Database hosts without nodes are only used when random hosts are allowed.
      */
     public static function globalAppliesTo(User $user): bool
     {
-        return config('panel.client_features.databases.allow_random')
-            && $user->accessibleNodes()->doesntHave('databaseHosts')->exists();
+        return static::everyRecordAppliesTo($user);
+    }
+
+    /**
+     * When random hosts are allowed, a server on a node without a host of its own may get
+     * a database on any host, see DeployServerDatabaseService.
+     */
+    public static function everyRecordAppliesTo(User $user): bool
+    {
+        return (bool) config('panel.client_features.databases.allow_random');
     }
 
     public function buildConnection(string $database = 'mysql', string $charset = 'utf8', string $collation = 'utf8_unicode_ci'): Connection

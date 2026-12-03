@@ -120,7 +120,9 @@ it('does not let a node-restricted admin change or delete a global database host
     livewire(EditDatabaseHost::class, ['record' => $global->getKey()])->assertForbidden();
 });
 
-it('lists only the database hosts of a node-restricted admin\'s nodes', function () {
+it('lists only the database hosts of a node-restricted admin\'s nodes when random hosts are not allowed', function () {
+    config()->set('panel.client_features.databases.allow_random', false);
+
     [$node, $sharedNode, $nodeWithoutHost] = Node::factory(3)->create();
 
     $global = DatabaseHost::factory()->create();
@@ -131,40 +133,62 @@ it('lists only the database hosts of a node-restricted admin\'s nodes', function
     $shared = DatabaseHost::factory()->create();
     $shared->nodes()->sync([$sharedNode->id, Node::factory()->create()->id]);
 
-    // The admin's node without a host of its own may use the global host.
+    // Without random hosts, a global host serves no node, even one without a host of its own.
     $user = nodeRestrictedAdmin(RolePermissionModels::DatabaseHost, $node, $sharedNode, $nodeWithoutHost);
 
     $this->actingAs($user);
     livewire(ListDatabaseHosts::class)
-        ->assertCanSeeTableRecords([$global, $own])
-        ->assertCanNotSeeTableRecords([$foreign, $shared]);
+        ->assertCanSeeTableRecords([$own])
+        ->assertCanNotSeeTableRecords([$global, $foreign, $shared]);
+    livewire(ViewDatabaseHost::class, ['record' => $global->getKey()])->assertNotFound();
 
     expect($user->can('view', $own))->toBeTrue()
         ->and($user->can('update', $own))->toBeTrue()
+        ->and($user->can('view', $global))->toBeFalse()
         ->and($user->can('view', $foreign))->toBeFalse()
         ->and($user->can('view', $shared))->toBeFalse();
 });
 
-it('hides a global database host that serves none of a node-restricted admin\'s nodes', function (bool $allowRandom, bool $ownHost) {
-    config()->set('panel.client_features.databases.allow_random', $allowRandom);
+it('lets a node-restricted admin view every database host but only change their own when random hosts are allowed', function () {
+    config()->set('panel.client_features.databases.allow_random', true);
 
-    $node = Node::factory()->create();
+    [$node, $sharedNode] = Node::factory(2)->create();
+
+    // Every node of the admin has a host of its own, any host may still serve other nodes' servers.
     $global = DatabaseHost::factory()->create();
-    if ($ownHost) {
-        DatabaseHost::factory()->create()->nodes()->sync([$node->id]);
-    }
+    $own = DatabaseHost::factory()->create();
+    $own->nodes()->sync([$node->id]);
+    $foreign = DatabaseHost::factory()->create();
+    $foreign->nodes()->sync([Node::factory()->create()->id]);
+    $shared = DatabaseHost::factory()->create();
+    $shared->nodes()->sync([$sharedNode->id, Node::factory()->create()->id]);
 
-    $user = nodeRestrictedAdmin(RolePermissionModels::DatabaseHost, $node);
-
-    expect($user->can('view', $global))->toBeFalse();
+    $user = nodeRestrictedAdmin(RolePermissionModels::DatabaseHost, $node, $sharedNode);
 
     $this->actingAs($user);
-    livewire(ListDatabaseHosts::class)->assertCanNotSeeTableRecords([$global]);
-    livewire(ViewDatabaseHost::class, ['record' => $global->getKey()])->assertNotFound();
-})->with([
-    'random hosts not allowed' => [false, false],
-    'node has its own host' => [true, true],
-]);
+    livewire(ListDatabaseHosts::class)
+        ->assertCanSeeTableRecords([$global, $own, $foreign, $shared]);
+
+    expect($user->can('update', $own))->toBeTrue()
+        ->and($user->can('delete', $own))->toBeTrue();
+
+    foreach ([$global, $foreign, $shared] as $databaseHost) {
+        expect($user->can('view', $databaseHost))->toBeTrue()
+            ->and($user->can('update', $databaseHost))->toBeFalse()
+            ->and($user->can('delete', $databaseHost))->toBeFalse()
+            ->and($user->can('replicate', $databaseHost))->toBeFalse();
+
+        livewire(ViewDatabaseHost::class, ['record' => $databaseHost->getKey()])->assertOk();
+        livewire(EditDatabaseHost::class, ['record' => $databaseHost->getKey()])->assertForbidden();
+    }
+
+    livewire(ListDatabaseHosts::class)
+        ->selectTableRecords([$foreign->id, $shared->id])
+        ->callAction(TestAction::make('exclude_bulk_delete')->table()->bulk());
+
+    $this->assertDatabaseHas('database_hosts', ['id' => $foreign->id])
+        ->assertDatabaseHas('database_hosts', ['id' => $shared->id]);
+});
 
 it('shows a global database host to a node-restricted admin without its password', function () {
     $global = DatabaseHost::factory()->create(['password' => 'global-host-password']);

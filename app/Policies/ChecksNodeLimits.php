@@ -19,24 +19,23 @@ trait ChecksNodeLimits
 
         $nodes = $model->linkedNodes();
 
+        // Records whose nodes are all accessible are left to the role's permissions.
+        if ($nodes->isNotEmpty() && $nodes->every(fn ($node) => $user->canTarget($node))) {
+            return null;
+        }
+
         // A record without nodes serves every node (see LimitedToNodes::globalAppliesTo()),
-        // including nodes outside a restricted admin's reach, so only admins without node
-        // restrictions may change it. A restricted admin may only view it, and only when it
-        // serves one of their nodes.
-        if ($nodes->isEmpty()) {
-            if (!$user->isNodeRestricted()) {
-                return null;
-            }
-
-            return $ability === 'view' && $model::globalAppliesTo($user) ? null : false;
+        // and one linked to a node outside a restricted admin's reach serves that node, so
+        // only admins without node restrictions may change either.
+        if (!$user->isNodeRestricted()) {
+            return null;
         }
 
-        foreach ($nodes as $node) {
-            if (!$user->canTarget($node)) {
-                return false;
-            }
-        }
+        // A restricted admin may only view such a record, and only when it may serve one
+        // of their nodes.
+        $applies = $model::everyRecordAppliesTo($user)
+            || ($nodes->isEmpty() && $model::globalAppliesTo($user));
 
-        return null;
+        return $ability === 'view' && $applies ? null : false;
     }
 }

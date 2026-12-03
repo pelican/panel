@@ -29,16 +29,25 @@ trait LimitsToNodes
     }
 
     /**
+     * A record linked to nodes only serves those nodes, unless the model says otherwise.
+     */
+    public static function everyRecordAppliesTo(User $user): bool
+    {
+        return false;
+    }
+
+    /**
      * Records the user may see, like ChecksNodeLimits. A node-restricted user sees the
      * records whose nodes are all accessible to them, and the global records (without
-     * nodes) only when they serve one of the user's nodes.
+     * nodes) only when they serve one of the user's nodes. When every record may serve
+     * the user's nodes, they see all of them.
      *
      * @param  Builder<static>  $query
      * @return Builder<static>
      */
     public function scopeAccessibleBy(Builder $query, ?User $user): Builder
     {
-        if ($user && !$user->isNodeRestricted()) {
+        if ($user && (!$user->isNodeRestricted() || static::everyRecordAppliesTo($user))) {
             return $query;
         }
 
