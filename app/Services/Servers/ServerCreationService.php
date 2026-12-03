@@ -87,6 +87,10 @@ class ServerCreationService
 
                 $data['allocation_id'] = $allocation->id;
                 $data['node_id'] = $allocation->node_id;
+            } else {
+                // The deployment picks the allocation. Without ports there is none, and one passed
+                // alongside it was never checked to be free or on the node that gets picked.
+                $data['allocation_id'] = null;
             }
 
             if (empty($data['node_id'])) {

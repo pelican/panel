@@ -234,6 +234,56 @@ class ServerCreationServiceTest extends IntegrationTestCase
     }
 
     /**
+     * Test that an allocation passed alongside a deployment object without ports is not used,
+     * as the deployment is what picks the allocation.
+     */
+    public function test_allocation_passed_with_deployment_object_without_ports_is_ignored(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create();
+
+        /** @var Node $node */
+        $node = Node::factory()->create(['tags' => ['deployment']]);
+
+        $other = $this->createServerModel();
+        $this->assertNotSame($node->id, $other->node_id);
+
+        /** @var Allocation $free */
+        $free = Allocation::factory()->create(['node_id' => $node->id]);
+
+        $deployment = (new DeploymentObject())->setTags(['deployment']);
+
+        $data = [
+            'name' => $this->faker->name(),
+            'owner_id' => $user->id,
+            'memory' => 256,
+            'swap' => 128,
+            'disk' => 100,
+            'io' => 500,
+            'cpu' => 0,
+            'startup' => 'java server2.jar',
+            'image' => 'java:8',
+            'egg_id' => $this->bungeecord->id,
+            'allocation_id' => $other->allocation_id,
+            'allocation_additional' => [$free->id],
+            'environment' => [
+                'BUNGEE_VERSION' => '123',
+                'SERVER_JARFILE' => 'server2.jar',
+            ],
+        ];
+
+        $this->daemonServerRepository->expects('setServer->create')->andReturnUndefined();
+
+        $response = $this->getService()->handle($data, $deployment);
+
+        $this->assertSame($node->id, $response->node_id);
+        $this->assertNull($response->allocation_id);
+        $this->assertEmpty($response->allocations);
+        $this->assertSame($other->id, $other->allocation->refresh()->server_id);
+        $this->assertNull($free->refresh()->server_id);
+    }
+
+    /**
      * Test that a server is deleted from the Panel if daemon returns an error during the creation
      * process.
      */
