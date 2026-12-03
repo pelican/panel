@@ -30,9 +30,7 @@ class DeleteBackupService
         throw_if($backup->is_locked && ($backup->is_successful && !is_null($backup->completed_at)), new BackupLockedException());
 
         $schema = $this->backupService->get($backup->backupHost->schema);
-        if (!$schema) {
-            throw new Exception('Backup has unknown backup adapter.');
-        }
+        throw_unless($schema, new Exception('Backup has unknown backup adapter.'));
 
         $this->connection->transaction(function () use ($schema, $backup) {
             try {

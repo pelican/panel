@@ -235,9 +235,7 @@ class ServerRestoreService
         if ($restore->source_key) {
             $backupHost = $restore->backupHost;
             $schema = $backupHost ? $this->backupAdapterService->get($backupHost->schema) : null;
-            if (!$schema instanceof S3BackupSchema) {
-                throw new Exception(trans('admin/backup.restore.unsupported_adapter'));
-            }
+            throw_unless($schema instanceof S3BackupSchema, new Exception(trans('admin/backup.restore.unsupported_adapter')));
 
             return [$restore->uuid, 's3', null, $schema->getObjectLink($backupHost, $restore->source_key, self::LINK_LIFETIME)];
         }

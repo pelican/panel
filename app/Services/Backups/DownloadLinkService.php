@@ -20,9 +20,7 @@ class DownloadLinkService
     public function handle(Backup $backup, User $user): string
     {
         $schema = $this->backupService->get($backup->backupHost->schema);
-        if (!$schema) {
-            throw new Exception('Backup has unknown backup adapter.');
-        }
+        throw_unless($schema, new Exception('Backup has unknown backup adapter.'));
 
         return $schema->getDownloadLink($backup, $user);
     }

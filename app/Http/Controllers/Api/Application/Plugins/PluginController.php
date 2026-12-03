@@ -224,9 +224,7 @@ class PluginController extends ApplicationApiController
             'PANEL_PLUGIN_HUB_URL' => rtrim((string) config('panel.plugin.hub_url'), '/'),
             'PANEL_PLUGIN_HUB_API_KEY' => (string) config('panel.plugin.hub_api_key'),
         ];
-        if ($conflicts = array_diff_assoc(ProcessEnv::only($values), $current)) {
-            abort(409, trans('command/messages.environment.env_locked', ['key' => implode(', ', array_keys($conflicts))]));
-        }
+        abort_if($conflicts = array_diff_assoc(ProcessEnv::only($values), $current), 409, trans('command/messages.environment.env_locked', ['key' => implode(', ', array_keys($conflicts))]));
 
         $this->writeToEnvironment(ProcessEnv::except($values));
 

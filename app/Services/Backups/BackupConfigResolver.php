@@ -217,14 +217,10 @@ class BackupConfigResolver
                     'on_headers' => function (ResponseInterface $response) use (&$successful) {
                         $status = $response->getStatusCode();
                         $successful = $status >= 200 && $status < 300;
-                        if (!$successful && ($status < 300 || $status >= 400)) {
-                            throw new Exception('The archive could not be downloaded.');
-                        }
+                        throw_if(!$successful && ($status < 300 || $status >= 400), new Exception('The archive could not be downloaded.'));
                     },
                     'progress' => function ($total, int $downloaded) {
-                        if ($downloaded >= self::MAX_READ_BYTES) {
-                            throw new Exception('Enough of the archive was downloaded.');
-                        }
+                        throw_if($downloaded >= self::MAX_READ_BYTES, new Exception('Enough of the archive was downloaded.'));
                     },
                 ])
                 ->get($url);

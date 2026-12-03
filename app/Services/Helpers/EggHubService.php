@@ -85,9 +85,7 @@ class EggHubService
             ->connectTimeout(2)
             ->get($hubEgg['download_url']);
 
-        if ($response->failed()) {
-            throw new RequestException($response);
-        }
+        throw_if($response->failed(), new RequestException($response));
 
         $format = $this->format((string) $response->header('Content-Type'), (string) $response->header('Content-Disposition'));
         $content = $response->body();

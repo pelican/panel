@@ -138,9 +138,7 @@ class InitiateBackupService
         }
 
         $schema = $this->backupService->get($backupHost->schema);
-        if (!$schema) {
-            throw new Exception('Backup host has unknown backup adapter.');
-        }
+        throw_unless($schema, new Exception('Backup host has unknown backup adapter.'));
 
         return $this->connection->transaction(function () use ($backupHost, $schema, $server, $name) {
             $backup = Backup::create([

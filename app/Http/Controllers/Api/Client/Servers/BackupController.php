@@ -186,9 +186,7 @@ class BackupController extends ClientApiController
         throw_unless($request->user()->can(SubuserPermission::BackupDownload, $server), new AuthorizationException());
 
         $schema = $this->backupService->get($backup->backupHost->schema);
-        if (!$schema) {
-            throw new BadRequestHttpException('The backup requested references an unknown disk driver type and cannot be downloaded.');
-        }
+        throw_unless($schema, new BadRequestHttpException('The backup requested references an unknown disk driver type and cannot be downloaded.'));
 
         $url = $this->downloadLinkService->handle($backup, $request->user());
 

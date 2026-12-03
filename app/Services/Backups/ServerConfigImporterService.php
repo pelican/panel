@@ -29,9 +29,7 @@ class ServerConfigImporterService
     {
         if (is_string($config)) {
             $config = json_decode($config, true);
-            if (!is_array($config)) {
-                throw new DisplayException(trans('admin/backup.restore.invalid_config'));
-            }
+            throw_unless(is_array($config), new DisplayException(trans('admin/backup.restore.invalid_config')));
         }
 
         $config = match (Arr::get($config, 'meta.version')) {
@@ -65,9 +63,7 @@ class ServerConfigImporterService
             'mounts.*' => ['string'],
         ]);
 
-        if ($validator->fails()) {
-            throw new DisplayException(trans('admin/backup.restore.invalid_config') . ' ' . $validator->errors()->first());
-        }
+        throw_if($validator->fails(), new DisplayException(trans('admin/backup.restore.invalid_config') . ' ' . $validator->errors()->first()));
 
         // Lists the validator accepts as null are used as arrays below.
         foreach (['variables', 'allocations.additional', 'docker_labels', 'mounts', 'limits', 'feature_limits'] as $key) {

@@ -80,9 +80,7 @@ class TransferServerService
             ->where('nodes.id', $node_id)
             ->first();
 
-        if (!$node->isViable($server->memory, $server->disk, $server->cpu)) {
-            throw new NodeNotViableException($node);
-        }
+        throw_unless($node->isViable($server->memory, $server->disk, $server->cpu), new NodeNotViableException($node));
 
         $server->validateTransferState();
 
@@ -123,9 +121,7 @@ class TransferServerService
             $this->notify($transfer, $token);
         } catch (Throwable $exception) {
             // Marking it failed would make the panel refuse the result if the daemon is in fact running it.
-            if ($this->mayHaveReachedDaemon($exception)) {
-                throw new TransferUnconfirmedException($transfer, $exception);
-            }
+            throw_if($this->mayHaveReachedDaemon($exception), new TransferUnconfirmedException($transfer, $exception));
 
             // The daemon won't report on a transfer it never accepted, which would leave the server locked forever.
             $transfer->markFailed();

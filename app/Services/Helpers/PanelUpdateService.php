@@ -591,9 +591,7 @@ class PanelUpdateService
         $require = json_decode((string) @file_get_contents(join_paths($release, 'composer.json')), true)['require'] ?? [];
 
         $constraint = $require['php'] ?? null;
-        if (is_string($constraint) && !$this->phpSatisfies($constraint)) {
-            throw new Exception("Version $target requires PHP $constraint, but this server runs PHP " . PHP_VERSION . '.');
-        }
+        throw_if(is_string($constraint) && !$this->phpSatisfies($constraint), new Exception("Version $target requires PHP $constraint, but this server runs PHP " . PHP_VERSION . '.'));
 
         $missing = collect(array_keys($require))
             ->filter(fn (string $package) => str_starts_with($package, 'ext-') && !extension_loaded(substr($package, 4)))

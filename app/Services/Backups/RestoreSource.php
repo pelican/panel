@@ -42,9 +42,7 @@ final readonly class RestoreSource
     public static function url(string $url): self
     {
         $url = trim($url);
-        if (!in_array(parse_url($url, PHP_URL_SCHEME), ['http', 'https'], true)) {
-            throw new InvalidArgumentException('Only http and https links can be restored from.');
-        }
+        throw_unless(in_array(parse_url($url, PHP_URL_SCHEME), ['http', 'https'], true), new InvalidArgumentException('Only http and https links can be restored from.'));
 
         return new self(self::TYPE_URL, url: $url);
     }

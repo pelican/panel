@@ -49,20 +49,14 @@ class BackupRemoteUploadController extends Controller
 
         // Check that the backup is "owned" by the node making the request. This avoids other nodes
         // from messing with backups that they don't own.
-        if ($backup->server->node_id !== $node->id) {
-            throw new HttpForbiddenException('Requesting node does not have permission to access this server.');
-        }
+        throw_if($backup->server->node_id !== $node->id, new HttpForbiddenException('Requesting node does not have permission to access this server.'));
 
         // Prevent backups that have already been completed from trying to be uploaded again.
-        if (!is_null($backup->completed_at)) {
-            throw new ConflictHttpException('This backup is already in a completed state.');
-        }
+        throw_unless(is_null($backup->completed_at), new ConflictHttpException('This backup is already in a completed state.'));
 
         // Ensure we are using the S3 schema.
         $schema = $this->backupService->get($backup->backupHost->schema);
-        if (!$schema instanceof S3BackupSchema) {
-            throw new BadRequestHttpException('The configured backup schema is not an S3 compatible.');
-        }
+        throw_unless($schema instanceof S3BackupSchema, new BadRequestHttpException('The configured backup schema is not an S3 compatible.'));
 
         return new JsonResponse($schema->getUploadParts($backup, $size));
     }

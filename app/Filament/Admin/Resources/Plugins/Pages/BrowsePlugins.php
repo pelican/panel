@@ -229,27 +229,19 @@ class BrowsePlugins extends Page implements HasTable
             Plugin::refreshRows();
 
             // Re-check on the server too: replacing a plugin's files needs permission to update it.
-            if (!$this->canInstall($slug)) {
-                throw new RuntimeException(trans('admin/plugin.hub.no_permission'));
-            }
+            throw_unless($this->canInstall($slug), new RuntimeException(trans('admin/plugin.hub.no_permission')));
 
             $plugin = $hub->find($slug);
 
             // Re-check on the server: only free plugins may ever be installed from here.
-            if ($plugin === null || !$hub->isFree($plugin)) {
-                throw new RuntimeException(trans('admin/plugin.hub.not_free'));
-            }
+            throw_if($plugin === null || !$hub->isFree($plugin), new RuntimeException(trans('admin/plugin.hub.not_free')));
 
             $release = $hub->latestRelease($slug);
 
-            if ($release === null) {
-                throw new RuntimeException(trans('admin/plugin.hub.no_release'));
-            }
+            throw_if($release === null, new RuntimeException(trans('admin/plugin.hub.no_release')));
 
             // Plugin code runs inside the panel, so never install a download that can't be verified.
-            if (!str_starts_with($release['download_url'], 'https://') || preg_match('/\A[a-f0-9]{64}\z/i', (string) $release['sha256']) !== 1) {
-                throw new RuntimeException(trans('admin/plugin.hub.unverified_release'));
-            }
+            throw_if(!str_starts_with($release['download_url'], 'https://') || preg_match('/\A[a-f0-9]{64}\z/i', (string) $release['sha256']) !== 1, new RuntimeException(trans('admin/plugin.hub.unverified_release')));
 
             $wasInstalled = Plugin::whereKey($slug)->exists() && $pluginService->isInstalled($slug);
 
