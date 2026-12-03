@@ -2,12 +2,8 @@
 
 namespace App\Http\Requests\Api\Application;
 
-use App\Enums\RolePermissionModels;
 use App\Exceptions\PanelException;
 use App\Models\ApiKey;
-use App\Models\Database;
-use App\Models\DatabaseHost;
-use App\Models\Role;
 use App\Services\Acl\Api\AdminAcl;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Database\Eloquent\Model;
@@ -41,14 +37,6 @@ abstract class ApplicationApiRequest extends FormRequest
     protected array $rolePermissions = ['update'];
 
     /**
-     * API resources whose name differs from the role permission model they map to.
-     */
-    private const ROLE_PERMISSION_MODELS = [
-        Database::RESOURCE_NAME => RolePermissionModels::Database->value,
-        DatabaseHost::RESOURCE_NAME => RolePermissionModels::DatabaseHost->value,
-    ];
-
-    /**
      * Determine if the current user is authorized to perform
      * the requested action against the API.
      *
@@ -78,11 +66,7 @@ abstract class ApplicationApiRequest extends FormRequest
                 new AccessDeniedHttpException('Accounts limited to certain nodes cannot use the application API with a panel session.')
             );
 
-            return match ($permission) {
-                default => false,
-                AdminAcl::READ => $this->hasRolePermissions($resource, ['viewList', 'view']),
-                AdminAcl::WRITE => $this->hasRolePermissions($resource, $this->rolePermissions),
-            };
+            return AdminAcl::allowsUser($this->user(), $resource, $permission, $this->rolePermissions);
         }
 
         if (!$token instanceof ApiKey) {
@@ -94,20 +78,6 @@ abstract class ApplicationApiRequest extends FormRequest
         }
 
         return AdminAcl::check($token, $resource, $permission);
-    }
-
-    /**
-     * Check the session user holds every given role permission for the resource, skipping
-     * prefixes the resource's role model doesn't define (plugins have no "view").
-     *
-     * @param  string[]  $prefixes
-     */
-    private function hasRolePermissions(string $resource, array $prefixes): bool
-    {
-        $model = self::ROLE_PERMISSION_MODELS[$resource] ?? $resource;
-        $prefixes = array_intersect($prefixes, Role::getPermissionList()[$model] ?? []);
-
-        return !empty($prefixes) && collect($prefixes)->every(fn (string $prefix) => $this->user()->can("$prefix $model"));
     }
 
     /** @return array<string, string|array<string|\Stringable|ValidationRule>> */

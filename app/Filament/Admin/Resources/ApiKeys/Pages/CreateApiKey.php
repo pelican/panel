@@ -5,6 +5,7 @@ namespace App\Filament\Admin\Resources\ApiKeys\Pages;
 use App\Enums\TablerIcon;
 use App\Filament\Admin\Resources\ApiKeys\ApiKeyResource;
 use App\Models\ApiKey;
+use App\Services\Acl\Api\AdminAcl;
 use App\Services\Helpers\HubCredentials;
 use App\Traits\Filament\CanCustomizeHeaderActions;
 use App\Traits\Filament\CanCustomizeHeaderWidgets;
@@ -152,6 +153,7 @@ class CreateApiKey extends CreateRecord
         foreach (ApiKey::getPermissionList() as $permission) {
             if (isset($data['permissions_' . $permission])) {
                 $permissions[$permission] = intval($data['permissions_' . $permission]);
+                abort_unless(AdminAcl::canGrant(user(), $permission, $permissions[$permission]), 403);
                 unset($data['permissions_' . $permission]);
             }
         }

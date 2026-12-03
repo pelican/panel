@@ -4,6 +4,7 @@ use App\Enums\RolePermissionModels;
 use App\Filament\Admin\Resources\ApiKeys\Pages\CreateApiKey;
 use App\Filament\Admin\Resources\ApiKeys\Pages\ListApiKeys;
 use App\Models\ApiKey;
+use App\Models\Node;
 use App\Models\Role;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
@@ -70,6 +71,91 @@ it('non root admin without permission cannot create api keys', function () {
 
     $this->actingAs($user);
     livewire(CreateApiKey::class)->assertForbidden();
+});
+
+it('limits a non root admin to the key permissions their role holds', function () {
+    $role = Role::factory()->create(['name' => 'Key Manager', 'guard_name' => 'web']);
+    $role->givePermissionTo(array_map(fn (string $permission) => Permission::findOrCreate($permission, 'web'), [
+        RolePermissionModels::ApiKey->viewAny(),
+        RolePermissionModels::ApiKey->create(),
+        RolePermissionModels::Egg->viewAny(),
+        RolePermissionModels::Egg->view(),
+        RolePermissionModels::Mount->viewAny(),
+        RolePermissionModels::Mount->view(),
+        RolePermissionModels::Mount->create(),
+        RolePermissionModels::Mount->update(),
+        RolePermissionModels::Mount->delete(),
+    ]));
+    [$user] = generateTestAccount();
+    $user->syncRoles($role);
+
+    $this->actingAs($user);
+    livewire(CreateApiKey::class)
+        ->fillForm(['memo' => 'capped key', 'permissions_egg' => 1, 'permissions_mount' => 3])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $apiKey = ApiKey::query()->where('memo', 'capped key')->firstOrFail();
+    expect($apiKey->permissions['egg'])->toBe(1)
+        ->and($apiKey->permissions['mount'])->toBe(3)
+        ->and($apiKey->permissions['plugin'])->toBe(0);
+
+    // Every resource is set to what the role allows at most, the others are left alone.
+    livewire(CreateApiKey::class)
+        ->fillForm(['memo' => 'capped key', 'permissions_all' => 3])
+        ->assertSchemaStateSet(['permissions_mount' => 3, 'permissions_egg' => 0, 'permissions_plugin' => 0]);
+});
+
+it('does not let a non root admin create a key with permissions their role does not hold', function (string $resource, int $level) {
+    $role = Role::factory()->create(['name' => 'Key Manager', 'guard_name' => 'web']);
+    $role->givePermissionTo(array_map(fn (string $permission) => Permission::findOrCreate($permission, 'web'), [
+        RolePermissionModels::ApiKey->viewAny(),
+        RolePermissionModels::ApiKey->create(),
+        RolePermissionModels::Egg->viewAny(),
+        RolePermissionModels::Egg->view(),
+        RolePermissionModels::Node->viewAny(),
+        RolePermissionModels::Node->view(),
+        RolePermissionModels::Node->update(),
+    ]));
+    [$user] = generateTestAccount();
+    $user->syncRoles($role);
+
+    $this->actingAs($user);
+    livewire(CreateApiKey::class)
+        ->fillForm(['memo' => 'escalated key', 'permissions_' . $resource => $level])
+        ->call('create')
+        ->assertHasFormErrors(['permissions_' . $resource]);
+
+    expect(ApiKey::query()->where('memo', 'escalated key')->exists())->toBeFalse();
+})->with([
+    'read without any role permission' => ['server', 1],
+    'write without any role permission' => ['plugin', 3],
+    'write with only read role permissions' => ['egg', 3],
+    // A key with write can also create and delete, update alone is not enough to grant it.
+    'write with only update role permission' => ['node', 3],
+]);
+
+it('does not let a node restricted admin create a key with any permissions', function () {
+    $node = Node::factory()->create();
+    $role = Role::factory()->create(['name' => 'Node Key Manager', 'guard_name' => 'web']);
+    $role->givePermissionTo(array_map(fn (string $permission) => Permission::findOrCreate($permission, 'web'), [
+        RolePermissionModels::ApiKey->viewAny(),
+        RolePermissionModels::ApiKey->create(),
+        RolePermissionModels::Egg->viewAny(),
+        RolePermissionModels::Egg->view(),
+    ]));
+    $role->nodes()->sync([$node->id]);
+    [$user] = generateTestAccount();
+    $user->syncRoles($role);
+
+    // An application key cannot be limited to its owner's nodes.
+    $this->actingAs($user);
+    livewire(CreateApiKey::class)
+        ->fillForm(['memo' => 'node key', 'permissions_egg' => 1])
+        ->call('create')
+        ->assertHasFormErrors(['permissions_egg']);
+
+    expect(ApiKey::query()->where('memo', 'node key')->exists())->toBeFalse();
 });
 
 it('prefills the create form from the query string', function () {
