@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Contracts\LimitedToNodes;
 use App\Contracts\Validatable;
 use App\Traits\HasValidation;
+use App\Traits\LimitsToNodes;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Collection;
@@ -41,11 +43,13 @@ use Illuminate\Support\Facades\DB;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|DatabaseHost wherePort($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|DatabaseHost whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|DatabaseHost whereUsername($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|DatabaseHost accessibleBy(?User $user)
  */
-class DatabaseHost extends Model implements Validatable
+class DatabaseHost extends Model implements LimitedToNodes, Validatable
 {
     use HasFactory;
     use HasValidation;
+    use LimitsToNodes;
 
     /**
      * The resource name for this model when it is transformed into an
@@ -98,6 +102,23 @@ class DatabaseHost extends Model implements Validatable
     public function databases(): HasMany
     {
         return $this->hasMany(Database::class);
+    }
+
+    /**
+     * Database hosts without nodes are only used when random hosts are allowed.
+     */
+    public static function globalAppliesTo(User $user): bool
+    {
+        return static::everyRecordAppliesTo($user);
+    }
+
+    /**
+     * When random hosts are allowed, a server on a node without a host of its own may get
+     * a database on any host, see DeployServerDatabaseService.
+     */
+    public static function everyRecordAppliesTo(User $user): bool
+    {
+        return (bool) config('panel.client_features.databases.allow_random');
     }
 
     public function buildConnection(string $database = 'mysql', string $charset = 'utf8', string $collation = 'utf8_unicode_ci'): Connection

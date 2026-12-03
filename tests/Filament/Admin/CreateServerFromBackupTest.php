@@ -530,12 +530,20 @@ it('only lets node admins use the S3 backup hosts of their nodes', function () {
 
     $nodeAdmin = restrictedBackupAdmin($node, $sharedNode);
 
-    expect(BackupHost::query()->accessibleBy($nodeAdmin)->pluck('id')->sort()->values()->all())->toBe([$global->id, $own->id])
+    // Both of the administrator's nodes have a host of their own, so the global host serves neither.
+    expect(BackupHost::query()->accessibleBy($nodeAdmin)->pluck('id')->all())->toBe([$own->id])
         ->and(BackupHost::query()->accessibleBy($this->admin)->count())->toBe(4)
         ->and(RestoreSource::s3($own, 'snapshots/a.tar.gz')->isAccessibleBy($nodeAdmin))->toBeTrue()
+        ->and(RestoreSource::s3($global, 'snapshots/a.tar.gz')->isAccessibleBy($nodeAdmin))->toBeFalse()
         ->and(RestoreSource::s3($foreign, 'snapshots/a.tar.gz')->isAccessibleBy($nodeAdmin))->toBeFalse()
         ->and(RestoreSource::s3($shared, 'snapshots/a.tar.gz')->isAccessibleBy($nodeAdmin))->toBeFalse()
         ->and(RestoreSource::s3($foreign, 'snapshots/a.tar.gz')->isAccessibleBy($this->admin))->toBeTrue();
+
+    // A node without a host of its own backs up to the global host.
+    $withoutHostAdmin = restrictedBackupAdmin(Node::factory()->create(), $node);
+
+    expect(BackupHost::query()->accessibleBy($withoutHostAdmin)->pluck('id')->sort()->values()->all())->toBe([$global->id, $own->id])
+        ->and(RestoreSource::s3($global, 'snapshots/a.tar.gz')->isAccessibleBy($withoutHostAdmin))->toBeTrue();
 });
 
 it('does not let node admins reach another node\'s backup through an S3 key', function () {
