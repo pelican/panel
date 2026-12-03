@@ -113,17 +113,16 @@ class ServerResource extends Resource
     /**
      * @throws Exception
      */
-    public static function getMountCheckboxList(Get $get): CheckboxList
+    public static function getMountCheckboxList(Get $get, ?Server $server = null): CheckboxList
     {
-        $allowedMounts = Mount::all();
-        $node = $get('node_id');
-        $egg = $get('egg_id');
+        // The form state is client controlled (even for disabled fields), so an existing server's node and egg are taken from the server itself
+        $node = $server ? $server->node_id : user()?->accessibleNodes()->whereKey($get('node_id'))->value('id');
+        $egg = $server ? $server->egg_id : $get('egg_id');
 
-        if ($node && $egg) {
-            $allowedMounts = $allowedMounts->filter(fn (Mount $mount) => ($mount->nodes->isEmpty() || $mount->nodes->contains($node)) &&
-                ($mount->eggs->isEmpty() || $mount->eggs->contains($egg))
-            );
-        }
+        $allowedMounts = Mount::query()
+            ->where(fn (Builder $query) => $query->whereDoesntHave('nodes')->orWhereHas('nodes', fn (Builder $query) => $query->where('nodes.id', $node)))
+            ->where(fn (Builder $query) => $query->whereDoesntHave('eggs')->orWhereHas('eggs', fn (Builder $query) => $query->where('eggs.id', $egg)))
+            ->get();
 
         return CheckboxList::make('mounts')
             ->hiddenLabel()
@@ -804,8 +803,8 @@ class ServerResource extends Resource
             Tab::make('mounts')
                 ->label(trans('admin/server.mounts'))
                 ->icon(TablerIcon::LayersLinked)
-                ->schema(fn (Get $get) => [
-                    ServerResource::getMountCheckboxList($get),
+                ->schema(fn (Get $get, Server $server) => [
+                    ServerResource::getMountCheckboxList($get, $server),
                 ]),
             Tab::make('actions')
                 ->label(trans('admin/server.actions'))
