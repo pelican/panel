@@ -64,20 +64,38 @@ class BackupHost extends Model implements Validatable
     }
 
     /**
-     * Backup hosts the user may use: global ones, and ones whose nodes are all
-     * accessible to the user, like BackupHostPolicy.
+     * Backup hosts the user may see, like BackupHostPolicy. A node-restricted user
+     * sees the hosts whose nodes are all accessible to them, and the global hosts
+     * (without nodes) only when one of their nodes has no host of its own and so
+     * backs up to a global host.
      *
      * @param  Builder<BackupHost>  $query
      * @return Builder<BackupHost>
      */
     public function scopeAccessibleBy(Builder $query, ?User $user): Builder
     {
-        if ($user?->isRootAdmin()) {
+        if ($user && !$user->isNodeRestricted()) {
             return $query;
         }
 
         $nodes = $user ? $user->accessibleNodes()->pluck('id')->all() : [];
 
-        return $query->whereDoesntHave('nodes', fn (Builder $query) => $query->whereNotIn('nodes.id', $nodes));
+        return $query->where(function (Builder $query) use ($user, $nodes) {
+            $query->whereHas('nodes')
+                ->whereDoesntHave('nodes', fn (Builder $query) => $query->whereNotIn('nodes.id', $nodes));
+
+            if ($user && static::globalAppliesTo($user)) {
+                $query->orDoesntHave('nodes');
+            }
+        });
+    }
+
+    /**
+     * Whether a global host (without nodes) serves any node the user can access:
+     * a node backs up to a global host when it has no host of its own.
+     */
+    public static function globalAppliesTo(User $user): bool
+    {
+        return $user->accessibleNodes()->doesntHave('backupHosts')->exists();
     }
 }
