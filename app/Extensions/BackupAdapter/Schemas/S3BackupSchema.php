@@ -20,6 +20,7 @@ use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\StateCasts\BooleanStateCast;
 use Illuminate\Container\Container;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Log;
 use Psr\Http\Message\RequestInterface;
 
 final class S3BackupSchema extends BackupAdapterSchema
@@ -85,7 +86,18 @@ final class S3BackupSchema extends BackupAdapterSchema
         // multipart upload. Deleting the object does not remove those, and the upload_id is
         // lost together with the backup, so the upload has to be aborted here.
         if (!$backup->is_successful) {
-            $this->abortMultipartUpload($client, $backup);
+            try {
+                $this->abortMultipartUpload($client, $backup);
+            } catch (S3Exception $exception) {
+                // An unsuccessful backup is deleted even when the bucket refuses, so this is the
+                // last record of the upload: log it so the parts can still be removed by hand.
+                Log::warning('Could not abort the multipart upload of a deleted backup.', [
+                    'bucket' => $backup->backupHost->configuration['bucket'],
+                    'key' => $this->objectKey($backup),
+                    'upload_id' => $backup->upload_id,
+                    'error' => $exception->getAwsErrorCode(),
+                ]);
+            }
         }
 
         $client->deleteObject([

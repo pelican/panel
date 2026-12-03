@@ -8,6 +8,7 @@ use Aws\MockHandler;
 use Aws\Result;
 use Aws\S3\Exception\S3Exception;
 use Aws\S3\S3Client;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Stands in for the bucket: every S3 client the schema creates answers from $responses
@@ -108,4 +109,23 @@ it('does not fail a backup report for an upload that was already aborted', funct
     app(S3BackupSchema::class)->completeMultipartUpload($backup, false, null);
 
     expect($sent)->toBe(['AbortMultipartUpload']);
+});
+
+it('logs the upload of a backup it could not abort and still deletes the backup', function () {
+    $sent = [];
+    fakeS3Bucket([
+        fn (CommandInterface $command) => new S3Exception('Access Denied', $command, ['code' => 'AccessDenied']),
+        new Result(),
+    ], $sent);
+    Log::spy();
+
+    $backup = s3Backup(['is_successful' => false, 'completed_at' => null, 'upload_id' => 'upload-1']);
+
+    // The backup's record is deleted afterwards, so the log is the only place left that names the upload.
+    app(S3BackupSchema::class)->deleteBackup($backup);
+
+    expect($sent)->toBe(['AbortMultipartUpload', 'DeleteObject']);
+    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context) => $context['upload_id'] === 'upload-1'
+        && $context['key'] === app(S3BackupSchema::class)->objectKey($backup)
+        && $context['error'] === 'AccessDenied');
 });
