@@ -233,7 +233,8 @@ class ServerResource extends Resource
                                     'md' => 2,
                                     'lg' => 2,
                                 ])
-                                ->relationship('user', 'username')
+                                // The view page only needs the current owner, it must not list or search the other users
+                                ->relationship('user', 'username', fn (Builder $query, string $operation, ?Server $record) => $operation === 'view' ? $query->whereKey($record?->owner_id) : $query)
                                 ->searchable(['username', 'email'])
                                 ->getOptionLabelFromRecordUsing(fn (User $user) => "$user->username ($user->email)")
                                 ->preload()
@@ -680,7 +681,8 @@ class ServerResource extends Resource
                             'md' => 3,
                             'lg' => 4,
                         ])
-                        ->relationship('egg', 'name')
+                        // Always disabled (the egg is changed through the hint action), so only the current egg is needed
+                        ->relationship('egg', 'name', fn (Builder $query, ?Server $record) => $query->whereKey($record?->egg_id))
                         ->label(trans('admin/server.name'))
                         ->searchable()
                         ->preload()
