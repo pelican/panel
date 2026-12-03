@@ -6,7 +6,7 @@ use App\Models\Allocation;
 use App\Models\EggVariable;
 use App\Models\Mount;
 use App\Models\Server;
-use Carbon\Carbon;
+use Illuminate\Support\Carbon;
 
 /**
  * Builds the .pelicanconfig stored with a backup. It holds what is needed to

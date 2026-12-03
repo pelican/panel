@@ -9,7 +9,7 @@ use App\Jobs\Plugin\InstallPlugin;
 use App\Models\Plugin;
 use App\Services\Helpers\PluginHubService;
 use App\Services\Helpers\PluginService;
-use Carbon\Carbon;
+use Illuminate\Support\Carbon;
 use Closure;
 use Exception;
 use Filament\Actions\Action;
