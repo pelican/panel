@@ -119,6 +119,81 @@ class ActivityLogControllerTest extends ClientApiIntegrationTestCase
     }
 
     /**
+     * Test that the actor of a log entry is described without the admin and two-factor
+     * state of the account, which is only reported to the account itself.
+     */
+    public function test_actor_include_does_not_expose_admin_or_2fa_state(): void
+    {
+        config()->set('activity.hide_admin_activity', false);
+
+        [$user, $server] = $this->generateTestAccount();
+
+        /** @var User $admin */
+        $admin = User::factory()->create(['mfa_app_secret' => 'JBSWY3DPEHPK3PXP']);
+        $admin->syncRoles(Role::getRootAdmin());
+
+        // Building the fixtures above is audited; only count what this test logs.
+        ActivityLog::query()->delete();
+
+        $this->createActivity($server, $admin);
+
+        $this->actingAs($user)
+            ->getJson($this->link($server, '/activity?include=actor'))
+            ->assertOk()
+            ->assertJsonMissingPath('data.0.attributes.relationships.actor.attributes.admin')
+            ->assertJsonMissingPath('data.0.attributes.relationships.actor.attributes.root_admin')
+            ->assertJsonMissingPath('data.0.attributes.relationships.actor.attributes.2fa_enabled');
+    }
+
+    /**
+     * Test that an actor who is neither the owner nor a subuser of the server is only
+     * named by username, like on the server's Activity page, unless the viewer is an admin.
+     */
+    public function test_actor_include_only_names_non_member_actors(): void
+    {
+        config()->set('activity.hide_admin_activity', false);
+
+        [$user, $server] = $this->generateTestAccount();
+
+        /** @var User $admin */
+        $admin = User::factory()->create();
+        $admin->syncRoles(Role::getRootAdmin());
+
+        ActivityLog::query()->delete();
+
+        $this->createActivity($server, $admin);
+
+        $this->actingAs($user)
+            ->getJson($this->link($server, '/activity?include=actor'))
+            ->assertOk()
+            ->assertJsonPath('data.0.attributes.relationships.actor.attributes', ['username' => $admin->username]);
+
+        // Admins see the full actor.
+        $this->actingAs($admin)
+            ->getJson($this->link($server, '/activity?include=actor'))
+            ->assertOk()
+            ->assertJsonPath('data.0.attributes.relationships.actor.attributes.email', $admin->email);
+    }
+
+    /**
+     * Test that the owner and subusers of the server are described in full as actors.
+     */
+    public function test_actor_include_describes_server_members(): void
+    {
+        [$subuser, $server] = $this->generateTestAccount([SubuserPermission::ActivityRead]);
+        $owner = $server->user;
+
+        ActivityLog::query()->delete();
+
+        $this->createActivity($server, $owner);
+
+        $this->actingAs($subuser)
+            ->getJson($this->link($server, '/activity?include=actor'))
+            ->assertOk()
+            ->assertJsonPath('data.0.attributes.relationships.actor.attributes.email', $owner->email);
+    }
+
+    /**
      * Admin audit rows attach the server as subject but must stay out of its feed.
      */
     public function test_admin_audit_activity_is_never_shown(): void

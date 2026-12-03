@@ -10,11 +10,9 @@ use App\Models\ActivityLog;
 use App\Models\ActivityLogSubject;
 use App\Models\Filters\LimitedPartialFilter;
 use App\Models\Server;
-use App\Models\User;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\QueryBuilder;
 
@@ -41,8 +39,7 @@ class ActivityLogController extends ClientApiController
         $activity = QueryBuilder::for($query)
             ->allowedSorts('timestamp')
             ->allowedFilters(AllowedFilter::custom('event', new LimitedPartialFilter()))
-            // UserData reads the actor's roles to report root_admin.
-            ->with(['actor' => fn (MorphTo $actor) => $actor->morphWith([User::class => ['roles']])])
+            ->with('actor')
             ->paginate(min($request->query('per_page', '25'), 100))
             ->appends($request->query());
 
