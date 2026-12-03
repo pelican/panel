@@ -11,6 +11,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 use Laravel\Sanctum\TransientToken;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Webmozart\Assert\Assert;
 
 abstract class ApplicationApiRequest extends FormRequest
@@ -94,6 +95,19 @@ abstract class ApplicationApiRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         // do nothing
+    }
+
+    /**
+     * Refuse validated input that is not valid UTF-8. The "string" rule accepts any bytes, and
+     * while IsValidJson turns them away in a JSON body, a form body or the query string delivers
+     * them as sent. The API answers in JSON, which cannot carry such a value, so once stored it
+     * would make every response that includes it fail to encode.
+     */
+    protected function passedValidation(): void
+    {
+        if (json_encode($this->validator->validated()) === false && json_last_error() === JSON_ERROR_UTF8) {
+            throw new BadRequestHttpException('The data passed in the request is not valid UTF-8.');
+        }
     }
 
     /**
