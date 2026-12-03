@@ -17,6 +17,8 @@ class StoreServerDatabaseRequest extends ApplicationApiRequest
 
     protected int $permission = AdminAcl::WRITE;
 
+    protected array $rolePermissions = ['create'];
+
     /**
      * Validation rules for database creation.
      */

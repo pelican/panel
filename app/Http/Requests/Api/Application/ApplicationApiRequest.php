@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 use Laravel\Sanctum\TransientToken;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Webmozart\Assert\Assert;
 
 abstract class ApplicationApiRequest extends FormRequest
@@ -29,6 +30,15 @@ abstract class ApplicationApiRequest extends FormRequest
      * the defined $resource during the request cycle.
      */
     protected int $permission = AdminAcl::NONE;
+
+    /**
+     * The role permissions that a panel session should have on the defined
+     * $resource for a write request. API keys only know read and write, roles
+     * tell creating, updating and deleting apart.
+     *
+     * @var string[]
+     */
+    protected array $rolePermissions = ['update'];
 
     /**
      * API resources whose name differs from the role permission model they map to.
@@ -61,10 +71,17 @@ abstract class ApplicationApiRequest extends FormRequest
         $token = $this->user()->currentAccessToken();
 
         if ($token instanceof TransientToken) {
+            // Role permissions only reach the nodes the role is limited to, and nothing in the
+            // application API narrows its models or lists down to those nodes.
+            throw_if(
+                $this->user()->isNodeRestricted(),
+                new AccessDeniedHttpException('Accounts limited to certain nodes cannot use the application API with a panel session.')
+            );
+
             return match ($permission) {
                 default => false,
                 AdminAcl::READ => $this->hasRolePermissions($resource, ['viewList', 'view']),
-                AdminAcl::WRITE => $this->hasRolePermissions($resource, ['update']),
+                AdminAcl::WRITE => $this->hasRolePermissions($resource, $this->rolePermissions),
             };
         }
 

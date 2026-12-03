@@ -11,4 +11,6 @@ class DeleteNodeRequest extends ApplicationApiRequest
     protected ?string $resource = Node::RESOURCE_NAME;
 
     protected int $permission = AdminAcl::WRITE;
+
+    protected array $rolePermissions = ['delete'];
 }

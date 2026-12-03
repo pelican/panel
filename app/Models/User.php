@@ -369,6 +369,14 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
         return $this->restrictedNodeIdsCache[$key];
     }
 
+    /**
+     * Whether the user's roles limit them to certain nodes.
+     */
+    public function isNodeRestricted(): bool
+    {
+        return !$this->isRootAdmin() && $this->restrictedNodeIds() !== null;
+    }
+
     public function subusers(): HasMany
     {
         return $this->hasMany(Subuser::class);
