@@ -10,6 +10,7 @@ use App\Events\User\Deleting;
 use App\Exceptions\DisplayException;
 use App\Extensions\Avatar\AvatarService;
 use App\Models\Traits\HasAccessTokens;
+use App\Services\Helpers\LanguageService;
 use App\Traits\HasValidation;
 use BackedEnum;
 use DateTimeZone;
@@ -255,6 +256,16 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
         $rules['timezone'][] = new In(DateTimeZone::listIdentifiers());
 
         return $rules;
+    }
+
+    public function language(): Attribute
+    {
+        /** @var string[] */
+        $availableLanguages = App::call(fn (LanguageService $service) => $service->getAvailableLanguages());
+
+        return Attribute::make(
+            set: fn (string $value) => array_has($availableLanguages, $value) ? $value : config('app.locale', 'en'),
+        );
     }
 
     public function username(): Attribute
