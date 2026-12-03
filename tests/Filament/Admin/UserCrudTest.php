@@ -164,15 +164,15 @@ it('only suspends and unsuspends servers on nodes a restricted admin can access'
 
     // The only suspended server is on another node, so there is nothing to unsuspend.
     livewire(ServersRelationManager::class, ['ownerRecord' => $user, 'pageClass' => EditUser::class])
-        ->assertActionHidden(TestAction::make('toggle_unsuspend')->table())
-        ->callAction(TestAction::make('toggle_suspend')->table());
+        ->assertActionHidden(TestAction::make('exclude_toggle_unsuspend')->table())
+        ->callAction(TestAction::make('exclude_toggle_suspend')->table());
 
     expect($accessible->refresh()->isSuspended())->toBeTrue()
         ->and($otherRunning->refresh()->isSuspended())->toBeFalse();
 
     livewire(ServersRelationManager::class, ['ownerRecord' => $user, 'pageClass' => EditUser::class])
-        ->assertActionHidden(TestAction::make('toggle_suspend')->table())
-        ->callAction(TestAction::make('toggle_unsuspend')->table());
+        ->assertActionHidden(TestAction::make('exclude_toggle_suspend')->table())
+        ->callAction(TestAction::make('exclude_toggle_unsuspend')->table());
 
     expect($accessible->refresh()->isSuspended())->toBeFalse()
         ->and($otherSuspended->refresh()->isSuspended())->toBeTrue();
