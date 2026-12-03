@@ -20,7 +20,7 @@ class StoreRoleRequest extends ApplicationApiRequest
     {
         return [
             /** Name of the role. */
-            'name' => 'required|string',
+            'name' => 'required|string|not_in:' . Role::ROOT_ADMIN,
         ];
     }
 }
