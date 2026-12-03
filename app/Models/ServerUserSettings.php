@@ -41,8 +41,6 @@ class ServerUserSettings extends Model implements Validatable
      */
     public const RESOURCE_NAME = 'server_user_settings';
 
-    protected $table = 'server_user_settings';
-
     /**
      * Fields that are not mass assignable.
      */
