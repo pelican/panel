@@ -105,6 +105,14 @@ class DatabaseHost extends Model implements LimitedToNodes, Validatable
     }
 
     /**
+     * Determines if this host has reached its database limit and cannot take another database.
+     */
+    public function isFull(): bool
+    {
+        return !is_null($this->max_databases) && $this->databases()->count() >= $this->max_databases;
+    }
+  
+    /**
      * Database hosts without nodes are only used when random hosts are allowed.
      */
     public static function globalAppliesTo(User $user): bool

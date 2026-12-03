@@ -30,8 +30,9 @@ class RequireTwoFactorAuthentication
         /** @var ?User $user */
         $user = $request->user();
 
-        // Auth and profile endpoints should always be available
-        if (!$user || $request->routeIs('*auth.*')) {
+        // Logging out and the app panel profile (where 2FA is set up) should always be available.
+        // The profile pages of the other panels render their full layout (navigation, global search) and are not exempt.
+        if (!$user || $request->routeIs('filament.app.auth.profile', 'filament.*.auth.logout')) {
             return $next($request);
         }
 

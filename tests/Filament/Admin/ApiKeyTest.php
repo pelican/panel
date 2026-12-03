@@ -149,3 +149,12 @@ it('warns when the hub does not accept the key', function () {
 
     expect(ApiKey::query()->where('memo', 'key')->exists())->toBeTrue();
 });
+
+it('rejects an application api key with an invalid allowed ip', function () {
+    livewire(CreateApiKey::class)
+        ->fillForm(['memo' => 'bad ip key', 'allowed_ips' => ['127.0.0.1', 'not-an-ip']])
+        ->call('create')
+        ->assertHasFormErrors(['allowed_ips.1']);
+
+    $this->assertDatabaseMissing('api_keys', ['memo' => 'bad ip key']);
+});

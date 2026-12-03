@@ -4,6 +4,7 @@ namespace App\Tests\Integration\Services\Databases;
 
 use App\Exceptions\Repository\DuplicateDatabaseNameException;
 use App\Exceptions\Service\Database\DatabaseClientFeatureNotEnabledException;
+use App\Exceptions\Service\Database\DatabaseHostFullException;
 use App\Exceptions\Service\Database\DatabaseNameTooLongException;
 use App\Exceptions\Service\Database\TooManyDatabasesException;
 use App\Models\Database;
@@ -65,6 +66,76 @@ class DatabaseManagementServiceTest extends IntegrationTestCase
         $this->expectException(TooManyDatabasesException::class);
 
         $this->getService()->create($server, []);
+    }
+
+    /**
+     * Test that the server's own limit is reported first when both it and the host's limit are reached.
+     */
+    public function test_server_limit_is_reported_before_host_limit(): void
+    {
+        $server = $this->createServerModel(['database_limit' => 1]);
+        $host = DatabaseHost::factory()->recycle($server->node)->create(['max_databases' => 1]);
+
+        Database::factory()->create(['server_id' => $server->id, 'database_host_id' => $host->id]);
+
+        $this->expectException(TooManyDatabasesException::class);
+
+        $this->getService()->create($server, [
+            'remote' => '%',
+            'database' => DatabaseManagementService::generateUniqueDatabaseName('something', $server->id),
+            'database_host_id' => $host->id,
+        ]);
+    }
+
+    /**
+     * Test that a host at its own database limit does not take another database, whichever server
+     * asks for it and even when the server's limit is not being validated.
+     */
+    #[DataProvider('validateDatabaseLimitDataProvider')]
+    public function test_database_cannot_be_created_if_host_has_reached_limit(bool $validateDatabaseLimit): void
+    {
+        $server = $this->createServerModel();
+        $host = DatabaseHost::factory()->recycle($server->node)->create(['max_databases' => 1]);
+
+        Database::factory()->create(['server_id' => $this->createServerModel()->id, 'database_host_id' => $host->id]);
+
+        $connection = $this->fakeRemoteDatabaseConnection();
+        $connection->shouldNotReceive('statement');
+
+        try {
+            $this->getService()->setValidateDatabaseLimit($validateDatabaseLimit)->create($server, [
+                'remote' => '%',
+                'database' => DatabaseManagementService::generateUniqueDatabaseName('something', $server->id),
+                'database_host_id' => $host->id,
+            ]);
+            $this->fail('Expected the full database host to refuse another database.');
+        } catch (DatabaseHostFullException) {
+            // Expected.
+        }
+
+        $this->assertDatabaseMissing('databases', ['server_id' => $server->id]);
+    }
+
+    /**
+     * Test that a host below its own database limit still takes a database.
+     */
+    public function test_database_can_be_created_if_host_has_not_reached_limit(): void
+    {
+        $server = $this->createServerModel();
+        $host = DatabaseHost::factory()->recycle($server->node)->create(['max_databases' => 2]);
+
+        Database::factory()->create(['server_id' => $this->createServerModel()->id, 'database_host_id' => $host->id]);
+
+        $this->captureRemoteStatements();
+
+        $response = $this->getService()->create($server, [
+            'remote' => '%',
+            'database' => DatabaseManagementService::generateUniqueDatabaseName('something', $server->id),
+            'database_host_id' => $host->id,
+        ]);
+
+        $this->assertInstanceOf(Database::class, $response);
+        $this->assertDatabaseHas('databases', ['server_id' => $server->id, 'database_host_id' => $host->id]);
     }
 
     /**
@@ -442,6 +513,11 @@ class DatabaseManagementServiceTest extends IntegrationTestCase
         $this->assertCount(1, $grants);
 
         return $grants[0];
+    }
+
+    public static function validateDatabaseLimitDataProvider(): array
+    {
+        return [[true], [false]];
     }
 
     public static function invalidDataDataProvider(): array
