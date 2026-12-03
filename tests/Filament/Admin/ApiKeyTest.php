@@ -235,3 +235,32 @@ it('warns when the hub does not accept the key', function () {
 
     expect(ApiKey::query()->where('memo', 'key')->exists())->toBeTrue();
 });
+
+it('only lets an admin who can import eggs give a key write access to eggs', function (bool $canImport) {
+    $permissions = [
+        RolePermissionModels::ApiKey->viewAny(),
+        RolePermissionModels::ApiKey->create(),
+        RolePermissionModels::Egg->viewAny(),
+        RolePermissionModels::Egg->view(),
+        RolePermissionModels::Egg->create(),
+        RolePermissionModels::Egg->update(),
+        RolePermissionModels::Egg->delete(),
+    ];
+    if ($canImport) {
+        $permissions[] = 'import egg';
+    }
+
+    $role = Role::factory()->create(['name' => 'Egg Manager', 'guard_name' => 'web']);
+    $role->givePermissionTo(array_map(fn (string $permission) => Permission::findOrCreate($permission, 'web'), $permissions));
+    [$user] = generateTestAccount();
+    $user->syncRoles($role);
+
+    // A key with write on eggs can also import them.
+    $this->actingAs($user);
+    $page = livewire(CreateApiKey::class)
+        ->fillForm(['memo' => 'egg key', 'permissions_egg' => 3])
+        ->call('create');
+
+    $canImport ? $page->assertHasNoFormErrors() : $page->assertHasFormErrors(['permissions_egg']);
+    expect(ApiKey::query()->where('memo', 'egg key')->exists())->toBe($canImport);
+})->with(['with import' => [true], 'without import' => [false]]);

@@ -94,13 +94,13 @@ class AdminAcl
     /**
      * Determine if a user may give an application key the given permission for a resource. A key
      * is checked against its own permissions when it is used, so it must never be created with
-     * more than its creator's own access. Write lets a key create, update and delete, so granting
-     * it needs every one of those role permissions the resource has.
+     * more than its creator's own access. Write lets a key create, update, delete and, for eggs,
+     * import, so granting it needs every one of those role permissions the resource has.
      */
     public static function canGrant(User $user, string $resource, int $permission): bool
     {
         foreach ([self::READ, self::WRITE] as $action) {
-            if (self::can($permission, $action) && !self::allowsUser($user, $resource, $action, ['create', 'update', 'delete'])) {
+            if (self::can($permission, $action) && !self::allowsUser($user, $resource, $action, ['create', 'update', 'delete', 'import'])) {
                 return false;
             }
         }
