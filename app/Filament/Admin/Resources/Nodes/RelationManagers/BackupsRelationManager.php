@@ -10,6 +10,7 @@ use App\Filament\Components\Actions\CreateServerFromBackupAction;
 use App\Filament\Components\Tables\Columns\BytesColumn;
 use App\Filament\Components\Tables\Columns\DateTimeColumn;
 use App\Models\Backup;
+use App\Models\BackupHost;
 use App\Models\Node;
 use App\Services\Backups\DeleteBackupService;
 use App\Services\Backups\DownloadLinkService;
@@ -86,7 +87,7 @@ class BackupsRelationManager extends RelationManager
                     ),
                 SelectFilter::make('backup_host_id')
                     ->label(trans('admin/backup.backup_host'))
-                    ->relationship('backupHost', 'name'),
+                    ->relationship('backupHost', 'name', fn (Builder $query) => $query->whereIn('backup_hosts.id', BackupHost::query()->accessibleBy(user())->select('backup_hosts.id'))),
             ])
             ->recordActions([
                 CreateServerFromBackupAction::make()
