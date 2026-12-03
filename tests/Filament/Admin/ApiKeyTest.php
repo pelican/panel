@@ -273,3 +273,30 @@ it('rejects an application api key with an invalid allowed ip', function () {
 
     $this->assertDatabaseMissing('api_keys', ['memo' => 'bad ip key']);
 });
+
+it('only lets an admin who can update nodes give a key read access to nodes', function (bool $canUpdate) {
+    $permissions = [
+        RolePermissionModels::ApiKey->viewAny(),
+        RolePermissionModels::ApiKey->create(),
+        RolePermissionModels::Node->viewAny(),
+        RolePermissionModels::Node->view(),
+    ];
+    if ($canUpdate) {
+        $permissions[] = RolePermissionModels::Node->update();
+    }
+
+    $role = Role::factory()->create(['name' => 'Node Viewer', 'guard_name' => 'web']);
+    $role->givePermissionTo(array_map(fn (string $permission) => Permission::findOrCreate($permission, 'web'), $permissions));
+    [$user] = generateTestAccount();
+    $user->syncRoles($role);
+
+    // A key with read on nodes can download a node's configuration with its daemon token,
+    // which panel sessions only see when they can update the node.
+    $this->actingAs($user);
+    $page = livewire(CreateApiKey::class)
+        ->fillForm(['memo' => 'node key', 'permissions_node' => 1])
+        ->call('create');
+
+    $canUpdate ? $page->assertHasNoFormErrors() : $page->assertHasFormErrors(['permissions_node']);
+    expect(ApiKey::query()->where('memo', 'node key')->exists())->toBe($canUpdate);
+})->with(['with update' => [true], 'without update' => [false]]);

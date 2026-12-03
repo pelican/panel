@@ -6,6 +6,7 @@ use App\Enums\RolePermissionModels;
 use App\Models\ApiKey;
 use App\Models\Database;
 use App\Models\DatabaseHost;
+use App\Models\Node;
 use App\Models\Role;
 use App\Models\User;
 
@@ -96,6 +97,9 @@ class AdminAcl
      * is checked against its own permissions when it is used, so it must never be created with
      * more than its creator's own access. Write lets a key create, update, delete and, for eggs,
      * import, so granting it needs every one of those role permissions the resource has.
+     *
+     * Read on nodes also needs "update": it lets a key download a node's configuration with
+     * its daemon token, which panel sessions only see when they may update the node.
      */
     public static function canGrant(User $user, string $resource, int $permission): bool
     {
@@ -103,6 +107,10 @@ class AdminAcl
             if (self::can($permission, $action) && !self::allowsUser($user, $resource, $action, ['create', 'update', 'delete', 'import'])) {
                 return false;
             }
+        }
+
+        if ($resource === Node::RESOURCE_NAME && self::can($permission, self::READ) && !self::allowsUser($user, $resource, self::WRITE)) {
+            return false;
         }
 
         return true;
