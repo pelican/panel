@@ -111,7 +111,7 @@ class DatabaseHost extends Model implements LimitedToNodes, Validatable
     {
         return !is_null($this->max_databases) && $this->databases()->count() >= $this->max_databases;
     }
-  
+
     /**
      * Database hosts without nodes are only used when random hosts are allowed.
      */
