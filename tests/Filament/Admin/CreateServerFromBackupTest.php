@@ -262,6 +262,25 @@ it('only shows admins the backups on the nodes they can access', function () {
         ->and(Backup::query()->accessibleBy($this->admin)->count())->toBe(2);
 });
 
+it('only offers admins the nodes and backup hosts they can access in the backup filters', function () {
+    $visibleNode = Node::factory()->create(['name' => 'filter-visible-node']);
+    $hiddenNode = Node::factory()->create(['name' => 'filter-hidden-node']);
+    $visibleHost = BackupHost::factory()->create(['name' => 'filter-visible-host']);
+    $visibleHost->nodes()->sync([$visibleNode->id]);
+    $hiddenHost = BackupHost::factory()->create(['name' => 'filter-hidden-host']);
+    $hiddenHost->nodes()->sync([$hiddenNode->id]);
+
+    $this->actingAs(restrictedBackupAdmin($visibleNode));
+
+    livewire(ListBackups::class)
+        ->assertSee(['filter-visible-node', 'filter-visible-host'])
+        ->assertDontSee(['filter-hidden-node', 'filter-hidden-host']);
+
+    livewire(NodeBackupsRelationManager::class, ['ownerRecord' => $visibleNode, 'pageClass' => ViewNode::class])
+        ->assertSee('filter-visible-host')
+        ->assertDontSee('filter-hidden-host');
+});
+
 it('starts the wizard on the backup\'s node', function () {
     $backupNode = Node::factory()->create();
     $otherNode = Node::factory()->create();
