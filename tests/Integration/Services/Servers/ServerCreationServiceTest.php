@@ -351,6 +351,42 @@ class ServerCreationServiceTest extends IntegrationTestCase
         $this->assertDatabaseHas('servers', ['id' => $server->id]);
     }
 
+    /**
+     * Test that an additional allocation belonging to a different node than the server is
+     * not assigned to it.
+     */
+    public function test_additional_allocations_on_another_node_are_not_assigned(): void
+    {
+        $allocation = Allocation::factory()->create(['node_id' => Node::factory()->create()->id]);
+        $additional = Allocation::factory()->create(['node_id' => $allocation->node_id]);
+        $foreign = Allocation::factory()->create(['node_id' => Node::factory()->create()->id]);
+
+        $data = [
+            'name' => $this->faker->name(),
+            'owner_id' => User::factory()->create()->id,
+            'allocation_id' => $allocation->id,
+            'allocation_additional' => [$additional->id, $foreign->id],
+            'node_id' => $allocation->node_id,
+            'memory' => 256,
+            'swap' => 128,
+            'disk' => 100,
+            'io' => 500,
+            'cpu' => 0,
+            'startup' => 'java server2.jar',
+            'image' => 'java:8',
+            'egg_id' => $this->bungeecord->id,
+            'environment' => ['BUNGEE_VERSION' => '123', 'SERVER_JARFILE' => 'server2.jar'],
+        ];
+
+        $this->daemonServerRepository->expects('setServer->create')->andReturnUndefined();
+
+        $server = $this->getService()->handle($data);
+
+        $this->assertEqualsCanonicalizing([$allocation->id, $additional->id], $server->allocations()->pluck('id')->all());
+        $this->assertNull($foreign->refresh()->server_id);
+        $this->assertFalse($foreign->is_locked);
+    }
+
     private function getService(): ServerCreationService
     {
         return $this->app->make(ServerCreationService::class);

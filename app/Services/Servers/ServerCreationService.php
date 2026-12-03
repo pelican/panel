@@ -191,7 +191,9 @@ class ServerCreationService
             $records = array_merge($records, $data['allocation_additional']);
         }
 
+        // Only assign allocations that are on the same node as the server.
         Allocation::query()
+            ->where('node_id', $server->node_id)
             ->whereIn('id', array_values(array_unique($records)))
             ->whereNull('server_id')
             ->lockForUpdate()
