@@ -180,6 +180,40 @@ class PermissionVisibilityTest extends IntegrationTestCase
         $this->actingAs($admin)->getJson("/api/client/servers/$server->uuid/activity")->assertOk();
     }
 
+    public function test_node_restricted_admin_session_cannot_use_application_api(): void
+    {
+        $allowed = $this->createServerModel();
+        $other = $this->createServerModel();
+        Database::factory()->create([
+            'server_id' => $other->id,
+            'database_host_id' => DatabaseHost::factory()->create(['host' => '127.0.0.1', 'port' => 1])->id,
+        ]);
+
+        $permissions = [
+            RolePermissionModels::Server->viewAny(),
+            RolePermissionModels::Server->view(),
+            RolePermissionModels::Server->update(),
+            RolePermissionModels::Database->viewAny(),
+            RolePermissionModels::Database->view(),
+        ];
+
+        $this->actingAs($this->admin($permissions, $allowed->node), 'web');
+
+        $this->getJson('/api/application/servers')->assertForbidden();
+        $this->getJson("/api/application/servers/$allowed->id")->assertForbidden();
+        $this->getJson("/api/application/servers/$other->id/databases?include=password")->assertForbidden();
+
+        $this->patchJson("/api/application/servers/$other->id/details", ['name' => 'Moved', 'user' => $this->app['auth']->id()])->assertForbidden();
+        $this->assertSame($other->owner_id, $other->fresh()->owner_id);
+
+        // The same role without a node restriction is let through.
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->admin($permissions), 'web');
+
+        $this->getJson("/api/application/servers/$other->id/databases?include=password")->assertOk();
+        $this->getJson('/api/application/servers')->assertOk()->assertJsonCount(2, 'data');
+    }
+
     public function test_users_cannot_touch_other_users_keys(): void
     {
         $owner = User::factory()->create();
@@ -257,12 +291,10 @@ class PermissionVisibilityTest extends IntegrationTestCase
             ->assertJsonPath('token_id', $node->daemon_token_id)
             ->assertJsonPath('token', $node->daemon_token);
 
-        // ...unless the role is limited to other nodes.
+        // ...and a role limited to other nodes cannot use the application API with a session at all.
         $this->app['auth']->forgetGuards();
         $this->actingAs($this->admin([...$view, RolePermissionModels::Node->update()], Node::factory()->create()), 'web');
-        $this->getJson($url)->assertOk()
-            ->assertJsonPath('token_id', Node::REDACTED)
-            ->assertJsonPath('token', Node::REDACTED);
+        $this->getJson($url)->assertForbidden();
 
         // API keys follow their own permissions, and node read is what automated deployments use.
         $this->app['auth']->forgetGuards();

@@ -12,6 +12,8 @@ class StoreRoleRequest extends ApplicationApiRequest
 
     protected int $permission = AdminAcl::WRITE;
 
+    protected array $rolePermissions = ['create'];
+
     /**
      * @param  array<array-key, string|string[]>|null  $rules
      * @return array<array-key, string|string[]>
