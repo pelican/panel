@@ -3,6 +3,7 @@
 use App\Enums\RolePermissionModels;
 use App\Filament\Admin\Resources\Roles\Pages\CreateRole;
 use App\Filament\Admin\Resources\Roles\Pages\EditRole;
+use App\Models\Node;
 use App\Models\Role;
 use Filament\Actions\DeleteAction;
 use Filament\Facades\Filament;
@@ -48,6 +49,31 @@ it('can edit a role', function () {
         ->assertHasNoFormErrors();
 
     $this->assertDatabaseHas('roles', ['id' => $role->id, 'name' => 'New Name']);
+});
+
+it('limits a role to the selected nodes until it is saved without any', function () {
+    $node = Node::factory()->create();
+    $role = Role::factory()->create(['name' => 'Node Operator', 'guard_name' => 'web']);
+
+    livewire(EditRole::class, ['record' => $role->getKey()])
+        ->fillForm(['nodes' => [$node->id]])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($role->refresh()->restricted_to_nodes)->toBeTrue();
+
+    // The node takes its node_role rows with it, the role stays limited.
+    $node->delete();
+
+    expect($role->refresh()->restricted_to_nodes)->toBeTrue()
+        ->and($role->nodes()->exists())->toBeFalse();
+
+    livewire(EditRole::class, ['record' => $role->getKey()])
+        ->assertSee(trans('admin/role.nodes_deleted_hint'))
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($role->refresh()->restricted_to_nodes)->toBeFalse();
 });
 
 it('can save the root admin role', function () {
