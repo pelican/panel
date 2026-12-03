@@ -4,12 +4,14 @@ namespace App\Filament\Pages\Auth;
 
 use App\Enums\CustomizationKey;
 use App\Enums\TablerIcon;
+use App\Exceptions\DisplayException;
 use App\Extensions\OAuth\OAuthService;
 use App\Facades\Activity;
 use App\Models\ActivityLog;
 use App\Models\ApiKey;
 use App\Models\User;
 use App\Models\UserSSHKey;
+use App\Rules\IpRange;
 use App\Services\Helpers\LanguageService;
 use App\Services\Helpers\ThemeService;
 use App\Services\Ssh\KeyCreationService;
@@ -279,6 +281,7 @@ class EditProfile extends BaseEditProfile
                                 ->schema([
                                     TextInput::make('description')
                                         ->label(trans('profile.description'))
+                                        ->maxLength(500)
                                         ->live(),
                                     TagsInput::make('allowed_ips')
                                         ->label(trans('profile.allowed_ips'))
@@ -286,6 +289,8 @@ class EditProfile extends BaseEditProfile
                                         ->splitKeys([',', ' ', 'Tab'])
                                         ->placeholder('127.0.0.1 or 192.168.1.1')
                                         ->helperText(trans('profile.allowed_ips_help'))
+                                        ->rules(['max:50'])
+                                        ->nestedRecursiveRules([new IpRange()])
                                         ->columnSpanFull(),
                                 ])
                                 ->headerActions([
@@ -293,11 +298,25 @@ class EditProfile extends BaseEditProfile
                                         ->label(trans('filament-actions::create.single.modal.actions.create.label'))
                                         ->disabled(fn (Get $get) => empty($get('description')))
                                         ->successRedirectUrl(self::getUrl(['tab' => 'api-keys::data::tab'], panel: 'app'))
-                                        ->action(function (Get $get, Action $action, User $user) {
-                                            $token = $user->createToken(
-                                                $get('description'),
-                                                $get('allowed_ips'),
-                                            );
+                                        ->action(function (Get $get, Action $action, User $user, Section $component) {
+                                            $component->getChildSchema()->validate();
+
+                                            try {
+                                                $token = $user->createToken(
+                                                    $get('description'),
+                                                    $get('allowed_ips'),
+                                                );
+                                            } catch (DisplayException $exception) {
+                                                Notification::make()
+                                                    ->title(trans('profile.could_not_create_api_key'))
+                                                    ->body($exception->getMessage())
+                                                    ->danger()
+                                                    ->send();
+
+                                                $action->failure();
+
+                                                return;
+                                            }
 
                                             Activity::event('user:api-key.create')
                                                 ->actor($user)

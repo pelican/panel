@@ -8,6 +8,7 @@ use App\Filament\Admin\Resources\ApiKeys\Pages\ListApiKeys;
 use App\Filament\Admin\Resources\Users\Pages\EditUser;
 use App\Filament\Components\Tables\Columns\DateTimeColumn;
 use App\Models\ApiKey;
+use App\Rules\IpRange;
 use App\Traits\Filament\CanCustomizePages;
 use App\Traits\Filament\CanCustomizeRelations;
 use App\Traits\Filament\CanModifyForm;
@@ -183,6 +184,7 @@ class ApiKeyResource extends Resource
                     ->placeholder(trans('admin/apikey.whitelist_placeholder'))
                     ->label(trans('admin/apikey.whitelist'))
                     ->helperText(trans('admin/apikey.whitelist_help'))
+                    ->nestedRecursiveRules([new IpRange()])
                     ->columnSpanFull(),
                 Textarea::make('memo')
                     ->required()
