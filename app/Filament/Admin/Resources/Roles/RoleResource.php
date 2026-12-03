@@ -94,7 +94,7 @@ class RoleResource extends Resource
                 TextColumn::make('nodes.name')
                     ->label(trans('admin/role.nodes'))
                     ->badge()
-                    ->placeholder(trans('admin/role.all')),
+                    ->placeholder(fn (Role $role) => $role->restricted_to_nodes ? trans('admin/role.none') : trans('admin/role.all')),
                 TextColumn::make('users_count')
                     ->label(trans('admin/role.users'))
                     ->counts('users'),
@@ -159,7 +159,7 @@ class RoleResource extends Resource
                     ->relationship('nodes', 'name', fn (Builder $query) => $query->select(['nodes.id', 'nodes.name']))
                     ->searchable(['name', 'fqdn'])
                     ->preload()
-                    ->hint(trans('admin/role.nodes_hint'))
+                    ->hint(fn (?Role $record) => $record?->restricted_to_nodes && $record->nodes()->doesntExist() ? trans('admin/role.nodes_deleted_hint') : trans('admin/role.nodes_hint'))
                     ->hidden(fn (Get $get) => $get('name') === Role::ROOT_ADMIN),
             ]);
     }
