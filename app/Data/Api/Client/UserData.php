@@ -5,8 +5,12 @@ namespace App\Data\Api\Client;
 use App\Data\Api\ApiResource;
 use App\Models\User;
 use Illuminate\Support\Str;
-use Spatie\LaravelData\Attributes\MapOutputName;
 
+/**
+ * A user as shown to other users of the API, e.g. as a subuser or as the actor of an
+ * activity log entry. The admin and 2FA state of an account is only reported to the
+ * account itself, see AccountData.
+ */
 final class UserData extends ApiResource
 {
     public function __construct(
@@ -15,10 +19,6 @@ final class UserData extends ApiResource
         public string $email,
         public ?string $language,
         public string $image,
-        public bool $admin,
-        public bool $root_admin,
-        #[MapOutputName('2fa_enabled')]
-        public bool $two_factor_enabled,
         public string $created_at,
         public string $updated_at,
     ) {}
@@ -36,9 +36,6 @@ final class UserData extends ApiResource
             email: $model->email,
             language: $model->language,
             image: 'https://gravatar.com/avatar/' . md5(Str::lower($model->email)), // deprecated
-            admin: $model->isRootAdmin(), // deprecated, use "root_admin"
-            root_admin: $model->isRootAdmin(),
-            two_factor_enabled: filled($model->mfa_app_secret),
             created_at: self::formatTimestamp($model->created_at),
             updated_at: self::formatTimestamp($model->updated_at),
         );

@@ -10,6 +10,7 @@ use App\Events\User\Deleting;
 use App\Exceptions\DisplayException;
 use App\Extensions\Avatar\AvatarService;
 use App\Models\Traits\HasAccessTokens;
+use App\Services\Helpers\LanguageService;
 use App\Traits\HasValidation;
 use BackedEnum;
 use DateTimeZone;
@@ -255,6 +256,17 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
         $rules['timezone'][] = new In(DateTimeZone::listIdentifiers());
 
         return $rules;
+    }
+
+    /**
+     * A saved language can stop being available, e.g. when its plugin is removed,
+     * so fall back to the default locale when reading it.
+     */
+    public function language(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $value) => $value && App::call(fn (LanguageService $service) => $service->isLanguageAvailable($value)) ? $value : config('app.locale', 'en'),
+        );
     }
 
     public function username(): Attribute

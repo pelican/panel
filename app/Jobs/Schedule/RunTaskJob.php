@@ -42,11 +42,11 @@ class RunTaskJob implements ShouldQueue
         }
 
         $server = $this->task->server;
-        // If we made it to this point and the server status is not null it means the
-        // server was likely suspended or marked as reinstalling after the schedule
-        // was queued up. Just end the task right now — this should be a very rare
-        // condition.
-        if (!is_null($server->status)) {
+        // If we made it to this point and the server is in a conflict state it means the
+        // server was likely suspended, marked as reinstalling or is being transferred, or
+        // its node was put under maintenance after the schedule was queued up. Those are
+        // the states that block user requests as well, so just end the task right now.
+        if ($server->isInConflictState()) {
             $this->failed();
 
             return;

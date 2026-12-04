@@ -2,10 +2,8 @@
 
 namespace App\Traits;
 
-use App\Observers\ValidationObserver;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
@@ -14,7 +12,6 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Validator;
 
-#[ObservedBy([ValidationObserver::class])]
 trait HasValidation
 {
     /**

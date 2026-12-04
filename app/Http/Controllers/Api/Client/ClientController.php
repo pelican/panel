@@ -39,7 +39,7 @@ class ClientController extends ClientApiController
         // variables are loaded after paginating with Server::loadVariables().
         $with = ['node', 'allocation', 'allocations', 'egg.configFrom', 'transfer', 'subusers'];
         if (in_array('subusers', $this->parseIncludes())) {
-            $with[] = 'subusers.user.roles';
+            $with[] = 'subusers.user';
         }
 
         /** @var Builder<Server> $query */
@@ -51,7 +51,7 @@ class ClientController extends ClientApiController
             'name',
             'description',
             'external_id',
-            AllowedFilter::custom('*', new MultiFieldServerFilter()),
+            AllowedFilter::custom('*', new MultiFieldServerFilter($user)),
         );
 
         $type = $request->input('type');
