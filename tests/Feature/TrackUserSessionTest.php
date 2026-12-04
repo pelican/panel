@@ -40,6 +40,8 @@ it('signs out a session whose device was revoked', function () {
 });
 
 it('signs out a device after the inactivity limit', function () {
+    config()->set('panel.auth.session_inactivity_days', 14);
+
     $this->actingAs($this->user)->get($this->url)->assertOk();
 
     $session = $this->user->sessions()->first();
@@ -61,6 +63,8 @@ it('keeps the device signed in when inactivity sign-out is disabled', function (
 });
 
 it('prunes inactive and expired devices', function () {
+    config()->set('panel.auth.session_inactivity_days', 14);
+
     $active = UserSession::factory()->create(['user_id' => $this->user->id, 'last_active_at' => now()->subDays(3)]);
     $inactive = UserSession::factory()->create(['user_id' => $this->user->id, 'last_active_at' => now()->subDays(15)]);
     $expired = UserSession::factory()->create(['user_id' => $this->user->id, 'remember' => false, 'last_active_at' => now()->subDay()]);
@@ -73,6 +77,8 @@ it('prunes inactive and expired devices', function () {
 });
 
 it('keeps the remember token of other devices when signing out an inactive device', function () {
+    config()->set('panel.auth.session_inactivity_days', 14);
+
     $this->user->forceFill(['remember_token' => 'remember-token'])->save();
 
     $this->actingAs($this->user)->get($this->url)->assertOk();
@@ -110,6 +116,29 @@ it('rejects a remember-me login from a revoked device on API requests', function
         ->withCookie($guard->getRecallerName(), $recaller)
         ->withCookie(UserSessionService::cookieName(), 'revoked-device-token')
         ->getJson(route('api:client.account'))
+        ->assertUnauthorized();
+
+    $this->assertGuest('web');
+    expect($this->user->sessions()->count())->toBe(0);
+});
+
+it('rejects a remember-me login from a revoked device on routes without device tracking', function () {
+    $this->user->forceFill(['remember_token' => 'remember-token'])->save();
+
+    /** @var SessionGuard $guard */
+    $guard = Auth::guard('web');
+    $recaller = $this->user->id . '|remember-token|' . $guard->hashPasswordForCookie($this->user->password);
+
+    Auth::forgetGuards();
+
+    // update/status only uses the plain auth middleware, so TrackUserSession never sees this
+    // login. Without the check in the Login listener the browser would be signed back in, and
+    // its next panel request would register the revoked device again.
+    $this->withCredentials()
+        ->withCookie(config('session.cookie'), 'session')
+        ->withCookie($guard->getRecallerName(), $recaller)
+        ->withCookie(UserSessionService::cookieName(), 'revoked-device-token')
+        ->getJson(route('update.status'))
         ->assertUnauthorized();
 
     $this->assertGuest('web');

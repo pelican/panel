@@ -9,6 +9,7 @@ use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 
 class UserSessionListener
 {
@@ -34,9 +35,18 @@ class UserSessionListener
             return;
         }
 
-        // Remember-me logins are checked by the TrackUserSession middleware, which signs
-        // the device out again if it was revoked.
+        // Remember-me logins happen on whichever route the browser hits first, also ones without
+        // the TrackUserSession middleware, so a revoked device is turned away here. Otherwise its
+        // next request would find a signed-in session and register the device again.
         if ($guard->viaRemember()) {
+            if ($this->service->current($this->request, $event->user) === null) {
+                $guard->logoutCurrentDevice();
+
+                Cookie::queue(Cookie::forget(UserSessionService::cookieName()));
+
+                $this->request->session()->invalidate();
+            }
+
             return;
         }
 
