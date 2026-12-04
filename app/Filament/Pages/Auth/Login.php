@@ -44,6 +44,14 @@ class Login extends BaseLogin
         if ($message = session()->pull('authenticatePasskey::message')) {
             Notification::make()->title($message)->danger()->send();
         }
+
+        if (config('panel.demo')) {
+            $this->form->fill([
+                'login' => 'admin',
+                'password' => 'admin',
+                'remember' => true,
+            ]);
+        }
     }
 
     public function form(Schema $schema): Schema

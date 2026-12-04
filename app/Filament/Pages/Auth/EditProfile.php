@@ -48,6 +48,7 @@ use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
+use Filament\Support\Exceptions\Halt;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
@@ -116,7 +117,8 @@ class EditProfile extends BaseEditProfile
             ->operation('edit')
             ->model($this->getUser())
             ->statePath('data')
-            ->inlineLabel(!static::isSimple());
+            ->inlineLabel(!static::isSimple())
+            ->disabled(fn () => config('panel.demo'));
     }
 
     /** @return Tab[] */
@@ -263,7 +265,7 @@ class EditProfile extends BaseEditProfile
             Tab::make('2fa')
                 ->label(trans('profile.tabs.2fa'))
                 ->icon(TablerIcon::ShieldLock)
-                ->visible(fn () => Filament::hasMultiFactorAuthentication())
+                ->visible(fn () => Filament::hasMultiFactorAuthentication() && !config('panel.demo'))
                 ->schema(collect(Filament::getMultiFactorAuthenticationProviders())
                     ->sort(fn (MultiFactorAuthenticationProvider $multiFactorAuthenticationProvider) => $multiFactorAuthenticationProvider->isEnabled(Filament::auth()->user()) ? 0 : 1)
                     ->map(fn (MultiFactorAuthenticationProvider $multiFactorAuthenticationProvider) => Group::make($multiFactorAuthenticationProvider->getManagementSchemaComponents())
@@ -272,7 +274,7 @@ class EditProfile extends BaseEditProfile
             Tab::make('passkeys')
                 ->label(trans('profile.tabs.passkeys'))
                 ->icon(TablerIcon::Fingerprint)
-                ->hidden(fn () => !$this->request->isSecure())
+                ->hidden(fn () => !$this->request->isSecure() || config('panel.demo'))
                 ->schema([
                     Section::make(trans('profile.tabs.passkeys'))
                         ->description(trans('passkeys.description'))
@@ -283,6 +285,7 @@ class EditProfile extends BaseEditProfile
             Tab::make('api_keys')
                 ->label(trans('profile.tabs.api_keys'))
                 ->icon(TablerIcon::Key)
+                ->hidden(fn () => config('panel.demo'))
                 ->schema([
                     Grid::make(5)
                         ->schema([
@@ -393,6 +396,7 @@ class EditProfile extends BaseEditProfile
             Tab::make('ssh_keys')
                 ->label(trans('profile.tabs.ssh_keys'))
                 ->icon(TablerIcon::LockCode)
+                ->hidden(fn () => config('panel.demo'))
                 ->schema([
                     Grid::make(5)->schema([
                         Section::make(trans('profile.create_ssh_key'))->columnSpan(3)
@@ -875,7 +879,7 @@ class EditProfile extends BaseEditProfile
                 ->hiddenLabel()
                 ->icon(TablerIcon::Trash)
                 ->color('danger')
-                ->hidden(fn () => $this->getUser()->is_managed_externally)
+                ->hidden(fn () => $this->getUser()->is_managed_externally || config('panel.demo'))
                 ->disabled(fn () => $this->accountDeletionBlockedReason() !== null)
                 ->tooltip(fn () => $this->accountDeletionBlockedReason() ?? trans('profile.delete_account'))
                 ->requiresConfirmation()
@@ -930,6 +934,11 @@ class EditProfile extends BaseEditProfile
             $user->isLastRootAdmin() => trans('profile.delete_account_last_admin'),
             default => null,
         };
+    }
+
+    protected function beforeSave(): void
+    {
+        throw_if(config('panel.demo'), new Halt('Disabled on demo'));
     }
 
     protected function mutateFormDataBeforeSave(array $data): array

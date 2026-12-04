@@ -462,6 +462,11 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
 
     protected function hasPermission(Server $server, string $permission = ''): bool
     {
+        // The demo accounts are shared publicly, so nobody may change a server, not even its owner.
+        if (config('panel.demo') && !in_array($permission, SubuserPermission::readOnly(), true)) {
+            return false;
+        }
+
         if ($server->owner_id === $this->id) {
             return true;
         }
