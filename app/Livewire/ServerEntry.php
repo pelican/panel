@@ -6,11 +6,16 @@ use App\Filament\Server\Pages\Console;
 use App\Models\Server;
 use Filament\Support\Facades\FilamentView;
 use Illuminate\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class ServerEntry extends Component
 {
     public Server $server;
+
+    /** Whether the page shows other servers on this server's node. */
+    #[Locked]
+    public bool $sharesNode = false;
 
     /**
      * The snapshot only holds the server id and access can be taken away while the dashboard is open, so it is checked
@@ -21,6 +26,12 @@ class ServerEntry extends Component
         if (!user()?->accessibleServers()->whereKey($this->server->id)->exists()) {
             // Without wire:poll the card stops refreshing, and unlike abort() this keeps the other cards in the same request working.
             return '<div></div>';
+        }
+
+        // Cards load and poll together, so the first card on a node asks it about all its servers
+        // once, and the others read their status and usage from that instead of a request each.
+        if ($this->sharesNode) {
+            Server::preloadNodeDaemonDetails($this->server->node, [$this->server->uuid]);
         }
 
         return view('livewire.server-entry', ['component' => $this]);

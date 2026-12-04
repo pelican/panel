@@ -4,10 +4,13 @@ use App\Enums\CustomizationKey;
 use App\Enums\SubuserPermission;
 use App\Filament\App\Resources\Servers\Pages\ListServers;
 use App\Livewire\ServerEntry;
+use App\Models\Node;
 use App\Models\Subuser;
 use Filament\Facades\Filament;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Livewire\Livewire;
 
 use function Pest\Livewire\livewire;
 
@@ -45,6 +48,33 @@ it('renders the grid without waiting on the daemon', function () {
     livewire(ListServers::class)->assertSuccessful();
 
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/api/servers'));
+});
+
+it('loads the grid cards with one daemon request per node', function () {
+    [$user, $first] = generateTestAccount();
+    $nodes = [$first->node, Node::factory()->create()];
+    foreach ($nodes as $node) {
+        while ($node->servers()->count() < 3) {
+            createServerModel(['owner_id' => $user->id, 'node_id' => $node->id]);
+        }
+    }
+    // A node with just one server on the page asks about that server only, like the list layout.
+    $lone = createServerModel(['owner_id' => $user->id, 'node_id' => Node::factory()->create()->id]);
+    Http::fake(['*' => Http::response([])]);
+
+    $this->actingAs($user);
+
+    // Renders every card in this request, like the browser's one bundled request for all lazy cards.
+    // Each card loads its own relations there, here they share the page's collection, so allow lazy loading.
+    Livewire::withoutLazyLoading();
+    Model::preventLazyLoading(false);
+    livewire(ListServers::class)->assertSuccessful();
+
+    $askedAbout = Http::recorded(fn ($request) => preg_match('#/api/servers/[^/]+$#', $request->url()))
+        ->map(fn ($pair) => basename($pair[0]->url()))->unique()->values()->all();
+
+    expect(Http::recorded(fn ($request) => str_ends_with($request->url(), '/api/servers')))->toHaveCount(2)
+        ->and($askedAbout)->toBe([$lone->uuid]);
 });
 
 it('persists a valid per-page selection to the user customization', function () {
