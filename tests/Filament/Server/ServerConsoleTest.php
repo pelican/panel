@@ -4,6 +4,7 @@ use App\Enums\SubuserPermission;
 use App\Filament\Server\Widgets\ServerConsole;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Js;
 
 use function Pest\Livewire\livewire;
 
@@ -79,3 +80,25 @@ it('refuses a websocket token without the websocket.connect permission', functio
         ->assertForbidden()
         ->assertNotDispatched('sendAuthRequest');
 });
+
+// The name lands inside the console's @script block, which the browser compiles as a
+// whole: a name that is not encoded for JavaScript takes the entire console down with it.
+it('encodes the server name for javascript in the console prompt', function (string $name) {
+    [$user, $server] = generateTestAccount();
+    $server->update(['name' => $name]);
+
+    Http::fake(['*' => Http::failedConnection()]);
+
+    $this->actingAs($user);
+    Filament::setTenant($server);
+
+    $script = collect(livewire(ServerConsole::class, ['server' => $server, 'user' => $user])->effects['scripts'] ?? [])
+        ->first(fn (string $script) => str_contains($script, 'const TERMINAL_PRELUDE'));
+
+    expect($script)->toContain("@' + " . Js::from($name) . " + ' ~");
+})->with([
+    'trailing backslash' => ['lobby\\'],
+    'escape sequence' => ['C:\\users'],
+    'line break' => ["two\nlines"],
+    'quote' => ["it's"],
+]);
