@@ -622,18 +622,16 @@ class Server extends Model implements HasAvatar, Validatable
                 continue;
             }
 
-            // Both are taken before the request, so a slow response doesn't extend how long its data lives.
-            $requestedAt = (float) now()->getPreciseTimestamp();
+            // Taken before the request, so a slow response doesn't extend how long its data lives.
             $expiresAt = now()->addSeconds(15);
 
-            /** @var array{requested_at: float, expires_at: int, servers: array<string, array{state: ContainerStatus, utilization: array<string, mixed>}>}|null $snapshot */
-            $snapshot = cache()->remember($key, $expiresAt, function () use ($node, $requestedAt, $expiresAt) {
+            /** @var array{expires_at: int, servers: array<string, array{state: ContainerStatus, utilization: array<string, mixed>}>}|null $snapshot */
+            $snapshot = cache()->remember($key, $expiresAt, function () use ($node, $expiresAt) {
                 // A short connect timeout, like single server lookups, so a dead node doesn't hold up the page.
                 // @phpstan-ignore myCustomRules.forbiddenGlobalFunctions
                 $servers = app(DaemonServerRepository::class)->setNode($node)->getAllDetails(connectTimeout: 1);
 
                 return $servers === null ? null : [
-                    'requested_at' => $requestedAt,
                     'expires_at' => $expiresAt->getTimestamp(),
                     'servers' => $servers,
                 ];
@@ -656,27 +654,20 @@ class Server extends Model implements HasAvatar, Validatable
                 // newer than this snapshot, and must not be replaced by it.
                 cache()->add("servers.$uuid.resources", $detail['utilization'], $expiry);
 
-                if (!cache()->add("servers.$uuid.status", $detail['state'], $expiry)) {
-                    continue;
-                }
-
-                // The status was forgotten after this snapshot was requested, so it may predate a power
-                // action. Checked after writing, so a forget that happens meanwhile can't be missed.
-                if ((float) cache()->get("servers.$uuid.status_forgotten_at") >= $snapshot['requested_at']) {
-                    cache()->forget("servers.$uuid.status");
-                }
+                cache()->add("servers.$uuid.status", $detail['state'], $expiry);
             }
         }
     }
 
     /**
-     * Drops the cached status, e.g. after a power action, so the next lookup asks the daemon again.
+     * Drops the cached status and usage, e.g. after a power action, so the next lookup asks the daemon again.
      */
     public function forgetStatus(): void
     {
-        // Set first, so a preload that already holds older node details doesn't put the old status back.
-        cache()->put("servers.$this->uuid.status_forgotten_at", (float) now()->getPreciseTimestamp(), now()->addSeconds(15));
+        // A preload already holding older node details could put an old status back for a moment, but
+        // the daemon pushes every state change (see ServerContainersController), which replaces it.
         cache()->forget("servers.$this->uuid.status");
+        cache()->forget("servers.$this->uuid.resources");
         cache()->forget("nodes.$this->node_id.server_details");
     }
 

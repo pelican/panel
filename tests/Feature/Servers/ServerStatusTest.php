@@ -212,37 +212,6 @@ it('does not replace a newer status with preloaded details', function () {
         ->and($servers[1]->retrieveStatus())->toBe(ContainerStatus::Offline);
 });
 
-it('does not restore a status that was forgotten while the node details were on their way', function () {
-    $servers = serversOnOneNode(2);
-    Http::fake(function () use ($servers) {
-        $servers[0]->forgetStatus();
-
-        return wingsResponse($servers[0]->node, wingsServerList($servers, 'offline'))();
-    });
-
-    Server::preloadDaemonDetails($servers);
-    // The stale details are cached by now, and must still not be used for this server.
-    Server::preloadDaemonDetails($servers);
-
-    expect(cache()->has("servers.{$servers[0]->uuid}.status"))->toBeFalse()
-        ->and($servers[1]->retrieveStatus())->toBe(ContainerStatus::Offline);
-});
-
-it('does not restore a status that was forgotten just as it was being written', function () {
-    $servers = serversOnOneNode(2);
-    Http::fake(['*' => wingsResponse($servers[0]->node, wingsServerList($servers, 'offline'))]);
-    Event::listen(function (WritingKey $event) use ($servers) {
-        if ($event->key === "servers.{$servers[0]->uuid}.status") {
-            $servers[0]->forgetStatus();
-        }
-    });
-
-    Server::preloadDaemonDetails($servers);
-
-    expect(cache()->has("servers.{$servers[0]->uuid}.status"))->toBeFalse()
-        ->and(cache()->has("servers.{$servers[1]->uuid}.status"))->toBeTrue();
-});
-
 it('preloads fresh node details after a status was forgotten', function () {
     $servers = serversOnOneNode(2);
     Http::fake(['*' => Http::sequence()
