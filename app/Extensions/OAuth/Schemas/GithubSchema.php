@@ -9,6 +9,7 @@ use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Wizard\Step;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\HtmlString;
+use Laravel\Socialite\Contracts\User as OAuthUser;
 
 final class GithubSchema extends OAuthSchema
 {
@@ -52,5 +53,11 @@ final class GithubSchema extends OAuthSchema
     public function getHexColor(): string
     {
         return '#4078c0';
+    }
+
+    public function isEmailVerified(OAuthUser $oauthUser): bool
+    {
+        // Socialite only reads the primary email GitHub marks as verified (or the public one, which GitHub requires to be verified)
+        return true;
     }
 }

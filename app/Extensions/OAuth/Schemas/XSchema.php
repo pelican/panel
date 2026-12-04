@@ -9,6 +9,7 @@ use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Wizard\Step;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\HtmlString;
+use Laravel\Socialite\Contracts\User as OAuthUser;
 
 final class XSchema extends OAuthSchema
 {
@@ -52,5 +53,11 @@ final class XSchema extends OAuthSchema
     public function getHexColor(): string
     {
         return '#1da1f2';
+    }
+
+    public function isEmailVerified(OAuthUser $oauthUser): bool
+    {
+        // Socialite only reads `confirmed_email`
+        return true;
     }
 }
