@@ -11,6 +11,7 @@ use App\Filament\Admin\Resources\Nodes\Pages\EditNode;
 use App\Filament\Admin\Resources\Nodes\Pages\ViewNode;
 use App\Filament\Admin\Resources\Nodes\RelationManagers\BackupsRelationManager as NodeBackupsRelationManager;
 use App\Filament\Admin\Resources\Servers\Pages\CreateServer;
+use App\Filament\Admin\Resources\Servers\Pages\ListServers;
 use App\Filament\Admin\Resources\Servers\ServerResource;
 use App\Models\Allocation;
 use App\Models\Backup;
@@ -227,6 +228,32 @@ it('shows kept backups to administrators who can create servers', function () {
     $this->actingAs($viewer);
 
     livewire(ListBackups::class)->assertForbidden();
+});
+
+it('does not offer backups and backup hosts to administrators who cannot create servers', function () {
+    $backup = keptBackup(Node::factory()->create(), Egg::factory()->create(), 25596);
+    $host = BackupHost::factory()->create(['schema' => 's3']);
+
+    // The action cannot be mounted without the permission, but the component can be told that it is.
+    $offered = fn (string $type, string $select) => array_column(
+        livewire(ListServers::class)
+            ->set('mountedActions', [['name' => 'create_from_backup', 'arguments' => [], 'context' => ['table' => true], 'data' => ['type' => $type]]])
+            ->call('callSchemaComponentMethod', "mountedActionSchema0.$select", 'getOptionsForJs')
+            ->effects['returns'][0] ?? [],
+        'value',
+    );
+
+    expect($offered(RestoreSource::TYPE_BACKUP, 'backup_id'))->toEqual([$backup->id])
+        ->and($offered(RestoreSource::TYPE_S3, 'backup_host_id'))->toContainEqual($host->id);
+
+    $role = Role::query()->create(['name' => 'Viewer', 'guard_name' => 'web']);
+    $role->givePermissionTo(Permission::findOrCreate(RolePermissionModels::Server->viewAny(), 'web'));
+    [$viewer] = generateTestAccount();
+    $viewer->syncRoles($role);
+    $this->actingAs($viewer);
+
+    expect($offered(RestoreSource::TYPE_BACKUP, 'backup_id'))->toBeEmpty()
+        ->and($offered(RestoreSource::TYPE_S3, 'backup_host_id'))->toBeEmpty();
 });
 
 it('lets administrators unlock a locked backup of a deleted server', function () {
