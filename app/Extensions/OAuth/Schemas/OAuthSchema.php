@@ -140,9 +140,7 @@ abstract class OAuthSchema implements OAuthSchemaInterface
     public function isEmailVerified(OAuthUser $oauthUser): bool
     {
         // Read from the raw provider response: Socialite users have no __isset, so isset() on a property is always false.
-        // Providers that send no flag (e.g. GitHub, GitLab, Bitbucket) only hand out confirmed emails.
-        $verified = data_get($oauthUser, 'email_verified');
-
-        return $verified === null || filter_var($verified, FILTER_VALIDATE_BOOLEAN);
+        // A missing flag means unverified. Providers that name it differently, or only hand out confirmed emails, override this.
+        return filter_var(data_get($oauthUser, 'email_verified'), FILTER_VALIDATE_BOOLEAN);
     }
 }

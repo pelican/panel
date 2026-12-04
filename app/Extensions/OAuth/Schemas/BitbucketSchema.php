@@ -9,6 +9,7 @@ use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Wizard\Step;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\HtmlString;
+use Laravel\Socialite\Contracts\User as OAuthUser;
 
 final class BitbucketSchema extends OAuthSchema
 {
@@ -43,5 +44,11 @@ final class BitbucketSchema extends OAuthSchema
     public function getHexColor(): string
     {
         return '#205081';
+    }
+
+    public function isEmailVerified(OAuthUser $oauthUser): bool
+    {
+        // Socialite only reads the primary email Bitbucket marks as confirmed
+        return true;
     }
 }
