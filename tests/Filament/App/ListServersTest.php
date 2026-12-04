@@ -170,7 +170,9 @@ it('empties a server card once the viewer is removed from the server', function 
     $card->call('$refresh')
         ->assertSuccessful()
         ->assertDontSee('renamed after removal')
-        ->assertDontSeeHtml('wire:poll');
+        ->assertDontSeeHtml('wire:poll')
+        // The dashboard grid hides the card's cell by this attribute.
+        ->assertSeeHtml('data-inaccessible-server');
 })->with([false, true]);
 
 it('keeps refreshing a server card while the viewer has access to the server', function () {
@@ -186,7 +188,8 @@ it('keeps refreshing a server card while the viewer has access to the server', f
 
     $card->call('$refresh')
         ->assertSee('renamed by the owner')
-        ->assertSeeHtml('wire:poll');
+        ->assertSeeHtml('wire:poll')
+        ->assertDontSeeHtml('data-inaccessible-server');
 });
 
 it('does not show a server card for a server the user has no access to', function () {

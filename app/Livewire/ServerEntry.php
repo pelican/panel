@@ -25,7 +25,8 @@ class ServerEntry extends Component
     {
         if (!user()?->accessibleServers()->whereKey($this->server->id)->exists()) {
             // Without wire:poll the card stops refreshing, and unlike abort() this keeps the other cards in the same request working.
-            return '<div></div>';
+            // The attribute lets the dashboard grid hide the card's cell too, see resources/css/app.css.
+            return '<div data-inaccessible-server></div>';
         }
 
         // Cards load and poll together, so the first card on a node asks it about all its servers
