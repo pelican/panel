@@ -71,10 +71,22 @@ enum ScheduleFrequency: string implements HasLabel
             return ['frequency' => self::Daily, 'time' => $time] + $state;
         }
 
-        if ($dayOfMonth === '*' && preg_match('/^[0-7](,[0-7])*$/', $dayOfWeek)) {
-            $days = array_values(array_unique(array_map(fn ($day) => (string) ((int) $day % 7), explode(',', $dayOfWeek))));
+        if ($dayOfMonth === '*' && preg_match('/^[0-7](-[0-7])?(,[0-7](-[0-7])?)*$/', $dayOfWeek)) {
+            $days = [];
 
-            return ['frequency' => self::Weekly, 'time' => $time, 'days' => $days] + $state;
+            foreach (explode(',', $dayOfWeek) as $part) {
+                [$from, $to] = array_pad(explode('-', $part), 2, $part);
+
+                if ((int) $from > (int) $to) {
+                    return $state;
+                }
+
+                foreach (range((int) $from, (int) $to) as $day) {
+                    $days[] = (string) ($day % 7);
+                }
+            }
+
+            return ['frequency' => self::Weekly, 'time' => $time, 'days' => array_values(array_unique($days))] + $state;
         }
 
         if ($dayOfWeek === '*' && self::isNumberIn($dayOfMonth, 1, 31)) {

@@ -82,7 +82,9 @@ it('opens an existing schedule in the matching frequency', function (string $cro
     'monthly' => ['0 0 1 * *', ['frequency' => ScheduleFrequency::Monthly, 'day_of_month' => 1, 'time' => '00:00']],
     'every 2 days' => ['0 0 */2 * *', ['frequency' => ScheduleFrequency::Custom]],
     'every 3 months' => ['0 0 1 */3 *', ['frequency' => ScheduleFrequency::Custom]],
-    'weekdays range' => ['0 9 * * 1-5', ['frequency' => ScheduleFrequency::Custom]],
+    'weekdays range' => ['0 9 * * 1-5', ['frequency' => ScheduleFrequency::Weekly, 'days' => ['1', '2', '3', '4', '5'], 'time' => '09:00']],
+    'mixed days with Sunday as 7' => ['0 9 * * 5-7', ['frequency' => ScheduleFrequency::Weekly, 'days' => ['5', '6', '0'], 'time' => '09:00']],
+    'backwards range' => ['0 9 * * 5-1', ['frequency' => ScheduleFrequency::Custom]],
     'every 6 hours on weekends' => ['0 */6 * * 0,6', ['frequency' => ScheduleFrequency::Custom]],
     'minute list' => ['0,30 * * * *', ['frequency' => ScheduleFrequency::Custom]],
 ]);
