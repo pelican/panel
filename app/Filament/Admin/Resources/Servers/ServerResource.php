@@ -340,6 +340,7 @@ class ServerResource extends Resource
                 ->icon(TablerIcon::BrandDocker)
                 ->schema([
                     Fieldset::make(trans('admin/server.resource_limits'))
+                        ->key('resource_limits', isInheritable: false)
                         ->columnSpanFull()
                         ->columns([
                             'default' => 1,
@@ -450,6 +451,7 @@ class ServerResource extends Resource
                         ]),
 
                     Fieldset::make(trans('admin/server.advanced_limits'))
+                        ->key('advanced_limits', isInheritable: false)
                         ->columnSpanFull()
                         ->columns([
                             'default' => 1,
@@ -571,6 +573,7 @@ class ServerResource extends Resource
                         ]),
 
                     Fieldset::make(trans('admin/server.feature_limits'))
+                        ->key('feature_limits', isInheritable: false)
                         ->inlineLabel()
                         ->columnSpanFull()
                         ->columns([
@@ -600,6 +603,7 @@ class ServerResource extends Resource
                                 ->numeric(),
                         ]),
                     Fieldset::make(trans('admin/server.docker_settings'))
+                        ->key('docker_settings', isInheritable: false)
                         ->columnSpanFull()
                         ->columns([
                             'default' => 1,
@@ -814,6 +818,7 @@ class ServerResource extends Resource
                 ->hidden(fn (string $operation) => $operation === 'view')
                 ->schema([
                     Fieldset::make(trans('admin/server.actions'))
+                        ->key('server_actions', isInheritable: false)
                         ->columnSpanFull()
                         ->columns([
                             'default' => 1,

@@ -21,6 +21,7 @@ use App\Services\Helpers\EggHubService;
 use App\Services\Servers\RandomWordService;
 use App\Services\Servers\ServerCreationService;
 use App\Services\Users\UserCreationService;
+use App\Traits\Filament\CanCustomizeFormComponents;
 use App\Traits\Filament\CanCustomizeHeaderActions;
 use App\Traits\Filament\CanCustomizeHeaderWidgets;
 use App\Traits\Filament\CanCustomizeSteps;
@@ -62,6 +63,7 @@ use Random\RandomException;
 
 class CreateServer extends CreateRecord
 {
+    use CanCustomizeFormComponents;
     use CanCustomizeHeaderActions;
     use CanCustomizeHeaderWidgets;
     use CanCustomizeSteps;
@@ -377,7 +379,7 @@ class CreateServer extends CreateRecord
 
     public function form(Schema $schema): Schema
     {
-        return $schema
+        return static::applyCustomFormComponents($schema
             ->components([
                 Wizard::make($this->getSteps())
                     ->columnSpanFull()
@@ -393,7 +395,7 @@ class CreateServer extends CreateRecord
                             {{ trans('admin/server.create') }}
                         </x-filament::icon-button>
                     BLADE))),
-            ]);
+            ]));
     }
 
     /**
@@ -826,6 +828,7 @@ class CreateServer extends CreateRecord
                     Hidden::make('environment')->default([]),
 
                     Section::make(trans('admin/server.variables'))
+                        ->key('variables', isInheritable: false)
                         ->icon(TablerIcon::Eggs)
                         ->iconColor('primary')
                         ->hidden(fn (Get $get) => $get('egg_id') === null)
@@ -867,6 +870,7 @@ class CreateServer extends CreateRecord
                 ->completedIcon(TablerIcon::Check)
                 ->schema([
                     Fieldset::make(trans('admin/server.resource_limits'))
+                        ->key('resource_limits', isInheritable: false)
                         ->columnSpan(6)
                         ->columns([
                             'default' => 1,
@@ -977,6 +981,7 @@ class CreateServer extends CreateRecord
                         ]),
 
                     Fieldset::make(trans('admin/server.advanced_limits'))
+                        ->key('advanced_limits', isInheritable: false)
                         ->columnSpan(6)
                         ->columns([
                             'default' => 1,
@@ -1091,6 +1096,7 @@ class CreateServer extends CreateRecord
                         ]),
 
                     Fieldset::make(trans('admin/server.feature_limits'))
+                        ->key('feature_limits', isInheritable: false)
                         ->inlineLabel()
                         ->columnSpan(6)
                         ->columns([
@@ -1123,6 +1129,7 @@ class CreateServer extends CreateRecord
                                 ->default(0),
                         ]),
                     Fieldset::make(trans('admin/server.docker_settings'))
+                        ->key('docker_settings', isInheritable: false)
                         ->columns([
                             'default' => 1,
                             'sm' => 2,

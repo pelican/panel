@@ -8,6 +8,7 @@ use App\Filament\Server\Pages\Console;
 use App\Models\Server;
 use App\Repositories\Daemon\DaemonServerRepository;
 use App\Services\Servers\ServerDeletionService;
+use App\Traits\Filament\CanCustomizeFormComponents;
 use App\Traits\Filament\CanCustomizeHeaderActions;
 use App\Traits\Filament\CanCustomizeHeaderWidgets;
 use App\Traits\Filament\CanCustomizeTabs;
@@ -24,6 +25,7 @@ use Random\RandomException;
 
 class EditServer extends EditRecord
 {
+    use CanCustomizeFormComponents;
     use CanCustomizeHeaderActions;
     use CanCustomizeHeaderWidgets;
     use CanCustomizeTabs;
@@ -39,7 +41,7 @@ class EditServer extends EditRecord
 
     public function form(Schema $schema): Schema
     {
-        return $schema
+        return static::applyCustomFormComponents($schema
             ->components([
                 Tabs::make('Tabs')
                     ->persistTabInQueryString()
@@ -51,7 +53,7 @@ class EditServer extends EditRecord
                     ])
                     ->columnSpanFull()
                     ->tabs($this->getTabs()),
-            ]);
+            ]));
     }
 
     /**

@@ -8,7 +8,6 @@ use App\Enums\SubuserPermission;
 use App\Exceptions\Http\HttpForbiddenException;
 use App\Livewire\AlertBanner;
 use App\Models\Server;
-use App\Models\User;
 use App\Services\Nodes\NodeJWTService;
 use App\Services\Servers\GetUserPermissionsService;
 use Filament\Actions\Action;
@@ -26,8 +25,6 @@ class ServerConsole extends Widget
     protected static bool $isLazy = false;
 
     public ?Server $server = null;
-
-    public ?User $user = null;
 
     /** @var string[] */
     #[Session(key: 'server.{server.id}.history')]
@@ -49,19 +46,23 @@ class ServerConsole extends Widget
 
     protected function getToken(): string
     {
-        throw_if(!$this->user || !$this->server || $this->user->cannot(SubuserPermission::WebsocketConnect, $this->server), new HttpForbiddenException('You do not have permission to connect to this server\'s websocket.'));
+        // Always sign for the authenticated user. Component state is replayable by any
+        // session that can reach this server, so it must not decide who the token is for.
+        $user = user();
 
-        $permissions = $this->getUserPermissionsService->handle($this->server, $this->user);
+        throw_if(!$user || !$this->server || $user->cannot(SubuserPermission::WebsocketConnect, $this->server), new HttpForbiddenException('You do not have permission to connect to this server\'s websocket.'));
+
+        $permissions = $this->getUserPermissionsService->handle($this->server, $user);
 
         return $this->nodeJWTService
             ->setExpiresAt(now()->addMinutes(10)->toImmutable())
             ->setScopes(NodeJwtScope::Websocket)
-            ->setUser($this->user)
+            ->setUser($user)
             ->setClaims([
                 'server_uuid' => $this->server->uuid,
                 'permissions' => $permissions,
             ])
-            ->handle($this->server->node, $this->user->id . $this->server->uuid)->toString();
+            ->handle($this->server->node, $user->id . $this->server->uuid)->toString();
     }
 
     protected function getSocket(): string
@@ -74,7 +75,7 @@ class ServerConsole extends Widget
 
     protected function authorizeSendCommand(): bool
     {
-        return $this->user->can(SubuserPermission::ControlConsole, $this->server);
+        return (bool) user()?->can(SubuserPermission::ControlConsole, $this->server);
     }
 
     protected function canSendCommand(): bool

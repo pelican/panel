@@ -12,8 +12,17 @@ class ServerEntry extends Component
 {
     public Server $server;
 
-    public function render(): View
+    /**
+     * The snapshot only holds the server id and access can be taken away while the dashboard is open, so it is checked
+     * on every render. Livewire skips the lifecycle hooks for a card that was not lazy loaded yet, but never the render.
+     */
+    public function render(): View|string
     {
+        if (!user()?->accessibleServers()->whereKey($this->server->id)->exists()) {
+            // Without wire:poll the card stops refreshing, and unlike abort() this keeps the other cards in the same request working.
+            return '<div></div>';
+        }
+
         return view('livewire.server-entry', ['component' => $this]);
     }
 
