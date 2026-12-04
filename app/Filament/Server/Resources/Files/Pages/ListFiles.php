@@ -134,6 +134,8 @@ class ListFiles extends ListRecords
                 Action::make('view')
                     ->authorize(fn () => user()?->can(SubuserPermission::FileRead, $server))
                     ->label(trans('server/file.actions.open'))
+                    ->hiddenLabel()
+                    ->tooltip(trans('server/file.actions.open'))
                     ->icon(TablerIcon::Eye)
                     ->visible(fn (File $file) => $file->is_directory)
                     ->url(fn (File $file) => self::getUrl(['path' => join_paths($this->path, $file->name)])),
@@ -571,6 +573,7 @@ class ListFiles extends ListRecords
                     ]),
                 Action::make('search')
                     ->authorize(fn () => user()?->can(SubuserPermission::FileRead, $server))
+                    ->label(trans('server/file.actions.nested_search.title'))
                     ->hiddenLabel()
                     ->tooltip(trans('server/file.actions.nested_search.title'))
                     ->color('primary')
@@ -590,6 +593,7 @@ class ListFiles extends ListRecords
                         'path' => $this->path,
                     ]))),
                 ConnectSftpAction::make()
+                    ->label(trans('server/file.actions.connect_sftp'))
                     ->hiddenLabel()
                     ->tooltip(trans('server/file.actions.connect_sftp'))
                     ->directory($this->path),
