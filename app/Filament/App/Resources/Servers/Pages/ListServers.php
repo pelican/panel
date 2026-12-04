@@ -308,21 +308,21 @@ class ListServers extends ListRecords
                 ->icon(TablerIcon::PlayerPlayFilled)
                 ->authorize(fn (Server $server) => user()?->can(SubuserPermission::ControlStart, $server))
                 ->visible(fn (Server $server) => $server->retrieveStatus()->isStartable())
-                ->dispatch('powerAction', fn (Server $server) => ['server' => $server, 'action' => 'start']),
+                ->dispatch('powerAction', fn (Server $server) => ['server' => $server->id, 'action' => 'start']),
             Action::make('restart')
                 ->label(trans('server/console.power_actions.restart'))
                 ->color('gray')
                 ->icon(TablerIcon::Reload)
                 ->authorize(fn (Server $server) => user()?->can(SubuserPermission::ControlRestart, $server))
                 ->visible(fn (Server $server) => $server->retrieveStatus()->isRestartable())
-                ->dispatch('powerAction', fn (Server $server) => ['server' => $server, 'action' => 'restart']),
+                ->dispatch('powerAction', fn (Server $server) => ['server' => $server->id, 'action' => 'restart']),
             Action::make('stop')
                 ->label(trans('server/console.power_actions.stop'))
                 ->color('danger')
                 ->icon(TablerIcon::PlayerStopFilled)
                 ->authorize(fn (Server $server) => user()?->can(SubuserPermission::ControlStop, $server))
                 ->visible(fn (Server $server) => $server->retrieveStatus()->isStoppable() && !$server->retrieveStatus()->isKillable())
-                ->dispatch('powerAction', fn (Server $server) => ['server' => $server, 'action' => 'stop']),
+                ->dispatch('powerAction', fn (Server $server) => ['server' => $server->id, 'action' => 'stop']),
             Action::make('kill')
                 ->label(trans('server/console.power_actions.kill'))
                 ->color('danger')
@@ -330,7 +330,7 @@ class ListServers extends ListRecords
                 ->tooltip(trans('server/console.power_actions.kill_tooltip'))
                 ->authorize(fn (Server $server) => user()?->can(SubuserPermission::ControlStop, $server))
                 ->visible(fn (Server $server) => $server->retrieveStatus()->isKillable())
-                ->dispatch('powerAction', fn (Server $server) => ['server' => $server, 'action' => 'kill']),
+                ->dispatch('powerAction', fn (Server $server) => ['server' => $server->id, 'action' => 'kill']),
         ])
             ->icon(TablerIcon::Power)
             ->color('primary')

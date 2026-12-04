@@ -182,6 +182,23 @@ it('sends power actions for a server the user owns', function () {
     Http::assertSent(powerRequest($server->uuid, 'start'));
 });
 
+it('only puts the server id into the power buttons', function () {
+    Http::fake(['*' => Http::response(['state' => 'offline', 'utilization' => []])]);
+
+    [$user, $server] = generateTestAccount();
+    $user->setCustomization(CustomizationKey::DashboardLayout, 'table');
+    $server->egg->update(['script_install' => 'echo install-script-marker']);
+    $server->node->update(['description' => 'node-description-marker']);
+
+    $this->actingAs($user);
+
+    livewire(ListServers::class)
+        ->assertSuccessful()
+        ->assertSee('powerAction')
+        ->assertDontSee('install-script-marker')
+        ->assertDontSee('node-description-marker');
+});
+
 it('logs power activity so server webhooks fire', function () {
     Http::fake(['*' => Http::response(['state' => 'running', 'utilization' => []])]);
 
