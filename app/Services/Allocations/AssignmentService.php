@@ -102,7 +102,7 @@ class AssignmentService
             throw_if(!is_digit($port) && !preg_match(self::PORT_RANGE_REGEX, $port), new InvalidPortMappingException($port));
 
             if (preg_match(self::PORT_RANGE_REGEX, $port, $matches)) {
-                throw_if((int) $matches[2] - (int) $matches[1] + 1 > self::PORT_RANGE_LIMIT, new TooManyPortsInRangeException());
+                throw_if(abs((int) $matches[2] - (int) $matches[1]) + 1 > self::PORT_RANGE_LIMIT, new TooManyPortsInRangeException());
                 throw_if((int) $matches[1] < self::PORT_FLOOR || (int) $matches[2] > self::PORT_CEIL, new PortOutOfRangeException());
 
                 array_push($ports, ...range((int) $matches[1], (int) $matches[2]));

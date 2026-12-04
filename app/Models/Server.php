@@ -254,7 +254,8 @@ class Server extends Model implements HasAvatar, Validatable
     {
         $protocols = [];
 
-        foreach ($this->allocations as $allocation) {
+        // A transfer assigns the destination allocations to the server before it moves, so only use those of its current node.
+        foreach ($this->allocations->where('node_id', $this->node_id) as $allocation) {
             if ($allocation->protocol !== AllocationProtocol::Both) {
                 $protocols[$allocation->ip][$allocation->port] = $allocation->protocol->value;
             }
