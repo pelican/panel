@@ -88,6 +88,23 @@ it('blocks an open tasks table once the permission to read schedules is revoked'
     expect($schedule->tasks()->count())->toBe(1);
 });
 
+it('does not open the tasks of a schedule that belongs to another server', function () {
+    [$user, $server] = generateTestAccount([SubuserPermission::ScheduleRead, SubuserPermission::ScheduleUpdate, SubuserPermission::ScheduleDelete]);
+    $otherServer = createServerModel();
+    $schedule = Schedule::factory()->create(['server_id' => $otherServer->id]);
+    $task = Task::factory()->create(['schedule_id' => $schedule->id, 'sequence_id' => 1, 'action' => 'command', 'payload' => 'say other']);
+
+    // Access is checked for the server of the route, which the user can open.
+    $this->actingAs($user);
+    Filament::setTenant($server);
+
+    livewire(TasksRelationManager::class, ['ownerRecord' => $schedule, 'pageClass' => EditSchedule::class])
+        ->assertForbidden()
+        ->assertDontSee('say other');
+
+    $this->assertDatabaseHas('tasks', ['id' => $task->id]);
+});
+
 it('blocks an open tasks table once the server is in a conflict state', function () {
     [$table, , $server] = openTasksTable([SubuserPermission::ScheduleRead, SubuserPermission::ScheduleUpdate, SubuserPermission::ControlConsole]);
 
