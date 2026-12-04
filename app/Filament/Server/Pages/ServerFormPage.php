@@ -44,11 +44,13 @@ abstract class ServerFormPage extends Page
 
     protected function authorizeAccess(): void {}
 
+    /**
+     * The form state is sent to the browser in full, whether or not a field exists for it.
+     * Pages must only fill in the server attributes their form shows, never the whole record.
+     */
     protected function fillForm(): void
     {
-        $data = $this->getRecord()->attributesToArray();
-
-        $this->form->fill($data);
+        $this->form->fill();
     }
 
     public function getRecord(): Server

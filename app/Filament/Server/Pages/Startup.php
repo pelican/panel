@@ -152,6 +152,11 @@ class Startup extends ServerFormPage
         abort_unless(user()?->can(SubuserPermission::StartupRead, Filament::getTenant()), 403);
     }
 
+    protected function fillForm(): void
+    {
+        $this->form->fill($this->getRecord()->only(['image', 'startup']));
+    }
+
     public static function canAccess(): bool
     {
         return parent::canAccess() && user()?->can(SubuserPermission::StartupRead, Filament::getTenant());

@@ -110,3 +110,28 @@ it('rejects a docker image outside the egg allowlist', function () {
 
     expect($server->refresh()->image)->toBe('ghcr.io/pelican-eggs/yolks:java_21');
 });
+
+it('only fills the startup form with the server attributes it shows', function () {
+    [$user, $server] = generateTestAccount([SubuserPermission::StartupRead]);
+    $server->forceFill([
+        'external_id' => 'billing-1234',
+        'docker_labels' => ['proxy.auth' => 'user:hash'],
+    ])->saveOrFail();
+
+    $this->actingAs($user);
+    Filament::setTenant($server);
+
+    $page = livewire(Startup::class)
+        ->assertSuccessful()
+        ->assertSchemaStateSet([
+            'image' => $server->image,
+            'startup' => $server->startup,
+        ]);
+
+    // The whole form state is sent to the browser, so nothing but the fields of the form may be in it.
+    expect($page->get('data'))
+        ->not->toHaveKeys(['external_id', 'docker_labels', 'owner_id', 'node_id', 'allocation_id', 'egg_id'])
+        ->and(json_encode($page->get('data')))
+        ->not->toContain('billing-1234')
+        ->not->toContain('user:hash');
+});
