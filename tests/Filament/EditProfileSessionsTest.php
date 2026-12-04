@@ -44,6 +44,8 @@ it('lists signed-in devices with the current one first', function () {
 });
 
 it('hides devices that are past the inactivity limit or whose session expired', function () {
+    config()->set('panel.auth.session_inactivity_days', 14);
+
     UserSession::factory()->create(['user_id' => $this->user->id, 'last_active_at' => now()->subDays(15)]);
     UserSession::factory()->create(['user_id' => $this->user->id, 'remember' => false, 'last_active_at' => now()->subDay()]);
 
