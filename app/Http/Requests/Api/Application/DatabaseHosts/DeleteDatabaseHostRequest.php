@@ -11,4 +11,6 @@ class DeleteDatabaseHostRequest extends ApplicationApiRequest
     protected ?string $resource = DatabaseHost::RESOURCE_NAME;
 
     protected int $permission = AdminAcl::WRITE;
+
+    protected array $rolePermissions = ['delete'];
 }

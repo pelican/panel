@@ -488,7 +488,9 @@ class CreateServer extends CreateRecord
                         ->preload()
                         ->afterStateUpdated(function (Set $set, $state) {
                             $set('allocation_id', null);
-                            $this->node = Node::find($state);
+                            // The node comes from the form state, so it is looked up among the nodes
+                            // the admin can access, like the node select offers.
+                            $this->node = user()?->accessibleNodes()->find($state);
                             $this->applyRestoreAllocations($set, $this->node);
                         }),
 
@@ -552,7 +554,7 @@ class CreateServer extends CreateRecord
                         })
                         ->getOptionLabelFromRecordUsing(fn (Allocation $allocation) => $allocation->address ?? '')
                         ->placeholder(function (Get $get) {
-                            $node = Node::find($get('node_id'));
+                            $node = user()?->accessibleNodes()->find($get('node_id'));
 
                             if ($node?->allocations) {
                                 return trans('admin/server.select_allocation');
@@ -563,8 +565,11 @@ class CreateServer extends CreateRecord
                         ->relationship(
                             'allocation',
                             'ip',
+                            // The node comes from the form state, so only allocations of nodes the admin
+                            // can access are offered, like the node select does.
                             fn (Builder $query, Get $get) => $query
                                 ->where('node_id', $get('node_id'))
+                                ->whereIn('node_id', user()?->accessibleNodes()->pluck('id'))
                                 ->whereNull('server_id'),
                         )
                         ->createOptionAction(fn (Action $action) => $action->authorize(fn () => user()?->can('create', Allocation::class)))
@@ -573,7 +578,7 @@ class CreateServer extends CreateRecord
 
                             return [
                                 Select::make('allocation_ip')
-                                    ->options(fn (Get $get) => collect(Node::find($getPage('node_id'))?->ipAddresses())
+                                    ->options(fn (Get $get) => collect(user()?->accessibleNodes()->find($getPage('node_id'))?->ipAddresses())
                                         ->when($get('allocation_ip'), fn ($ips, $current) => $ips->push($current))
                                         ->unique()
                                         ->mapWithKeys(fn (string $ip) => [$ip => $ip]))
@@ -618,7 +623,7 @@ class CreateServer extends CreateRecord
                                     ->live()
                                     ->disabled(fn (Get $get) => empty($get('allocation_ip')))
                                     ->afterStateUpdated(fn ($state, Set $set, Get $get) => $set('allocation_ports',
-                                        CreateServer::retrieveValidPorts(Node::find($getPage('node_id')), $state, $get('allocation_ip')))
+                                        CreateServer::retrieveValidPorts(user()?->accessibleNodes()->findOrFail($getPage('node_id')), $state, $get('allocation_ip')))
                                     )
                                     ->splitKeys(['Tab', ' ', ','])
                                     ->required(),
@@ -660,6 +665,7 @@ class CreateServer extends CreateRecord
                                     'ip',
                                     fn (Builder $query, Get $get, Select $component, $state) => $query
                                         ->where('node_id', $get('../../node_id'))
+                                        ->whereIn('node_id', user()?->accessibleNodes()->pluck('id'))
                                         ->whereNot('id', $get('../../allocation_id'))
                                         ->whereNull('server_id'),
                                 ),

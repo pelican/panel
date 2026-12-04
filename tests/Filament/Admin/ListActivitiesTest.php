@@ -28,6 +28,38 @@ it('root admin can see activity from every panel', function () {
         ->assertCanSeeTableRecords(ActivityLog::all());
 });
 
+it('escapes an unknown event name in the view modal label', function () {
+    [$admin, $server] = generateTestAccount([]);
+    $admin = $admin->syncRoles(Role::getRootAdmin());
+
+    $log = Activity::event('server:<img src=x onerror=alert(1)>')->subject($server)->log();
+
+    expect($log->getLabel())
+        ->not->toContain('<img')
+        ->toContain('&lt;img');
+
+    $this->actingAs($admin);
+    livewire(ListActivities::class)
+        ->callAction(TestAction::make('view')->table($log))
+        ->assertHasNoActionErrors();
+});
+
+it('renders a group event name without throwing', function () {
+    [$admin, $server] = generateTestAccount([]);
+    $admin = $admin->syncRoles(Role::getRootAdmin());
+
+    // A node can name a whole translation group; the lookup must not throw.
+    $log = Activity::event('server:backup')->subject($server)->property('foo', 'bar')->log();
+
+    expect($log->getLabel())->toBe('activity.server.backup')
+        ->and($log->hasAdditionalMetadata())->toBeTrue();
+
+    $this->actingAs($admin);
+    livewire(ListActivities::class)
+        ->assertSuccessful()
+        ->assertCanSeeTableRecords([$log]);
+});
+
 it('event filter narrows the table', function () {
     [$admin] = generateTestAccount([]);
     $admin = $admin->syncRoles(Role::getRootAdmin());

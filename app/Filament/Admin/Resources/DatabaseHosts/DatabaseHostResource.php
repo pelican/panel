@@ -8,6 +8,7 @@ use App\Filament\Admin\Resources\DatabaseHosts\Pages\EditDatabaseHost;
 use App\Filament\Admin\Resources\DatabaseHosts\Pages\ListDatabaseHosts;
 use App\Filament\Admin\Resources\DatabaseHosts\Pages\ViewDatabaseHost;
 use App\Filament\Admin\Resources\DatabaseHosts\RelationManagers\DatabasesRelationManager;
+use App\Models\Database;
 use App\Models\DatabaseHost;
 use App\Traits\Filament\CanCustomizePages;
 use App\Traits\Filament\CanCustomizeRelations;
@@ -86,14 +87,16 @@ class DatabaseHostResource extends Resource
                 TextColumn::make('username')
                     ->label(trans('admin/databasehost.table.username')),
                 TextColumn::make('databases_count')
-                    ->counts('databases')
+                    // Only the databases of servers on the user's nodes, a host can also hold other nodes' databases.
+                    ->counts(['databases' => fn (Builder $query) => $query->whereIn('databases.id', Database::query()->accessibleBy(user())->select('databases.id'))])
                     ->label(trans('admin/databasehost.databases')),
                 TextColumn::make('nodes.name')
                     ->label(trans('admin/databasehost.nodes'))
                     ->badge()
                     ->placeholder(trans('admin/databasehost.no_nodes')),
             ])
-            ->checkIfRecordIsSelectableUsing(fn (DatabaseHost $databaseHost) => !$databaseHost->databases_count)
+            // Not the column's count, which leaves out databases the user cannot see.
+            ->checkIfRecordIsSelectableUsing(fn (DatabaseHost $databaseHost) => $databaseHost->databases()->doesntExist())
             ->recordActions([
                 ViewAction::make()
                     ->hidden(fn ($record) => static::getEditAuthorizationResponse($record)->allowed()),
@@ -102,7 +105,8 @@ class DatabaseHostResource extends Resource
             ->toolbarActions([
                 CreateAction::make(),
                 BulkActionGroup::make([
-                    DeleteBulkAction::make('exclude_bulk_delete'),
+                    DeleteBulkAction::make('exclude_bulk_delete')
+                        ->authorizeIndividualRecords('delete'),
                 ]),
             ])
             ->emptyStateIcon(TablerIcon::Database)
@@ -170,6 +174,8 @@ class DatabaseHostResource extends Resource
                             ->preload()
                             ->helperText(trans('admin/databasehost.linked_nodes_help'))
                             ->label(trans('admin/databasehost.linked_nodes'))
+                            // Without nodes a host serves every node, which a node-restricted admin may not set up.
+                            ->required(fn () => user()?->isNodeRestricted() ?? false)
                             // Selecting only non-json fields to prevent Postgres from choking on DISTINCT JSON columns
                             ->relationship('nodes', 'name', fn (Builder $query) => $query->select(['nodes.id', 'nodes.name'])->whereIn('nodes.id', user()?->accessibleNodes()->pluck('id'))),
                     ]),
@@ -197,12 +203,8 @@ class DatabaseHostResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        $query = parent::getEloquentQuery();
-
-        return $query->where(function (Builder $query) {
-            return $query->whereHas('nodes', function (Builder $query) {
-                $query->whereIn('nodes.id', user()?->accessibleNodes()->pluck('id'));
-            })->orDoesntHave('nodes');
-        });
+        // Only the database hosts the user may see, see LimitsToNodes::scopeAccessibleBy().
+        return parent::getEloquentQuery()
+            ->whereIn('database_hosts.id', DatabaseHost::query()->accessibleBy(user())->select('id'));
     }
 }

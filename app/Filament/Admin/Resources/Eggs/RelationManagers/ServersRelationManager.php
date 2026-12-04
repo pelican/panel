@@ -24,7 +24,8 @@ class ServersRelationManager extends RelationManager
             ->emptyStateDescription(trans('admin/egg.no_servers'))
             ->emptyStateHeading(trans('admin/egg.no_servers_help'))
             ->heading(trans('admin/egg.servers'))
-            ->modifyQueryUsing(fn (Builder $query) => $query->with([
+            // Like the server list, admins only see the servers on the nodes they can access.
+            ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('servers.node_id', user()?->accessibleNodes()->pluck('id'))->with([
                 'node',
                 'user.roles',
                 // ViewConsoleAction only looks for the viewer's own subuser.

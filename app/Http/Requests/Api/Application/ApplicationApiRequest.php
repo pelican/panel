@@ -2,18 +2,16 @@
 
 namespace App\Http\Requests\Api\Application;
 
-use App\Enums\RolePermissionModels;
 use App\Exceptions\PanelException;
 use App\Models\ApiKey;
-use App\Models\Database;
-use App\Models\DatabaseHost;
-use App\Models\Role;
 use App\Services\Acl\Api\AdminAcl;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 use Laravel\Sanctum\TransientToken;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Webmozart\Assert\Assert;
 
 abstract class ApplicationApiRequest extends FormRequest
@@ -31,12 +29,13 @@ abstract class ApplicationApiRequest extends FormRequest
     protected int $permission = AdminAcl::NONE;
 
     /**
-     * API resources whose name differs from the role permission model they map to.
+     * The role permissions that a panel session should have on the defined
+     * $resource for a write request. API keys only know read and write, roles
+     * tell creating, updating and deleting apart.
+     *
+     * @var string[]
      */
-    private const ROLE_PERMISSION_MODELS = [
-        Database::RESOURCE_NAME => RolePermissionModels::Database->value,
-        DatabaseHost::RESOURCE_NAME => RolePermissionModels::DatabaseHost->value,
-    ];
+    protected array $rolePermissions = ['update'];
 
     /**
      * Determine if the current user is authorized to perform
@@ -61,11 +60,14 @@ abstract class ApplicationApiRequest extends FormRequest
         $token = $this->user()->currentAccessToken();
 
         if ($token instanceof TransientToken) {
-            return match ($permission) {
-                default => false,
-                AdminAcl::READ => $this->hasRolePermissions($resource, ['viewList', 'view']),
-                AdminAcl::WRITE => $this->hasRolePermissions($resource, ['update']),
-            };
+            // Role permissions only reach the nodes the role is limited to, and nothing in the
+            // application API narrows its models or lists down to those nodes.
+            throw_if(
+                $this->user()->isNodeRestricted(),
+                new AccessDeniedHttpException('Accounts limited to certain nodes cannot use the application API with a panel session.')
+            );
+
+            return AdminAcl::allowsUser($this->user(), $resource, $permission, $this->rolePermissions);
         }
 
         if (!$token instanceof ApiKey) {
@@ -77,20 +79,6 @@ abstract class ApplicationApiRequest extends FormRequest
         }
 
         return AdminAcl::check($token, $resource, $permission);
-    }
-
-    /**
-     * Check the session user holds every given role permission for the resource, skipping
-     * prefixes the resource's role model doesn't define (plugins have no "view").
-     *
-     * @param  string[]  $prefixes
-     */
-    private function hasRolePermissions(string $resource, array $prefixes): bool
-    {
-        $model = self::ROLE_PERMISSION_MODELS[$resource] ?? $resource;
-        $prefixes = array_intersect($prefixes, Role::getPermissionList()[$model] ?? []);
-
-        return !empty($prefixes) && collect($prefixes)->every(fn (string $prefix) => $this->user()->can("$prefix $model"));
     }
 
     /** @return array<string, string|array<string|\Stringable|ValidationRule>> */
@@ -107,6 +95,19 @@ abstract class ApplicationApiRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         // do nothing
+    }
+
+    /**
+     * Refuse validated input that is not valid UTF-8. The "string" rule accepts any bytes, and
+     * while IsValidJson turns them away in a JSON body, a form body or the query string delivers
+     * them as sent. The API answers in JSON, which cannot carry such a value, so once stored it
+     * would make every response that includes it fail to encode.
+     */
+    protected function passedValidation(): void
+    {
+        if (json_encode($this->validator->validated()) === false && json_last_error() === JSON_ERROR_UTF8) {
+            throw new BadRequestHttpException('The data passed in the request is not valid UTF-8.');
+        }
     }
 
     /**

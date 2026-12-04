@@ -182,14 +182,20 @@ class DatabaseResource extends Resource
                                     ->required()
                                     ->placeholder(trans('server/database.database_host_select'))
                                     ->options(fn () => $server->node->databaseHosts->mapWithKeys(fn (DatabaseHost $databaseHost) => [$databaseHost->id => $databaseHost->name])),
+                                // The same rules as the client API: these values end up in statements run on the database host.
                                 TextInput::make('database')
                                     ->label(trans('server/database.name'))
                                     ->columnSpan(1)
                                     ->prefix('s'. $server->id . '_')
+                                    ->alphaDash()
+                                    ->minLength(3)
+                                    ->maxLength(48)
                                     ->hintIcon(TablerIcon::QuestionMark, trans('server/database.name_hint')),
                                 TextInput::make('remote')
                                     ->label(trans('server/database.connections_from'))
                                     ->columnSpan(1)
+                                    ->required()
+                                    ->rules(Database::getRulesForField('remote'))
                                     ->default('%'),
                             ]),
                     ])
