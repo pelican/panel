@@ -176,6 +176,11 @@ class Startup extends ServerFormPage
             $state = $state ? '1' : '0';
         }
 
+        // The validator only runs implicit rules (like "required") on a blank string, so validate it as null like the client api does.
+        if (blank($state)) {
+            $state = null;
+        }
+
         $original = $serverVariable->variable_value;
 
         try {

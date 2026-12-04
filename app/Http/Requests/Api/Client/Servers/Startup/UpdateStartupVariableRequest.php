@@ -28,12 +28,16 @@ class UpdateStartupVariableRequest extends ClientApiRequest
     /**
      * Variable values are stored as strings, so the egg's rules have to be checked against the
      * string that is stored. Other JSON scalars are converted to it, anything else is refused.
+     * A blank value is checked as null, as the validator skips most rules for a blank string
+     * and the middleware that converts empty strings does not run for every request.
      */
     protected function prepareForValidation(): void
     {
         $value = $this->input('value');
 
-        if (is_bool($value)) {
+        if (is_string($value) && blank($value)) {
+            $this->merge(['value' => null]);
+        } elseif (is_bool($value)) {
             $this->merge(['value' => $value ? '1' : '0']);
         } elseif (is_int($value) || is_float($value)) {
             $this->merge(['value' => (string) $value]);

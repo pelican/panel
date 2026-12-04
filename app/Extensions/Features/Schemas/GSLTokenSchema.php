@@ -86,11 +86,26 @@ class GSLTokenSchema implements FeatureSchemaInterface
                     ->prefix(fn () => '{{' . $serverVariable->variable->env_variable . '}}')
                     ->helperText(fn () => empty($serverVariable->variable->description) ? '—' : $serverVariable->variable->description),
             ])
-            ->action(function (array $data, DaemonServerRepository $serverRepository) use ($serverVariable) {
+            ->action(function (Action $action, array $data, DaemonServerRepository $serverRepository) use ($serverVariable) {
                 /** @var Server $server */
                 $server = Filament::getTenant();
+
+                // The field's rules are skipped for a blank value, so check it against the egg's rules here, as null like the client api does.
+                $token = blank($data['gsltoken'] ?? null) ? null : $data['gsltoken'];
+                $validator = Validator::make(['validatorkey' => $token], ['validatorkey' => $serverVariable->variable->rules]);
+
+                if ($validator->fails()) {
+                    Notification::make()
+                        ->title(trans('server/feature.gsl_token.failed'))
+                        ->body(str($validator->errors()->first())->replace('validatorkey', $serverVariable->variable->name))
+                        ->danger()
+                        ->send();
+
+                    $action->halt();
+                }
+
                 try {
-                    $new = $data['gsltoken'] ?? '';
+                    $new = $token ?? '';
                     $original = $serverVariable->variable_value;
 
                     $serverVariable->update([

@@ -91,6 +91,55 @@ it('validates the gsl token as the string that is stored', function (mixed $valu
     'a list' => [[str_repeat('x', 30)], ['required', 'max:20']],
 ]);
 
+it('validates a blank gsl token against the egg rules', function (array $rules, string $value, string $expected) {
+    Http::fake();
+
+    [$user, $server] = generateTestAccount([SubuserPermission::StartupUpdate, SubuserPermission::ControlRestart]);
+    $server->egg->forceFill(['features' => ['gsl_token']])->saveOrFail();
+    $variable = EggVariable::factory()->create(['egg_id' => $server->egg_id, 'env_variable' => 'STEAM_ACC', 'default_value' => str_repeat('a', 32), 'rules' => $rules, 'user_viewable' => true, 'user_editable' => true]);
+    $server->ensureVariablesExist();
+
+    $this->actingAs($user);
+    Filament::setTenant($server);
+
+    livewire(Console::class)->callAction('gsl_token', ['gsltoken' => $value]);
+
+    expect($server->serverVariables()->where('variable_id', $variable->id)->value('variable_value'))->toBe($expected);
+})->with([
+    'empty, required' => [['required', 'size:32'], '', str_repeat('a', 32)],
+    'line breaks, required' => [['required', 'size:32'], "\n\n", str_repeat('a', 32)],
+    'line breaks, string' => [['string', 'size:32'], "\n\n", str_repeat('a', 32)],
+    'line breaks, nullable' => [['nullable', 'string', 'size:32'], "\n\n", ''],
+]);
+
+it('validates a blank startup variable value against the egg rules', function () {
+    [$user, $server] = generateTestAccount([SubuserPermission::StartupRead, SubuserPermission::StartupUpdate]);
+    $server->ensureVariablesExist();
+
+    /** @var ServerVariable $variable */
+    $variable = $server->serverVariables()->firstOrFail();
+    $variable->variable->update(['user_viewable' => true, 'user_editable' => true, 'rules' => ['string', 'in:alpha,beta', 'max:5']]);
+    $variable->update(['variable_value' => 'alpha']);
+
+    $this->actingAs($user);
+    Filament::setTenant($server);
+
+    // Livewire requests are not trimmed, and the validator skips "in" and "max" for whitespace-only strings.
+    livewire(Startup::class)
+        ->call('update', str_repeat("\n", 10), $variable->id)
+        ->assertSuccessful();
+
+    expect($variable->refresh()->variable_value)->toBe('alpha');
+
+    $variable->variable->update(['rules' => ['nullable', 'string', 'in:alpha,beta', 'max:5']]);
+
+    livewire(Startup::class)
+        ->call('update', str_repeat("\n", 10), $variable->id)
+        ->assertSuccessful();
+
+    expect($variable->refresh()->variable_value)->toBe('');
+});
+
 it('allows selecting a startup command inside the egg allowlist', function () {
     [$user, $server] = generateTestAccount([SubuserPermission::StartupRead, SubuserPermission::StartupUpdate]);
     $server->egg->forceFill(['startup_commands' => ['java -jar test.jar', 'java -jar other.jar']])->saveOrFail();
