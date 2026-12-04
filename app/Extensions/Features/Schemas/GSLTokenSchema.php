@@ -66,6 +66,8 @@ class GSLTokenSchema implements FeatureSchemaInterface
                     ->label(new HtmlString(Blade::render(trans('server/feature.gsl_token.info')))),
                 TextInput::make('gsltoken')
                     ->label('GSL Token')
+                    // The value is stored as a string, so the egg's rules must not be checked against another type from the (client controlled) form state.
+                    ->string()
                     ->rules([
                         fn (): Closure => function (string $attribute, $value, Closure $fail) use ($serverVariable) {
                             $validator = Validator::make(['validatorkey' => $value], [

@@ -135,6 +135,42 @@ class UpdateStartupVariableTest extends ClientApiIntegrationTestCase
     }
 
     /**
+     * Test that the egg's rules are checked against the string that is stored, whatever JSON
+     * type the value is sent as.
+     */
+    public function test_startup_variable_is_validated_as_the_string_that_is_stored(): void
+    {
+        /** @var Server $server */
+        [$user, $server] = $this->generateTestAccount([SubuserPermission::StartupUpdate]);
+
+        $egg = $this->cloneEggAndVariables($server->egg);
+        $egg->variables()->firstWhere('env_variable', 'BUNGEE_VERSION')->update(['rules' => ['required', 'not_in:0']]);
+        $egg->variables()->firstWhere('env_variable', 'SERVER_JARFILE')->update(['rules' => ['required', 'max:20']]);
+
+        $server->fill(['egg_id' => $egg->id])->save();
+        $server->refresh();
+
+        $update = fn (string $key, mixed $value) => $this->actingAs($user)->putJson($this->link($server) . '/startup/variable', ['key' => $key, 'value' => $value]);
+        $stored = fn (string $key) => $server->variables()->firstWhere('env_variable', $key)->server_value;
+
+        foreach (['0', 0, false, [], ['0']] as $value) {
+            $update('BUNGEE_VERSION', $value)->assertUnprocessable();
+        }
+
+        foreach ([str_repeat('x', 21), [str_repeat('x', 21)], ['a' => 'b']] as $value) {
+            $update('SERVER_JARFILE', $value)->assertUnprocessable();
+        }
+
+        $this->assertDatabaseMissing('server_variables', ['server_id' => $server->id]);
+
+        $update('BUNGEE_VERSION', 123)->assertOk()->assertJsonPath('attributes.server_value', '123');
+        $this->assertSame('123', $stored('BUNGEE_VERSION'));
+
+        $update('BUNGEE_VERSION', true)->assertOk()->assertJsonPath('attributes.server_value', '1');
+        $this->assertSame('1', $stored('BUNGEE_VERSION'));
+    }
+
+    /**
      * Test that a variable cannot be updated if the user does not have permission to perform
      * that action, or they aren't assigned at all to the server.
      */
