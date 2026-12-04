@@ -96,6 +96,7 @@ class AllocationsRelationManager extends RelationManager
             ->recordActions([
                 Action::make('make-primary')
                     ->authorize(fn (Allocation $allocation) => user()?->can('update', $allocation))
+                    ->label(trans('admin/server.make_primary'))
                     ->hiddenLabel()
                     ->tooltip(trans('admin/server.make_primary'))
                     ->icon(TablerIcon::Star)
@@ -103,6 +104,7 @@ class AllocationsRelationManager extends RelationManager
                     ->hidden(fn (Allocation $allocation) => $this->isReadOnly() || $allocation->id === $this->getOwnerRecord()->allocation_id),
                 Action::make('lock')
                     ->authorize(fn (Allocation $allocation) => user()?->can('update', $allocation))
+                    ->label(trans('admin/server.lock'))
                     ->hiddenLabel()
                     ->tooltip(trans('admin/server.lock'))
                     ->icon(TablerIcon::Lock)
@@ -110,6 +112,7 @@ class AllocationsRelationManager extends RelationManager
                     ->hidden(fn (Allocation $allocation) => $this->isReadOnly() || $allocation->is_locked),
                 Action::make('unlock')
                     ->authorize(fn (Allocation $allocation) => user()?->can('update', $allocation))
+                    ->label(trans('admin/server.unlock'))
                     ->hiddenLabel()
                     ->tooltip(trans('admin/server.unlock'))
                     ->icon(TablerIcon::LockOpen)
@@ -133,6 +136,7 @@ class AllocationsRelationManager extends RelationManager
                     }),
                 CreateAction::make()
                     ->hidden(fn () => $this->isReadOnly())
+                    ->label(trans('admin/server.create_allocation'))
                     ->hiddenLabel()
                     ->tooltip(trans('admin/server.create_allocation'))
                     ->icon(TablerIcon::WorldPlus)

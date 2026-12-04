@@ -72,6 +72,7 @@ class ListEggs extends ListRecords
                 UpdateEggAction::make()
                     ->tooltip(trans_choice('admin/egg.update', 1)),
                 ReplicateAction::make()
+                    ->label(trans('filament-actions::replicate.single.label'))
                     ->hiddenLabel()
                     ->tooltip(trans('filament-actions::replicate.single.label'))
                     ->modal(false)

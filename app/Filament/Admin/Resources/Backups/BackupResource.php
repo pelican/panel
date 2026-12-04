@@ -151,6 +151,7 @@ class BackupResource extends Resource
                 CreateServerFromBackupAction::make(),
                 // Kept backups of deleted servers can only be downloaded here.
                 Action::make('download')
+                    ->label(trans('server/backup.actions.download'))
                     ->hiddenLabel()
                     ->tooltip(trans('server/backup.actions.download'))
                     ->icon(TablerIcon::Download)
@@ -160,6 +161,7 @@ class BackupResource extends Resource
                     ->url(fn (Backup $backup, DownloadLinkService $downloadLinkService) => $downloadLinkService->handle($backup, user()), true),
                 // The page of a deleted server is gone, so its locked backups are unlocked here.
                 Action::make('unlock')
+                    ->label(trans('server/backup.actions.lock.unlock'))
                     ->hiddenLabel()
                     ->tooltip(trans('server/backup.actions.lock.unlock'))
                     ->icon(TablerIcon::LockOpen)

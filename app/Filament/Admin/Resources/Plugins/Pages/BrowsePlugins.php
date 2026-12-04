@@ -81,12 +81,14 @@ class BrowsePlugins extends Page implements HasTable
     {
         return [
             Action::make('back')
+                ->label(trans('admin/plugin.hub.back'))
                 ->hiddenLabel()
                 ->tooltip(trans('admin/plugin.hub.back'))
                 ->icon(TablerIcon::ArrowLeft)
                 ->color('gray')
                 ->url(ListPlugins::getUrl()),
             Action::make('open_hub')
+                ->label(trans('admin/plugin.hub.open_hub'))
                 ->hiddenLabel()
                 ->tooltip(trans('admin/plugin.hub.open_hub'))
                 ->icon(TablerIcon::ExternalLink)
@@ -196,6 +198,7 @@ class BrowsePlugins extends Page implements HasTable
             ])
             ->recordActions([
                 Action::make('view')
+                    ->label(trans('filament-actions::view.single.label'))
                     ->hiddenLabel()
                     ->tooltip(trans('filament-actions::view.single.label'))
                     ->icon(TablerIcon::Eye)

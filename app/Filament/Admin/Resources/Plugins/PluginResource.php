@@ -93,6 +93,7 @@ class PluginResource extends Resource
             ])
             ->recordActions([
                 Action::make('view')
+                    ->label(trans('filament-actions::view.single.label'))
                     ->hiddenLabel()
                     ->tooltip(trans('filament-actions::view.single.label'))
                     ->icon(fn (Plugin $plugin) => $plugin->getReadme() ? TablerIcon::Eye : TablerIcon::EyeShare)
@@ -114,6 +115,7 @@ class PluginResource extends Resource
                             ->state(fn (Plugin $plugin) => $plugin->getReadme()),
                     ] : null),
                 Action::make('settings')
+                    ->label(trans('admin/plugin.settings'))
                     ->hiddenLabel()
                     ->tooltip(trans('admin/plugin.settings'))
                     ->authorize(fn (Plugin $plugin) => user()?->can('update', $plugin))
@@ -281,6 +283,7 @@ class PluginResource extends Resource
             ->headerActions([
                 Action::make('browse_hub')
                     ->label(trans('admin/plugin.hub.browse'))
+                    ->label(trans('admin/plugin.hub.browse'))
                     ->hiddenLabel()
                     ->tooltip(trans('admin/plugin.hub.browse'))
                     ->authorize(fn () => user()?->can('create', Plugin::class))
@@ -289,6 +292,7 @@ class PluginResource extends Resource
                 Action::make('import_from_file')
                     ->label(trans('admin/plugin.import_from_file'))
                     ->modalHeading(trans('admin/plugin.import_from_file'))
+                    ->label(trans('admin/plugin.import_from_file'))
                     ->hiddenLabel()
                     ->tooltip(trans('admin/plugin.import_from_file'))
                     ->authorize(fn () => user()?->can('create', Plugin::class))
@@ -334,6 +338,7 @@ class PluginResource extends Resource
                 Action::make('import_from_url')
                     ->label(trans('admin/plugin.import_from_url'))
                     ->modalHeading(trans('admin/plugin.import_from_url'))
+                    ->label(trans('admin/plugin.import_from_url'))
                     ->hiddenLabel()
                     ->tooltip(trans('admin/plugin.import_from_url'))
                     ->authorize(fn () => user()?->can('create', Plugin::class))
