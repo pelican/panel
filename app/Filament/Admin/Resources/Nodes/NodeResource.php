@@ -140,6 +140,7 @@ class NodeResource extends Resource
                 ->schema([
                     Fieldset::make()
                         ->label(trans('admin/node.node_info'))
+                        ->key('node_info', isInheritable: false)
                         ->columns(4)
                         ->columnSpanFull()
                         ->schema([
@@ -625,6 +626,7 @@ class NodeResource extends Resource
                                 ->suffix('%'),
                         ]),
                     Section::make(trans('admin/node.wings_config.title'))
+                        ->key('wings_config', isInheritable: false)
                         ->icon(TablerIcon::SettingsCog)
                         ->collapsible()
                         ->collapsed()
@@ -637,6 +639,7 @@ class NodeResource extends Resource
                                 ->color('danger')
                                 ->state(new HtmlString(trans('admin/node.wings_config.help'))),
                             Section::make(trans('admin/node.wings_config.sections.general'))
+                                ->key('wings_config_general', isInheritable: false)
                                 ->collapsible()
                                 ->columnSpanFull()
                                 ->columns(['default' => 1, 'md' => 3])
@@ -682,6 +685,7 @@ class NodeResource extends Resource
                                         ->suffix('s'),
                                 ]),
                             Section::make(trans('admin/node.wings_config.sections.ssl'))
+                                ->key('wings_config_ssl', isInheritable: false)
                                 ->collapsible()
                                 ->collapsed()
                                 ->columnSpanFull()
@@ -706,6 +710,7 @@ class NodeResource extends Resource
                                         ->dehydratedWhenHidden(),
                                 ]),
                             Section::make(trans('admin/node.wings_config.sections.system'))
+                                ->key('wings_config_system', isInheritable: false)
                                 ->collapsible()
                                 ->collapsed()
                                 ->columnSpanFull()
@@ -744,6 +749,7 @@ class NodeResource extends Resource
                                         ->placeholder(trans('admin/node.wings_config.default', ['value' => trans('admin/node.enabled')])),
                                 ]),
                             Section::make(trans('admin/node.wings_config.sections.docker_network'))
+                                ->key('wings_config_docker_network', isInheritable: false)
                                 ->collapsible()
                                 ->collapsed()
                                 ->columnSpanFull()
@@ -794,6 +800,7 @@ class NodeResource extends Resource
                                         ->placeholder('fdba:17c8:6c94::1011'),
                                 ]),
                             Section::make(trans('admin/node.wings_config.sections.docker_containers'))
+                                ->key('wings_config_docker_containers', isInheritable: false)
                                 ->collapsible()
                                 ->collapsed()
                                 ->columnSpanFull()
@@ -857,6 +864,7 @@ class NodeResource extends Resource
                                         ->splitKeys(['Tab', ',', ' ']),
                                 ]),
                             Section::make(trans('admin/node.wings_config.sections.throttles'))
+                                ->key('wings_config_throttles', isInheritable: false)
                                 ->collapsible()
                                 ->collapsed()
                                 ->columnSpanFull()
