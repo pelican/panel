@@ -137,7 +137,7 @@ it('signs out of all other devices', function () {
 
 it('signs out other devices when the password is changed', function () {
     livewire(EditProfile::class)
-        ->fillForm(['password' => 'New-Password-123!', 'passwordConfirmation' => 'New-Password-123!'])
+        ->fillForm(['password' => 'New-Password-123!', 'passwordConfirmation' => 'New-Password-123!', 'currentPassword' => 'password'])
         ->call('save')
         ->assertHasNoFormErrors();
 

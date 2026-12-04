@@ -9,6 +9,7 @@ use App\Models\UserSSHKey;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\ToggleButtons;
+use Illuminate\Support\Facades\Hash;
 
 use function Pest\Livewire\livewire;
 
@@ -235,3 +236,81 @@ it('rejects invalid allowed ips on the profile page', function (array $ips, stri
     'blank' => [[' '], 'data.allowed_ips.0'],
     'too many' => [array_map(fn ($i) => "127.0.0.$i", range(0, 50)), 'data.allowed_ips'],
 ]);
+
+it('requires the current password to change the username, email or password', function (array $changes) {
+    /** @var User $user */
+    $user = User::factory()->create(['password' => bcrypt('secret-password')]);
+
+    $this->actingAs($user);
+
+    livewire(EditProfile::class)
+        ->fillForm($changes)
+        ->call('save')
+        ->assertHasFormErrors(['currentPassword' => 'required']);
+
+    livewire(EditProfile::class)
+        ->fillForm([...$changes, 'currentPassword' => 'wrong'])
+        ->call('save')
+        ->assertHasFormErrors(['currentPassword']);
+
+    expect($user->refresh()->only(array_keys($changes)))->not->toMatchArray($changes)
+        ->and(Hash::check('secret-password', $user->password))->toBeTrue();
+})->with([
+    'username' => [['username' => 'new_username']],
+    'email' => [['email' => 'new@example.com']],
+    'password' => [['password' => 'new-password', 'passwordConfirmation' => 'new-password']],
+]);
+
+it('changes the username, email and password with the current password', function () {
+    /** @var User $user */
+    $user = User::factory()->create(['password' => bcrypt('secret-password')]);
+
+    $this->actingAs($user);
+
+    livewire(EditProfile::class)
+        ->fillForm([
+            'username' => 'new_username',
+            'email' => 'new@example.com',
+            'password' => 'new-password',
+            'passwordConfirmation' => 'new-password',
+            'currentPassword' => 'secret-password',
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->assertSet('data.currentPassword', null);
+
+    $user->refresh();
+
+    expect($user->username)->toBe('new_username')
+        ->and($user->email)->toBe('new@example.com')
+        ->and(Hash::check('new-password', $user->password))->toBeTrue();
+});
+
+it('saves other profile settings without the current password', function () {
+    /** @var User $user */
+    $user = User::factory()->create(['password' => bcrypt('secret-password')]);
+
+    $this->actingAs($user);
+
+    livewire(EditProfile::class)
+        ->fillForm(['timezone' => 'Europe/Berlin'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($user->refresh()->timezone)->toBe('Europe/Berlin');
+});
+
+it('does not ask externally managed users for a password', function () {
+    /** @var User $user */
+    $user = User::factory()->create(['is_managed_externally' => true]);
+
+    $this->actingAs($user);
+
+    livewire(EditProfile::class)
+        ->fillForm(['email' => 'new@example.com', 'timezone' => 'Europe/Berlin'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($user->refresh()->timezone)->toBe('Europe/Berlin')
+        ->and($user->email)->not->toBe('new@example.com');
+});

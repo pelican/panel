@@ -137,6 +137,7 @@ class EditProfile extends BaseEditProfile
                         ->label(trans('profile.username'))
                         ->required()
                         ->maxLength(255)
+                        ->live(debounce: 500)
                         ->unique(),
                     TextInput::make('email')
                         ->disabled(fn (User $user) => $user->is_managed_externally)
@@ -145,6 +146,7 @@ class EditProfile extends BaseEditProfile
                         ->email()
                         ->required()
                         ->maxLength(255)
+                        ->live(debounce: 500)
                         ->unique(),
                     TextInput::make('password')
                         ->hidden(fn (User $user) => $user->is_managed_externally)
@@ -165,6 +167,21 @@ class EditProfile extends BaseEditProfile
                         ->revealable(filament()->arePasswordsRevealable())
                         ->required()
                         ->visible(fn (Get $get) => filled($get('password')))
+                        ->dehydrated(false),
+                    TextInput::make('currentPassword')
+                        ->label(trans('profile.current_password'))
+                        ->password()
+                        ->prefixIcon(TablerIcon::Lock)
+                        ->revealable(filament()->arePasswordsRevealable())
+                        ->autocomplete('current-password')
+                        ->currentPassword(guard: Filament::getAuthGuard())
+                        ->required()
+                        // Same as the client API: changing the username, email or password needs the current password.
+                        ->visible(fn (Get $get, User $user) => !$user->is_managed_externally && (
+                            filled($get('password'))
+                            || $get('email') !== $user->email
+                            || $get('username') !== $user->username
+                        ))
                         ->dehydrated(false),
                     Select::make('timezone')
                         ->label(trans('profile.timezone'))
@@ -978,6 +995,8 @@ class EditProfile extends BaseEditProfile
 
     protected function afterSave(): void
     {
+        $this->data['currentPassword'] = null;
+
         if ($this->passwordChanged) {
             // Sign out every other device; they need the new password to get back in.
             $user = $this->getUser();
