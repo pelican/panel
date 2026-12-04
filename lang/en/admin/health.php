@@ -25,7 +25,7 @@ return [
         'environment' => [
             'label' => 'Environment',
             'ok' => 'Ok, Set to :actual',
-            'failed' => 'Environment is set to :actual , Expected :expected',
+            'failed' => 'Environment is set to :actual, Expected :expected',
         ],
         'nodeversions' => [
             'label' => 'Node Versions',
@@ -35,6 +35,8 @@ return [
             'no_nodes' => 'No Nodes',
             'all_up_to_date' => 'All up-to-date',
             'outdated' => ':outdated/:all outdated',
+            'incompatible' => ':incompatible/:all incompatible',
+            'failed_incompatible' => ':incompatible/:all Nodes run Wings older than :min, the minimum this Panel supports',
         ],
         'panelversion' => [
             'label' => 'Panel Version',
@@ -42,6 +44,8 @@ return [
             'failed' => 'Installed version is :currentVersion but latest is :latestVersion',
             'up_to_date' => 'Up to date',
             'outdated' => 'Outdated',
+            'unknown' => 'Unknown',
+            'unavailable' => 'The latest version could not be fetched from GitHub',
         ],
         'schedule' => [
             'label' => 'Schedule',
@@ -51,6 +55,9 @@ return [
         ],
         'useddiskspace' => [
             'label' => 'Disk Space',
+        ],
+        'queue' => [
+            'label' => 'Queue',
         ],
     ],
     'checks' => [

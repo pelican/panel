@@ -17,6 +17,8 @@ Homestead.yaml
 auth.json
 npm-debug.log
 yarn-error.log
+package-lock.json
+pnpm-lock.yaml
 /.fleet
 /.idea
 /.nova
@@ -27,3 +29,4 @@ public/assets/manifest.json
 /database/*.sqlite*
 _ide_helper*
 /.phpstorm.meta.php
+/public/hot

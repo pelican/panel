@@ -1,6 +1,5 @@
 const MAX_CONCURRENT = 3;
 const LARGE_BATCH = 500;
-const UNITS = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
 
 // Queue rows are keyed on this, since the same file can legitimately be queued twice.
 let nextEntryId = 0;
@@ -15,16 +14,6 @@ const directoryFor = (entry) =>
         .flatMap((part) => String(part ?? '').split('/'))
         .filter((part) => part !== '' && part !== '.')
         .join('/');
-
-const formatBytes = (bytes) => {
-    if (!bytes) {
-        return '0.00 B';
-    }
-
-    const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), UNITS.length - 1);
-
-    return `${(bytes / 1024 ** index).toFixed(2)} ${UNITS[index]}`;
-};
 
 /** Depth-first walk of a dropped folder, keeping the relative path of every file. */
 const walk = async (entry, path, files, directories) => {
@@ -123,6 +112,11 @@ document.addEventListener('alpine:init', () => {
             return this.queue.filter((entry) => entry.status === 'error');
         },
 
+        /** Failures worth another attempt: an oversized file is refused again on every try. */
+        get retryable() {
+            return this.failed.filter((entry) => !entry.tooLarge);
+        },
+
         get busy() {
             return this.activeWorkers > 0 || this.pendingCount > 0;
         },
@@ -175,8 +169,9 @@ document.addEventListener('alpine:init', () => {
                     progress: 0,
                     speed: 0,
                     status: tooLarge ? 'error' : 'pending',
+                    tooLarge,
                     error: tooLarge
-                        ? config.tooLarge.replace(':name', item.file.name).replace(':limit', formatBytes(limit))
+                        ? config.tooLarge.replace(':name', item.file.name).replace(':limit', this.formatBytes(limit))
                         : null,
                     xhr: null,
                 });
@@ -268,6 +263,9 @@ document.addEventListener('alpine:init', () => {
                     } else {
                         entry.status = 'error';
                         entry.error = this.daemonError(xhr);
+                        // Refused for its size by the daemon (its limit can be lower than the cached one) or by a
+                        // proxy in front of it, so another attempt would fail the same way.
+                        entry.tooLarge = xhr.status === 413 || /maximum file upload size/i.test(entry.error);
                     }
 
                     resolve();
@@ -373,13 +371,29 @@ document.addEventListener('alpine:init', () => {
         },
 
         retry(entry) {
+            this.requeue([entry]);
+        },
+
+        /** A dropped connection tends to fail a whole run of files, so they can be retried in one go. */
+        retryFailed() {
+            this.requeue(this.retryable);
+        },
+
+        requeue(entries) {
+            if (!entries.length) {
+                return;
+            }
+
             this.stopped = false;
             this.stopReason = null;
-            entry.reported = false;
-            entry.status = 'pending';
-            entry.error = null;
-            entry.progress = 0;
-            entry.speed = 0;
+
+            for (const entry of entries) {
+                entry.reported = false;
+                entry.status = 'pending';
+                entry.error = null;
+                entry.progress = 0;
+                entry.speed = 0;
+            }
 
             clearTimeout(this.closeTimer);
             this.guardUnload();
@@ -469,10 +483,39 @@ document.addEventListener('alpine:init', () => {
             this.unloadGuard = null;
         },
 
-        formatBytes,
+        formatBytes(bytes) {
+            const decimals = 2;
+            const useBinary = config.useBinaryPrefix;
+            const unit = useBinary ? 1024 : 1000;
+            const suffixes = useBinary
+                ? ['Bytes', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB', 'EiB', 'ZiB', 'YiB']
+                : ['Bytes', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
+
+            const format = (num) => {
+                const locale = (config.locale || 'en').replaceAll('_', '-');
+                const options = {
+                    minimumFractionDigits: decimals,
+                    maximumFractionDigits: decimals,
+                };
+
+                try {
+                    return new Intl.NumberFormat(locale, options).format(num);
+                } catch {
+                    return new Intl.NumberFormat('en', options).format(num);
+                }
+            };
+
+            if (!bytes) {
+                return `${format(0)} ${suffixes[0]}`;
+            }
+
+            const index = Math.min(Math.floor(Math.log(bytes) / Math.log(unit)), suffixes.length - 1);
+
+            return `${format(bytes / unit ** index)} ${suffixes[index]}`;
+        },
 
         formatSpeed(bytesPerSecond) {
-            return `${formatBytes(bytesPerSecond)}/s`;
+            return `${this.formatBytes(bytesPerSecond)}/s`;
         },
     }));
 

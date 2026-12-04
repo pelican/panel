@@ -34,6 +34,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 use Spatie\Permission\Contracts\Permission;
 
@@ -93,7 +94,7 @@ class RoleResource extends Resource
                 TextColumn::make('nodes.name')
                     ->label(trans('admin/role.nodes'))
                     ->badge()
-                    ->placeholder(trans('admin/role.all')),
+                    ->placeholder(fn (Role $role) => $role->restricted_to_nodes ? trans('admin/role.none') : trans('admin/role.all')),
                 TextColumn::make('users_count')
                     ->label(trans('admin/role.users'))
                     ->counts('users'),
@@ -137,7 +138,10 @@ class RoleResource extends Resource
                 TextInput::make('name')
                     ->label(trans('admin/role.name'))
                     ->required()
-                    ->disabled(fn (Get $get) => $get('name') === Role::ROOT_ADMIN),
+                    ->unique()
+                    // The stored role decides what is locked, the form state is set by the client.
+                    ->notIn([Role::ROOT_ADMIN], fn (?Role $record) => !$record?->isRootAdmin())
+                    ->disabled(fn (?Role $record) => $record?->isRootAdmin() ?? false),
                 TextInput::make('guard_name')
                     ->default(Role::DEFAULT_GUARD_NAME)
                     ->nullable()
@@ -145,19 +149,20 @@ class RoleResource extends Resource
                 Fieldset::make(trans('admin/role.permissions'))
                     ->columns(3)
                     ->schema($permissionSections)
-                    ->hidden(fn (Get $get) => $get('name') === Role::ROOT_ADMIN),
+                    ->hidden(fn (?Role $record) => $record?->isRootAdmin() ?? false),
                 TextEntry::make('permissions')
                     ->label(trans('admin/role.permissions'))
                     ->state(trans('admin/role.root_admin', ['role' => Role::ROOT_ADMIN]))
-                    ->visible(fn (Get $get) => $get('name') === Role::ROOT_ADMIN),
+                    ->visible(fn (?Role $record) => $record?->isRootAdmin() ?? false),
                 Select::make('nodes')
                     ->label(trans('admin/role.nodes'))
                     ->multiple()
-                    ->relationship('nodes', 'name')
+                    // Selecting only non-json fields to prevent Postgres from choking on DISTINCT JSON columns
+                    ->relationship('nodes', 'name', fn (Builder $query) => $query->select(['nodes.id', 'nodes.name']))
                     ->searchable(['name', 'fqdn'])
                     ->preload()
-                    ->hint(trans('admin/role.nodes_hint'))
-                    ->hidden(fn (Get $get) => $get('name') === Role::ROOT_ADMIN),
+                    ->hint(fn (?Role $record) => $record?->restricted_to_nodes && $record->nodes()->doesntExist() ? trans('admin/role.nodes_deleted_hint') : trans('admin/role.nodes_hint'))
+                    ->hidden(fn (?Role $record) => $record?->isRootAdmin() ?? false),
             ]);
     }
 

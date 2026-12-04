@@ -2,9 +2,12 @@
 
 namespace App\Models;
 
+use App\Contracts\LimitedToNodes;
 use App\Contracts\Validatable;
 use App\Traits\HasValidation;
+use App\Traits\LimitsToNodes;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -22,11 +25,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $nodes_count
  * @property Collection|Backup[] $backups
  * @property int|null $backups_count
+ *
+ * @method static Builder<static>|BackupHost accessibleBy(?User $user)
  */
-class BackupHost extends Model implements Validatable
+class BackupHost extends Model implements LimitedToNodes, Validatable
 {
     use HasFactory;
     use HasValidation;
+    use LimitsToNodes;
 
     public const RESOURCE_NAME = 'backup_host';
 
@@ -58,5 +64,14 @@ class BackupHost extends Model implements Validatable
     public function backups(): HasMany
     {
         return $this->hasMany(Backup::class);
+    }
+
+    /**
+     * Whether a global host (without nodes) serves any node the user can access:
+     * a node backs up to a global host when it has no host of its own.
+     */
+    public static function globalAppliesTo(User $user): bool
+    {
+        return $user->accessibleNodes()->doesntHave('backupHosts')->exists();
     }
 }

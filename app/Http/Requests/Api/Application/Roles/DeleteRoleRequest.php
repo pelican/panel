@@ -11,4 +11,6 @@ class DeleteRoleRequest extends ApplicationApiRequest
     protected ?string $resource = Role::RESOURCE_NAME;
 
     protected int $permission = AdminAcl::WRITE;
+
+    protected array $rolePermissions = ['delete'];
 }

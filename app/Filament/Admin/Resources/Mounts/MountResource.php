@@ -110,7 +110,8 @@ class MountResource extends Resource
             ->toolbarActions([
                 CreateAction::make(),
                 BulkActionGroup::make([
-                    DeleteBulkAction::make('exclude_bulk_delete'),
+                    DeleteBulkAction::make('exclude_bulk_delete')
+                        ->authorizeIndividualRecords('delete'),
                 ]),
             ])
             ->emptyStateIcon(TablerIcon::LayersLinked)
@@ -129,6 +130,7 @@ class MountResource extends Resource
                     TextInput::make('name')
                         ->label(trans('admin/mount.name'))
                         ->required()
+                        ->unique()
                         ->helperText(trans('admin/mount.name_help'))
                         ->maxLength(64)
                         ->columnSpanFull(),
@@ -149,6 +151,7 @@ class MountResource extends Resource
                             true => 'success',
                         ])
                         ->inline()
+                        ->required()
                         ->default(false),
                     ToggleButtons::make('user_mountable')
                         ->label(trans('admin/mount.user_mountable'))
@@ -167,6 +170,7 @@ class MountResource extends Resource
                             true => 'success',
                         ])
                         ->inline()
+                        ->required()
                         ->default(true),
                     TextInput::make('source')
                         ->label(trans('admin/mount.source'))
@@ -201,7 +205,10 @@ class MountResource extends Resource
                     Select::make('nodes')
                         ->multiple()
                         ->label(trans('admin/mount.nodes'))
-                        ->relationship('nodes', 'name', fn (Builder $query) => $query->whereIn('nodes.id', user()?->accessibleNodes()->pluck('id')))
+                        // Without nodes a mount is offered on every node, which a node-restricted admin may not set up.
+                        ->required(fn () => user()?->isNodeRestricted() ?? false)
+                        // Selecting only non-json fields to prevent Postgres from choking on DISTINCT JSON columns
+                        ->relationship('nodes', 'name', fn (Builder $query) => $query->select(['nodes.id', 'nodes.name'])->whereIn('nodes.id', user()?->accessibleNodes()->pluck('id')))
                         ->searchable(['name', 'fqdn'])
                         ->preload(),
                 ]),
@@ -224,12 +231,8 @@ class MountResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        $query = parent::getEloquentQuery();
-
-        return $query->where(function (Builder $query) {
-            return $query->whereHas('nodes', function (Builder $query) {
-                $query->whereIn('nodes.id', user()?->accessibleNodes()->pluck('id'));
-            })->orDoesntHave('nodes');
-        });
+        // Only the mounts the user may see, see LimitsToNodes::scopeAccessibleBy().
+        return parent::getEloquentQuery()
+            ->whereIn('mounts.id', Mount::query()->accessibleBy(user())->select('id'));
     }
 }

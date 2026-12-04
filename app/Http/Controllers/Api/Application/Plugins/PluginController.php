@@ -5,19 +5,26 @@ namespace App\Http\Controllers\Api\Application\Plugins;
 use App\Data\Api\Application\PluginData;
 use App\Enums\PluginStatus;
 use App\Exceptions\PanelException;
+use App\Helpers\ProcessEnv;
 use App\Http\Controllers\Api\Application\ApplicationApiController;
 use App\Http\Requests\Api\Application\Plugins\ImportFilePluginRequest;
+use App\Http\Requests\Api\Application\Plugins\ImportPluginRequest;
 use App\Http\Requests\Api\Application\Plugins\ReadPluginRequest;
 use App\Http\Requests\Api\Application\Plugins\UninstallPluginRequest;
+use App\Http\Requests\Api\Application\Plugins\UpdateHubCredentialsRequest;
 use App\Http\Requests\Api\Application\Plugins\WritePluginRequest;
 use App\Models\Plugin;
 use App\Services\Helpers\PluginService;
+use App\Traits\EnvironmentWriterTrait;
 use Exception;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Artisan;
 use Spatie\QueryBuilder\QueryBuilder;
 
 class PluginController extends ApplicationApiController
 {
+    use EnvironmentWriterTrait;
+
     /**
      * PluginController constructor.
      */
@@ -36,8 +43,8 @@ class PluginController extends ApplicationApiController
     public function index(ReadPluginRequest $request): array
     {
         $plugins = QueryBuilder::for(Plugin::class)
-            ->allowedFilters(['id', 'name', 'author', 'category'])
-            ->allowedSorts(['id', 'name', 'author', 'category'])
+            ->allowedFilters('id', 'name', 'author', 'category')
+            ->allowedSorts('id', 'name', 'author', 'category')
             ->paginate($request->query('per_page') ?? 10);
 
         return $this->response->collection($plugins)
@@ -66,11 +73,16 @@ class PluginController extends ApplicationApiController
      *
      * @throws Exception
      */
-    public function importFile(WritePluginRequest $request): Response
+    public function importFile(ImportPluginRequest $request): Response
     {
         throw_unless($request->hasFile('plugin'), new PanelException("No 'plugin' file in request"));
 
-        $this->pluginService->downloadPluginFromFile($request->file('plugin'));
+        $id = $this->pluginService->downloadPluginFromFile($request->file('plugin'));
+
+        // Importing over an installed plugin is an update, so reinstall it.
+        if ($this->pluginService->isInstalled($id)) {
+            $this->pluginService->installPlugin(Plugin::findOrFail($id), false);
+        }
 
         return new Response('', Response::HTTP_CREATED);
     }
@@ -84,7 +96,12 @@ class PluginController extends ApplicationApiController
      */
     public function importUrl(ImportFilePluginRequest $request): Response
     {
-        $this->pluginService->downloadPluginFromUrl($request->input('url'));
+        $id = $this->pluginService->downloadPluginFromUrl($request->input('url'));
+
+        // Importing over an installed plugin is an update, so reinstall it.
+        if ($this->pluginService->isInstalled($id)) {
+            $this->pluginService->installPlugin(Plugin::findOrFail($id), false);
+        }
 
         return new Response('', Response::HTTP_CREATED);
     }
@@ -122,7 +139,7 @@ class PluginController extends ApplicationApiController
     {
         throw_unless($plugin->isUpdateAvailable(), new PanelException("Plugin doesn't need updating"));
 
-        $this->pluginService->updatePlugin($plugin);
+        $plugin = $this->pluginService->updatePlugin($plugin);
 
         return $this->response->item($plugin)
             ->transformWith(PluginData::class)
@@ -187,5 +204,41 @@ class PluginController extends ApplicationApiController
         return $this->response->item($plugin)
             ->transformWith(PluginData::class)
             ->toArray();
+    }
+
+    /**
+     * Connect to Pelican Hub
+     *
+     * Stores the Hub URL and this panel's Hub-issued key. The key is only sent to
+     * that Hub over https, so the Hub can serve beta builds this panel was
+     * explicitly enrolled in. Called by the Hub when the panel owner enrolls it.
+     */
+    public function hub(UpdateHubCredentialsRequest $request): Response
+    {
+        $values = [
+            'PANEL_PLUGIN_HUB_URL' => rtrim($request->string('hub_url')->toString(), '/'),
+            'PANEL_PLUGIN_HUB_API_KEY' => $request->string('api_key')->toString(),
+        ];
+
+        // Values set in the server environment always win over .env, so only refuse ones that differ from them.
+        $current = [
+            'PANEL_PLUGIN_HUB_URL' => rtrim((string) config('panel.plugin.hub_url'), '/'),
+            'PANEL_PLUGIN_HUB_API_KEY' => (string) config('panel.plugin.hub_api_key'),
+        ];
+        if ($conflicts = array_diff_assoc(ProcessEnv::only($values), $current)) {
+            abort(409, trans('command/messages.environment.env_locked', ['key' => implode(', ', array_keys($conflicts))]));
+        }
+
+        $this->writeToEnvironment(ProcessEnv::except($values));
+
+        // Plugin updates run on the queue; restart workers so they pick up the key.
+        Artisan::call('queue:restart');
+
+        // Update checks cached without the key would hide beta builds until they expire.
+        foreach (Plugin::query()->pluck('id') as $pluginId) {
+            cache()->forget("plugins.$pluginId.update");
+        }
+
+        return $this->returnNoContent();
     }
 }

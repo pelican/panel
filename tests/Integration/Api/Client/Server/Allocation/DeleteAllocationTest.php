@@ -43,10 +43,9 @@ class DeleteAllocationTest extends ClientApiIntegrationTestCase
     }
 
     /**
-     * Test that an allocation is deleted if it is currently marked as the primary allocation
-     * for the server.
+     * Test that the last allocation can't be deleted, so the server always keeps a port to bind to.
      */
-    public function test_primary_allocation_can_be_deleted_from_server(): void
+    public function test_last_allocation_cannot_be_deleted_from_server(): void
     {
         /** @var Server $server */
         [$user, $server] = $this->generateTestAccount();
@@ -54,9 +53,32 @@ class DeleteAllocationTest extends ClientApiIntegrationTestCase
 
         $allocation = $server->allocation;
 
+        $this->actingAs($user)->deleteJson($this->link($allocation))
+            ->assertStatus(Response::HTTP_BAD_REQUEST)
+            ->assertJsonPath('errors.0.code', 'DisplayException')
+            ->assertJsonPath('errors.0.detail', 'You cannot delete the last allocation for this server.');
+
+        $this->assertDatabaseHas('allocations', ['id' => $allocation->id, 'server_id' => $server->id]);
+        $this->assertSame($allocation->id, $server->refresh()->allocation_id);
+    }
+
+    /**
+     * Test that deleting the primary allocation makes one of the remaining allocations
+     * the new primary allocation for the server.
+     */
+    public function test_primary_allocation_is_moved_when_deleted_from_server(): void
+    {
+        /** @var Server $server */
+        [$user, $server] = $this->generateTestAccount();
+        $server->update(['allocation_limit' => 2]);
+
+        $allocation = $server->allocation;
+        $other = Allocation::factory()->forServer($server)->create();
+
         $this->actingAs($user)->deleteJson($this->link($allocation))->assertStatus(Response::HTTP_NO_CONTENT);
 
-        $this->assertDatabaseHas('allocations', ['id' => $allocation->id, 'server_id' => null, 'notes' => null]);
+        $this->assertSame($other->id, $server->refresh()->allocation_id);
+        $this->assertDatabaseHas('activity_logs', ['event' => 'server:allocation.primary', 'properties->allocation' => $other->address]);
     }
 
     /**
@@ -79,20 +101,29 @@ class DeleteAllocationTest extends ClientApiIntegrationTestCase
         $this->assertDatabaseHas('allocations', ['id' => $allocation->id, 'server_id' => $server->id]);
     }
 
-    public function test_allocation_cannot_be_deleted_if_server_limit_is_not_defined(): void
+    /**
+     * Test that an allocation can be deleted when the server has no allocation limit, matching the
+     * Network page of the server panel.
+     */
+    #[DataProvider('emptyAllocationLimitDataProvider')]
+    public function test_allocation_can_be_deleted_if_server_limit_is_not_defined(?int $limit): void
     {
         [$user, $server] = $this->generateTestAccount();
+        $server->update(['allocation_limit' => $limit]);
 
         /** @var Allocation $allocation */
         $allocation = Allocation::factory()->forServer($server)->create(['notes' => 'Test notes']);
 
-        $this->actingAs($user)->deleteJson($this->link($allocation))
-            ->assertStatus(400)
-            ->assertJsonPath('errors.0.detail', 'You cannot delete allocations for this server: no allocation limit is set.');
+        $this->actingAs($user)->deleteJson($this->link($allocation))->assertNoContent();
 
         $allocation->refresh();
-        $this->assertNotNull($allocation->notes);
-        $this->assertEquals($server->id, $allocation->server_id);
+        $this->assertNull($allocation->notes);
+        $this->assertNull($allocation->server_id);
+    }
+
+    public static function emptyAllocationLimitDataProvider(): array
+    {
+        return ['limit 0' => [0], 'no limit' => [null]];
     }
 
     /**

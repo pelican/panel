@@ -5,9 +5,12 @@ namespace App\Services\Helpers;
 use App\Enums\PluginStatus;
 use App\Exceptions\Service\InvalidFileUploadException;
 use App\Models\Plugin;
+use App\Models\Role;
+use App\Models\User;
 use Composer\Autoload\ClassLoader;
 use Exception;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Filament\Panel;
 use Illuminate\Console\Application as ConsoleApplication;
 use Illuminate\Console\Command;
@@ -16,13 +19,14 @@ use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use JsonException;
 use Spatie\TemporaryDirectory\TemporaryDirectory;
+use Symfony\Component\ErrorHandler\Error\FatalError;
+use Throwable;
 use ZipArchive;
 
 class PluginService
@@ -31,8 +35,8 @@ class PluginService
 
     public function loadPlugins(): void
     {
-        // Don't load any plugins during tests
-        if ($this->app->runningUnitTests()) {
+        // Don't load any plugins during tests, or in safe mode where a broken plugin can't be traced
+        if ($this->app->runningUnitTests() || $this->isSafeModeActive()) {
             return;
         }
 
@@ -41,10 +45,26 @@ class PluginService
 
         $plugins = Plugin::orderBy('load_order')->get();
         foreach ($plugins as $plugin) {
+            // A crashed plugin's files are what crashed, so don't touch them at all (not even its config)
+            if ($plugin->status === PluginStatus::Crashed) {
+                continue;
+            }
+
             try {
+                // Filter out plugins that require a newer plugin api than this panel supports
+                // (only in production, so plugin developers can work on fixing their plugin locally)
+                if ($this->app->isProduction() && !$plugin->isApiVersionSupported()) {
+                    $this->setStatus($plugin, PluginStatus::Incompatible, 'This Plugin requires plugin api version ' . $plugin->effectiveApiVersion() . ' but this Panel only supports up to version ' . Plugin::SUPPORTED_API_VERSION . '!');
+
+                    continue;
+                }
+
                 // Filter out plugins that are not compatible with the current panel version
                 if (!$plugin->isCompatible()) {
-                    $this->setStatus($plugin, PluginStatus::Incompatible, 'This Plugin is only compatible with Panel version ' . $plugin->panel_version . (!$plugin->isPanelVersionStrict() ? ' or newer' : '') . ' but you are using version ' . config('app.version') . '!');
+                    // This runs during service provider registration, before the cache is bound, so it can't use
+                    // SoftwareVersionService::currentPanelVersion(). Canary always passes isCompatible(), so the
+                    // configured version is the real release version here.
+                    $this->setStatus($plugin, PluginStatus::Incompatible, 'This Plugin is only compatible with Panel version ' . $plugin->panel_version . (!$plugin->isPanelVersionStrict() ? ' or a compatible newer version' : '') . ' but you are using version ' . config('app.version') . '!');
 
                     continue;
                 } else {
@@ -125,7 +145,7 @@ class PluginService
                         $view->addNamespace($plugin->id, $views);
                     });
                 }
-            } catch (Exception $exception) {
+            } catch (Throwable $exception) {
                 $this->handlePluginException($plugin, $exception);
             }
         }
@@ -133,8 +153,8 @@ class PluginService
 
     public function loadPanelPlugins(Panel $panel): void
     {
-        // Don't load any plugins during tests
-        if ($this->app->runningUnitTests()) {
+        // Don't load any plugins during tests, or in safe mode where a broken plugin can't be traced
+        if ($this->app->runningUnitTests() || $this->isSafeModeActive()) {
             return;
         }
 
@@ -154,7 +174,7 @@ class PluginService
                 if ($plugin->status === PluginStatus::Errored) {
                     $this->enablePlugin($plugin);
                 }
-            } catch (Exception $exception) {
+            } catch (Throwable $exception) {
                 $this->handlePluginException($plugin, $exception);
             }
         }
@@ -168,26 +188,7 @@ class PluginService
      */
     public function manageComposerPackages(?array $newPackages = [], ?array $oldPackages = null): void
     {
-        $newPackages ??= [];
-
-        $plugins = Plugin::orderBy('load_order')->get();
-        foreach ($plugins as $plugin) {
-            if (!$plugin->composer_packages) {
-                continue;
-            }
-
-            if (!$plugin->shouldLoad()) {
-                continue;
-            }
-
-            try {
-                $pluginPackages = json_decode($plugin->composer_packages, true, 512, JSON_THROW_ON_ERROR);
-
-                $newPackages = array_merge($newPackages, $pluginPackages);
-            } catch (Exception $exception) {
-                report($exception);
-            }
-        }
+        $newPackages = array_merge($newPackages ?? [], $this->pluginComposerPackages());
 
         $oldPackages = collect($oldPackages)
             ->filter(fn ($version, $package) => !array_key_exists($package, $newPackages))
@@ -207,9 +208,34 @@ class PluginService
             ->toArray();
 
         if (count($newPackages) > 0) {
-            $result = Process::path(base_path())->timeout(600)->run(['composer', 'require', ...$newPackages]);
+            $result = Process::path(base_path())->timeout(600)->run(['composer', 'require', '--update-no-dev', ...$newPackages]);
             throw_if($result->failed(), new Exception('Could not require new composer packages: ' . $result->errorOutput()));
         }
+    }
+
+    /**
+     * The composer packages required by every plugin that gets loaded, as package => version constraint.
+     *
+     * @return array<string, string>
+     */
+    public function pluginComposerPackages(): array
+    {
+        $packages = [];
+
+        $plugins = Plugin::orderBy('load_order')->get();
+        foreach ($plugins as $plugin) {
+            if (!$plugin->composer_packages || !$plugin->shouldLoad()) {
+                continue;
+            }
+
+            try {
+                $packages = array_merge($packages, json_decode($plugin->composer_packages, true, 512, JSON_THROW_ON_ERROR));
+            } catch (Exception $exception) {
+                report($exception);
+            }
+        }
+
+        return $packages;
     }
 
     /** @throws Exception */
@@ -305,19 +331,31 @@ class PluginService
     }
 
     /** @throws Exception */
-    public function updatePlugin(Plugin $plugin): void
+    public function updatePlugin(Plugin $plugin): Plugin
     {
-        $downloadUrl = $plugin->getDownloadUrlForUpdate();
-        throw_unless($downloadUrl, new Exception('No download url found.'));
+        $download = $plugin->getUpdateDownload();
+        throw_unless($download, new Exception('No download url found.'));
 
-        $this->downloadPluginFromUrl($downloadUrl, $plugin->id);
+        $this->downloadPluginFromUrl($download['url'], $plugin->id, $download['sha256']);
 
         Plugin::refreshRows();
-        $plugin = $plugin->refresh();
+        $plugin = Plugin::findOrFail($plugin->id);
 
-        $this->installPlugin($plugin, false);
+        // A plugin that was never installed only gets its files swapped.
+        if ($plugin->status !== PluginStatus::NotInstalled) {
+            $this->installPlugin($plugin, false);
+        }
 
         cache()->forget("plugins.$plugin->id.update");
+
+        return $plugin;
+    }
+
+    public function isInstalled(string $id): bool
+    {
+        Plugin::refreshRows();
+
+        return Plugin::findOrFail($id)->status !== PluginStatus::NotInstalled;
     }
 
     /** @throws Exception */
@@ -328,6 +366,7 @@ class PluginService
         $this->rollbackPluginMigrations($plugin);
 
         $this->setStatus($plugin, PluginStatus::NotInstalled);
+        $this->clearDefaultTheme($plugin);
 
         if ($deleteFiles) {
             $this->deletePlugin($plugin);
@@ -411,6 +450,8 @@ class PluginService
         $pluginName = Str::lower(trim($id));
         throw_unless(preg_match('/^[a-z0-9][a-z0-9._-]*$/', $pluginName), new Exception(trans('admin/plugin.notifications.import_invalid_id')));
 
+        throw_if(in_array($pluginName, [ThemeService::Default, ThemeService::None], true), new Exception(trans('admin/plugin.notifications.import_reserved_id', ['id' => $pluginName])));
+
         // When updating a known plugin, the archive must be for that same plugin — reject a
         // mismatched id before moving anything, so an update can't overwrite a different plugin.
         throw_if($expectedId !== null && $pluginName !== $expectedId, new Exception(trans('admin/plugin.notifications.import_id_mismatch', ['expected' => $expectedId, 'actual' => $pluginName])));
@@ -424,6 +465,19 @@ class PluginService
         // backup all sit under plugins/, so each move is a same-filesystem rename.
         $rollback = null;
         if (File::isDirectory($target)) {
+            // The archive brings its own plugin.json, so keep the install state (status, load order)
+            // of the copy it replaces. Callers reinstall an installed plugin to apply its changes.
+            // A copy without meta was never installed, so drop whatever meta the archive claims.
+            // Written before the swap so a failed write leaves the existing plugin untouched.
+            $oldManifest = join_paths($target, 'plugin.json');
+            $meta = File::exists($oldManifest) ? (File::json($oldManifest)['meta'] ?? []) : [];
+            if ($meta === []) {
+                unset($data['meta']);
+            } else {
+                $data['meta'] = $meta;
+            }
+            throw_if(File::put($manifest, json_encode($data, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)) === false, new Exception('Could not write the plugin manifest.'));
+
             $rollback = plugin_path('.' . $pluginName . '.bak');
             File::deleteDirectory($rollback);
             throw_unless(File::moveDirectory($target, $rollback), new Exception('Could not set the existing plugin aside.'));
@@ -468,13 +522,18 @@ class PluginService
     }
 
     /** @throws Exception */
-    public function downloadPluginFromUrl(string $url, ?string $expectedId = null): string
+    public function downloadPluginFromUrl(string $url, ?string $expectedId = null, ?string $expectedSha256 = null): string
     {
         $basename = pathinfo($url, PATHINFO_BASENAME);
         $tmpDir = TemporaryDirectory::make()->deleteWhenDestroyed();
         $tmpPath = $tmpDir->path($basename);
 
-        $content = Http::timeout(60)->connectTimeout(5)->throw()->get($url)->body();
+        $content = HubCredentials::request($url)->timeout(60)->connectTimeout(5)->throw()->get($url)->body();
+
+        // Any advertised checksum must match, including an empty or malformed one.
+        if ($expectedSha256 !== null) {
+            throw_unless(hash_equals(strtolower($expectedSha256), hash('sha256', $content)), new InvalidFileUploadException(trans('admin/plugin.notifications.import_checksum_mismatch')));
+        }
 
         // Validate file size to prevent zip bombs
         $maxSize = config('panel.plugin.max_import_size');
@@ -499,6 +558,17 @@ class PluginService
     public function disablePlugin(string|Plugin $plugin): void
     {
         $this->setStatus($plugin, PluginStatus::Disabled);
+        $this->clearDefaultTheme($plugin);
+    }
+
+    /** A default theme that is no longer enabled would fail the settings form and, if forced, hide the theme picker for nothing. */
+    private function clearDefaultTheme(string|Plugin $plugin): void
+    {
+        $themeService = $this->app->make(ThemeService::class);
+
+        if ($themeService->getDefaultThemeId() === (is_string($plugin) ? $plugin : $plugin->id)) {
+            $themeService->setDefaultTheme(ThemeService::None);
+        }
     }
 
     /** @param array<string, mixed> $data */
@@ -533,7 +603,7 @@ class PluginService
     public function updateLoadOrder(array $order): void
     {
         foreach ($order as $i => $plugin) {
-            $plugin = Plugin::firstOrFail(str($plugin)->lower()->toString());
+            $plugin = Plugin::findOrFail(str($plugin)->lower()->toString());
 
             $this->setMetaData($plugin, [
                 'load_order' => $i,
@@ -541,16 +611,14 @@ class PluginService
         }
     }
 
-    public function hasThemePluginEnabled(): bool
+    public function hasAnyThemeEnabled(): bool
     {
-        $plugins = Plugin::orderBy('load_order')->get();
-        foreach ($plugins as $plugin) {
-            if ($plugin->isTheme() && $plugin->status === PluginStatus::Enabled) {
-                return true;
-            }
-        }
+        return Plugin::themes()->exists();
+    }
 
-        return false;
+    public function hasExclusiveThemeEnabled(): bool
+    {
+        return Plugin::themes()->get()->contains(fn (Plugin $plugin) => !$plugin->isSwitchableTheme());
     }
 
     /** @return string[] */
@@ -575,11 +643,72 @@ class PluginService
         return config('panel.plugin.dev_mode', false);
     }
 
-    private function handlePluginException(Plugin $plugin, Exception $exception): void
+    public function isSafeModeActive(): bool
+    {
+        return config('panel.plugin.safe_mode', false);
+    }
+
+    /**
+     * A fatal error, or any error while the app boots (e.g. in a plugin provider's boot()), takes
+     * every request down with it, so when one comes from a plugin's files that plugin is marked
+     * as crashed and skipped.
+     */
+    public function handlePluginCrash(Throwable $error): void
+    {
+        try {
+            $plugin = $this->crashedPluginFrom($error);
+            if (!$plugin || $plugin->status === PluginStatus::Crashed) {
+                return;
+            }
+
+            $this->setStatus($plugin, PluginStatus::Crashed, $error->getMessage());
+
+            Notification::make()
+                ->danger()
+                ->title(trans('admin/plugin.notifications.crashed'))
+                ->body($plugin->name . ': ' . $error->getMessage())
+                ->sendToDatabase(user()?->isRootAdmin() ? user() : User::role(Role::ROOT_ADMIN)->get());
+        } catch (Throwable) {
+            // Best effort, this runs while the original error is being reported.
+        }
+    }
+
+    public function crashedPluginFrom(Throwable $error): ?Plugin
+    {
+        // Once the app has booted, a plain error only breaks the request it happened in.
+        if (!$error instanceof FatalError && $this->app->isBooted()) {
+            return null;
+        }
+
+        // Resource limits can trip inside a healthy plugin on a heavy request.
+        if ($this->isDevModeActive() || Str::startsWith($error->getMessage(), ['Allowed memory size', 'Maximum execution time'])) {
+            return null;
+        }
+
+        $plugins = base_path('plugins') . DIRECTORY_SEPARATOR;
+        if (!str_starts_with($error->getFile(), $plugins)) {
+            return null;
+        }
+
+        // Dot directories are imports and backups in progress, not plugins.
+        $id = Str::before(Str::after($error->getFile(), $plugins), DIRECTORY_SEPARATOR);
+        if ($id === '' || str_starts_with($id, '.')) {
+            return null;
+        }
+
+        return Plugin::find($id);
+    }
+
+    private function handlePluginException(Plugin $plugin, Throwable $exception): void
     {
         throw_if($this->isDevModeActive(), ($exception));
 
         report($exception);
+
+        // Reporting may have already marked it as crashed, which must stick so it's skipped next time.
+        if (Plugin::find($plugin->id)?->status === PluginStatus::Crashed) {
+            return;
+        }
 
         $this->setStatus($plugin, PluginStatus::Errored, $exception->getMessage());
     }

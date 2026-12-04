@@ -7,7 +7,7 @@ use Spatie\Health\Checks\Result;
 
 class PhpVersionCheck extends Check
 {
-    public const MINIMUM_VERSION = '8.3.0';
+    public const MINIMUM_VERSION = '8.4';
 
     protected string $minimumVersion = self::MINIMUM_VERSION;
 

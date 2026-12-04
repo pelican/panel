@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Contracts\LimitedToNodes;
 use App\Contracts\Validatable;
 use App\Traits\HasValidation;
+use App\Traits\LimitsToNodes;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
@@ -35,10 +37,12 @@ use Illuminate\Database\Eloquent\Relations\MorphToMany;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Mount whereTarget($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Mount whereUserMountable($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Mount whereUuid($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Mount accessibleBy(?User $user)
  */
-class Mount extends Model implements Validatable
+class Mount extends Model implements LimitedToNodes, Validatable
 {
     use HasValidation { getRules as getValidationRules; }
+    use LimitsToNodes;
 
     /**
      * The resource name for this model when it is transformed into an
@@ -52,6 +56,17 @@ class Mount extends Model implements Validatable
      * @var string[]
      */
     protected $guarded = ['id'];
+
+    /**
+     * The database columns carry no defaults, so creating a mount without
+     * these booleans (the API marks them 'sometimes') would fail the insert.
+     *
+     * @var array<string, bool>
+     */
+    protected $attributes = [
+        'read_only' => false,
+        'user_mountable' => false,
+    ];
 
     /**
      * Rules verifying that the data being stored matches the expectations of the database.

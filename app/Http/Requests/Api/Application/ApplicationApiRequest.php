@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 use Laravel\Sanctum\TransientToken;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Webmozart\Assert\Assert;
 
 abstract class ApplicationApiRequest extends FormRequest
@@ -27,6 +29,15 @@ abstract class ApplicationApiRequest extends FormRequest
     protected int $permission = AdminAcl::NONE;
 
     /**
+     * The role permissions that a panel session should have on the defined
+     * $resource for a write request. API keys only know read and write, roles
+     * tell creating, updating and deleting apart.
+     *
+     * @var string[]
+     */
+    protected array $rolePermissions = ['update'];
+
+    /**
      * Determine if the current user is authorized to perform
      * the requested action against the API.
      *
@@ -36,22 +47,38 @@ abstract class ApplicationApiRequest extends FormRequest
     {
         throw_if(is_null($this->resource), new PanelException('An ACL resource must be defined on API requests.'));
 
+        return $this->canAccess($this->resource, $this->permission);
+    }
+
+    /**
+     * Determine if the current user may access the given resource at the given permission
+     * level, either through their API key or, for panel sessions, their role permissions.
+     */
+    protected function canAccess(string $resource, int $permission): bool
+    {
         /** @var TransientToken|ApiKey $token */
         $token = $this->user()->currentAccessToken();
 
         if ($token instanceof TransientToken) {
-            return match ($this->permission) {
-                default => false,
-                AdminAcl::READ => $this->user()->can('viewList ' . $this->resource) && $this->user()->can('view ' . $this->resource),
-                AdminAcl::WRITE => $this->user()->can('update ' . $this->resource),
-            };
+            // Role permissions only reach the nodes the role is limited to, and nothing in the
+            // application API narrows its models or lists down to those nodes.
+            throw_if(
+                $this->user()->isNodeRestricted(),
+                new AccessDeniedHttpException('Accounts limited to certain nodes cannot use the application API with a panel session.')
+            );
+
+            return AdminAcl::allowsUser($this->user(), $resource, $permission, $this->rolePermissions);
+        }
+
+        if (!$token instanceof ApiKey) {
+            return false;
         }
 
         if ($this->user()->isRootAdmin() && $token->key_type === ApiKey::TYPE_ACCOUNT) {
             return true;
         }
 
-        return AdminAcl::check($token, $this->resource, $this->permission);
+        return AdminAcl::check($token, $resource, $permission);
     }
 
     /** @return array<string, string|array<string|\Stringable|ValidationRule>> */
@@ -71,6 +98,19 @@ abstract class ApplicationApiRequest extends FormRequest
     }
 
     /**
+     * Refuse validated input that is not valid UTF-8. The "string" rule accepts any bytes, and
+     * while IsValidJson turns them away in a JSON body, a form body or the query string delivers
+     * them as sent. The API answers in JSON, which cannot carry such a value, so once stored it
+     * would make every response that includes it fail to encode.
+     */
+    protected function passedValidation(): void
+    {
+        if (json_encode($this->validator->validated()) === false && json_last_error() === JSON_ERROR_UTF8) {
+            throw new BadRequestHttpException('The data passed in the request is not valid UTF-8.');
+        }
+    }
+
+    /**
      * Returns the named route parameter and asserts that it is a real model that
      * exists in the database.
      *
@@ -86,7 +126,7 @@ abstract class ApplicationApiRequest extends FormRequest
         $value = $this->route()->parameter($key);
 
         Assert::isInstanceOf($value, $expect);
-        Assert::isInstanceOf($value, Model::class); // @phpstan-ignore staticMethod.alreadyNarrowedType
+        Assert::isInstanceOf($value, Model::class);
         Assert::true($value->exists);
 
         /* @var T $value */

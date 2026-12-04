@@ -24,22 +24,29 @@
 |
 */
 
+use App\Enums\RolePermissionModels;
 use App\Models\ActivityLog;
 use App\Models\Allocation;
 use App\Models\Egg;
 use App\Models\Node;
+use App\Models\Role;
 use App\Models\Server;
 use App\Models\Subuser;
 use App\Models\User;
 use App\Tests\Integration\IntegrationTestCase;
+use Illuminate\Database\Eloquent\Model;
 use Ramsey\Uuid\Uuid;
+use Spatie\Permission\Models\Permission;
 
 expect()->extend('toBeOne', function () {
     return $this->toBe(1);
 });
 
-expect()->extend('toLogActivities', function (int $times) {
-    expect(ActivityLog::count())->toBe($times);
+expect()->extend('toLogActivities', function (int $times, ?Model $actor = null) {
+    // Scoped to an actor so anonymous audit rows from fixture setup don't count.
+    $query = $actor ? ActivityLog::forActor($actor) : ActivityLog::query();
+
+    expect($query->count())->toBe($times);
 });
 
 uses(IntegrationTestCase::class)->in('Feature', 'Filament');
@@ -174,4 +181,25 @@ function getBungeecordEgg(): Egg
     $egg = Egg::query()->where('author', 'panel@example.com')->where('name', 'Bungeecord')->firstOrFail();
 
     return $egg;
+}
+
+/**
+ * An administrator with every admin permission on the model, limited to the given nodes.
+ */
+function nodeRestrictedAdmin(RolePermissionModels $model, Node ...$nodes): User
+{
+    $role = Role::factory()->create(['name' => "Restricted {$model->value} admin " . Uuid::uuid4(), 'guard_name' => 'web']);
+    $role->givePermissionTo(array_map(fn (string $permission) => Permission::findOrCreate($permission, 'web'), [
+        $model->viewAny(),
+        $model->view(),
+        $model->create(),
+        $model->update(),
+        $model->delete(),
+    ]));
+    $role->nodes()->sync(array_map(fn (Node $node) => $node->id, $nodes));
+
+    [$user] = generateTestAccount();
+    $user->syncRoles($role);
+
+    return $user;
 }

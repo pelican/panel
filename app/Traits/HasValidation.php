@@ -2,10 +2,8 @@
 
 namespace App\Traits;
 
-use App\Observers\ValidationObserver;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
@@ -14,7 +12,6 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Validator;
 
-#[ObservedBy([ValidationObserver::class])]
 trait HasValidation
 {
     /**
@@ -90,6 +87,8 @@ trait HasValidation
             return;
         }
 
+        $mutatedAttributes = $this->getMutatedAttributes();
+
         $validator = $this->getValidator();
         $validator->setData(
             // Trying to do self::toArray() here will leave out keys based on the whitelist/blacklist
@@ -97,7 +96,7 @@ trait HasValidation
             // properly be validated.
             $this->addCastAttributesToArray(
                 $this->getAttributes(),
-                $this->getMutatedAttributes()
+                array_combine($mutatedAttributes, $mutatedAttributes)
             )
         );
 

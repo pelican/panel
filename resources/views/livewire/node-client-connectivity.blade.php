@@ -3,7 +3,7 @@
         status: 'loading',
         async check() {
             try {
-                await fetch('{{ $httpUrl }}', { mode: 'no-cors', signal: AbortSignal.timeout(5000) });
+                await fetch(@js($httpUrl), { mode: 'no-cors', signal: AbortSignal.timeout(5000) });
             } catch (e) {
                 this.status = 'offline';
                 return;
@@ -17,7 +17,7 @@
                             reject(new Error('timeout'));
                         }, 10000);
 
-                        const ws = new WebSocket('{{ $wsUrl }}');
+                        const ws = new WebSocket(@js($wsUrl));
 
                         ws.onerror = () => {
                             clearTimeout(timeout);
@@ -25,8 +25,17 @@
                             reject(new Error('ws_error'));
                         };
 
+                        // Wings closes a suspended server's socket with 4409 before auth,
+                        // which still proves the websocket reached Wings
+                        ws.onclose = (event) => {
+                            if (event.code === 4409) {
+                                clearTimeout(timeout);
+                                resolve();
+                            }
+                        };
+
                         ws.onopen = () => {
-                            ws.send(JSON.stringify({ event: 'auth', args: ['{{ $wsToken }}'] }));
+                            ws.send(JSON.stringify({ event: 'auth', args: [@js($wsToken)] }));
                         };
 
                         ws.onmessage = (event) => {

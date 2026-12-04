@@ -13,6 +13,8 @@
         'tokenFailed' => trans('server/file.actions.upload.token_failed'),
         'sessionExpired' => trans('server/file.actions.upload.session_expired'),
         'cancelled' => trans('server/file.actions.upload.cancelled'),
+        'useBinaryPrefix' => config('panel.use_binary_prefix'),
+        'locale' => user()?->language ?? 'en',
     ]))"
     @server-file-upload.window="enqueue($event.detail)"
     @keydown.escape.window="open &amp;&amp; (busy ? (minimized = true) : close())"
@@ -43,7 +45,7 @@
         <div
             x-trap.noscroll="open && !minimized"
             role="dialog"
-            aria-modal="true"
+            :aria-modal="open && !minimized ? 'true' : null"
             aria-labelledby="file-upload-heading"
             class="flex max-h-[50vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg bg-white shadow-xl dark:bg-gray-800"
         >
@@ -59,6 +61,13 @@
                 </h3>
 
                 <div class="flex items-center gap-2">
+                    <button
+                        type="button"
+                        x-show="retryable.length && !confirming"
+                        @click="retryFailed()"
+                        class="text-sm font-medium text-primary-600 dark:text-primary-400"
+                        x-text="@js(trans('server/file.actions.upload.retry_failed')).replace(':count', retryable.length)"
+                    ></button>
                     <button
                         type="button"
                         x-show="busy"

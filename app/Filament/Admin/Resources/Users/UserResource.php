@@ -48,6 +48,7 @@ use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Colors\Color;
 use Filament\Tables\Columns\IconColumn;
@@ -296,13 +297,18 @@ class UserResource extends Resource
                                         return $path;
                                     }
                                 })
-                                ->deleteUploadedFileUsing(function (FileUpload $fileUpload, $file) {
+                                ->deleteUploadedFileUsing(function (FileUpload $fileUpload, $file, ?User $user) {
                                     if ($file instanceof TemporaryUploadedFile) {
                                         return $file->delete();
                                     }
 
-                                    if ($fileUpload->getDisk()->exists($file)) {
-                                        return $fileUpload->getDisk()->delete($file);
+                                    if (!$user) {
+                                        return null;
+                                    }
+
+                                    $path = $fileUpload->getDirectory() . '/' . $user->id . '.png';
+                                    if ($fileUpload->getDisk()->exists($path)) {
+                                        return $fileUpload->getDisk()->delete($path);
                                     }
                                 }),
                         ]),
@@ -400,10 +406,12 @@ class UserResource extends Resource
                                         $key = $items[$arguments['item']] ?? null;
 
                                         if ($key) {
-                                            $apiKey = ApiKey::find($key['id']);
-                                            if ($apiKey?->exists()) {
+                                            $apiKey = $user?->apiKeys()->find($key['id'] ?? null);
+                                            if ($apiKey) {
                                                 $apiKey->delete();
 
+                                                // The audit:apiKey.delete row stays out of the owner's feed, so
+                                                // this is the one they see, same as deleting it themselves.
                                                 Activity::event('user:api-key.delete')
                                                     ->actor(user())
                                                     ->subject($user)
@@ -423,12 +431,12 @@ class UserResource extends Resource
                                         ->hiddenLabel()
                                         ->state(fn (ApiKey $key) => $key->memo),
                                 ])
-                                ->visible(fn (User $user) => $user->apiKeys()->exists()),
+                                ->visible(fn (?User $user) => $user?->apiKeys()->exists() ?? false),
 
                             TextEntry::make('no_api_keys')
                                 ->state(trans('profile.no_api_keys'))
                                 ->hiddenLabel()
-                                ->visible(fn (User $user) => !$user->apiKeys()->exists()),
+                                ->visible(fn (Get $get) => blank($get('api_keys'))),
                         ]),
                     Section::make(trans('profile.ssh_keys'))->columnSpan(2)
                         ->schema([
@@ -443,8 +451,8 @@ class UserResource extends Resource
                                         $items = $component->getState();
                                         $key = $items[$arguments['item']];
 
-                                        $sshKey = UserSSHKey::find($key['id'] ?? null);
-                                        if ($sshKey->exists()) {
+                                        $sshKey = $user->sshKeys()->find($key['id'] ?? null);
+                                        if ($sshKey) {
                                             $sshKey->delete();
 
                                             Activity::event('user:ssh-key.delete')
@@ -467,12 +475,12 @@ class UserResource extends Resource
                                         ->hiddenLabel()
                                         ->state(fn (UserSSHKey $key) => "SHA256:{$key->fingerprint}"),
                                 ])
-                                ->visible(fn (User $user) => $user->sshKeys()->exists()),
+                                ->visible(fn (?User $user) => $user?->sshKeys()->exists() ?? false),
 
                             TextEntry::make('no_ssh_keys')
                                 ->state(trans('profile.no_ssh_keys'))
                                 ->hiddenLabel()
-                                ->visible(fn (User $user) => !$user->sshKeys()->exists()),
+                                ->visible(fn (Get $get) => blank($get('ssh_keys'))),
                         ]),
                 ]),
             Tab::make('activity')
@@ -487,8 +495,9 @@ class UserResource extends Resource
                         ->deletable(false)
                         ->addable(false)
                         ->relationship(null, function (Builder $query) {
-                            $query->orderByDesc('timestamp');
+                            $query->with('actor')->orderByDesc('timestamp')->limit(50);
                         })
+
                         ->schema([
                             TextEntry::make('log')
                                 ->hiddenLabel()

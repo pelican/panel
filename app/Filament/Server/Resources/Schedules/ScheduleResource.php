@@ -101,7 +101,7 @@ class ScheduleResource extends Resource
                 Section::make(trans('server/schedule.cron'))
                     ->description(function (Get $get) {
                         try {
-                            $nextRun = Utilities::getScheduleNextRunDate($get('cron_minute'), $get('cron_hour'), $get('cron_day_of_month'), $get('cron_month'), $get('cron_day_of_week'))->timezone(user()->timezone ?? 'UTC');
+                            $nextRun = Utilities::getScheduleNextRunDate((string) $get('cron_minute'), (string) $get('cron_hour'), (string) $get('cron_day_of_month'), (string) $get('cron_month'), (string) $get('cron_day_of_week'), user()->timezone ?? 'UTC')->timezone(user()->timezone ?? 'UTC');
                         } catch (Exception) {
                             $nextRun = trans('server/schedule.invalid');
                         }
@@ -149,6 +149,7 @@ class ScheduleResource extends Resource
                                     $set('cron_day_of_week', '*');
                                 }),
                             CronPresetAction::make('exclude_every_x_hours')
+                                ->label(trans('server/schedule.time.every_hour'))
                                 ->color(fn (Get $get) => $get('cron_minute') == '0'
                                                     && str($get('cron_hour'))->startsWith('*/')
                                                     && $get('cron_day_of_month') == '*'
@@ -171,6 +172,7 @@ class ScheduleResource extends Resource
                                     $set('cron_day_of_week', '*');
                                 }),
                             CronPresetAction::make('exclude_every_x_days')
+                                ->label(trans('server/schedule.time.every_day'))
                                 ->color(fn (Get $get) => $get('cron_minute') == '0'
                                                     && $get('cron_hour') == '0'
                                                     && str($get('cron_day_of_month'))->startsWith('*/')
@@ -193,6 +195,7 @@ class ScheduleResource extends Resource
                                     $set('cron_day_of_week', '*');
                                 }),
                             CronPresetAction::make('exclude_every_x_months')
+                                ->label(trans('server/schedule.time.every_month'))
                                 ->color(fn (Get $get) => $get('cron_minute') == '0'
                                                     && $get('cron_hour') == '0'
                                                     && $get('cron_day_of_month') == '1'
@@ -215,6 +218,7 @@ class ScheduleResource extends Resource
                                     $set('cron_day_of_week', '*');
                                 }),
                             CronPresetAction::make('exclude_every_x_day_of_week')
+                                ->label(trans('server/schedule.time.every_day_of_week'))
                                 ->color(fn (Get $get) => $get('cron_minute') == '0'
                                                     && $get('cron_hour') == '0'
                                                     && $get('cron_day_of_month') == '*'
@@ -312,7 +316,8 @@ class ScheduleResource extends Resource
                     ->searchable(),
                 TextColumn::make('cron')
                     ->label(trans('server/schedule.cron'))
-                    ->state(fn (Schedule $schedule) => $schedule->cron_minute . ' ' . $schedule->cron_hour . ' ' . $schedule->cron_day_of_month . ' ' . $schedule->cron_month . ' ' . $schedule->cron_day_of_week),
+                    ->state(fn (Schedule $schedule) => $schedule->cron_minute . ' ' . $schedule->cron_hour . ' ' . $schedule->cron_day_of_month . ' ' . $schedule->cron_month . ' ' . $schedule->cron_day_of_week)
+                    ->description(fn (Schedule $schedule) => $schedule->timezone),
                 TextColumn::make('status')
                     ->label(trans('server/schedule.status'))
                     ->state(fn (Schedule $schedule) => $schedule->status->getLabel())
@@ -379,10 +384,10 @@ class ScheduleResource extends Resource
         ];
     }
 
-    public static function getNextRun(string $minute, string $hour, string $dayOfMonth, string $month, string $dayOfWeek): Carbon
+    public static function getNextRun(string $minute, string $hour, string $dayOfMonth, string $month, string $dayOfWeek, string $timezone = 'UTC'): Carbon
     {
         try {
-            return Utilities::getScheduleNextRunDate($minute, $hour, $dayOfMonth, $month, $dayOfWeek);
+            return Utilities::getScheduleNextRunDate($minute, $hour, $dayOfMonth, $month, $dayOfWeek, $timezone);
         } catch (Exception) {
             Notification::make()
                 ->title(trans('server/schedule.notification_invalid_cron'))

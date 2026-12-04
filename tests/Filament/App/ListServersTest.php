@@ -1,13 +1,34 @@
 <?php
 
 use App\Enums\CustomizationKey;
+use App\Enums\SubuserPermission;
 use App\Filament\App\Resources\Servers\Pages\ListServers;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 
 use function Pest\Livewire\livewire;
 
 beforeEach(function () {
     Filament::setCurrentPanel('app');
+});
+
+it('asks an unreachable node only once while rendering the server list', function () {
+    [$user, $first] = generateTestAccount();
+    $user->setCustomization(CustomizationKey::DashboardLayout, 'table');
+    foreach (range(1, 2) as $ignored) {
+        createServerModel(['user_id' => $user->id, 'node_id' => $first->node_id]);
+    }
+    Http::fake(['*' => Http::failedConnection()]);
+
+    $this->actingAs($user);
+
+    // The list layout shows each server's condition and CPU, memory and disk usage.
+    livewire(ListServers::class)->assertSuccessful();
+
+    // One request for all three servers. The node's system information is fetched once per node anyway.
+    $serverRequests = Http::recorded(fn ($request) => str_contains($request->url(), '/api/servers/'));
+    expect($serverRequests)->toHaveCount(1);
 });
 
 it('persists a valid per-page selection to the user customization', function () {
@@ -83,4 +104,125 @@ it('keeps separate session per-page values for grid and list layouts', function 
 
     livewire(ListServers::class)
         ->assertSet('tableRecordsPerPage', 20);
+});
+
+function powerRequest(string $uuid, string $action): Closure
+{
+    return fn ($request) => str_ends_with($request->url(), "/api/servers/$uuid/power") && $request['action'] === $action;
+}
+
+it('forbids power actions on a server the user has no access to', function () {
+    Http::fake(['*' => Http::response(['state' => 'running', 'utilization' => []])]);
+
+    [$user] = generateTestAccount();
+    $server = createServerModel();
+
+    $this->actingAs($user);
+
+    livewire(ListServers::class)
+        ->call('powerAction', $server->id, 'kill')
+        ->assertForbidden();
+
+    Http::assertNotSent(powerRequest($server->uuid, 'kill'));
+});
+
+it('forbids power actions the subuser lacks permission for', function () {
+    Http::fake(['*' => Http::response(['state' => 'running', 'utilization' => []])]);
+
+    [$user, $server] = generateTestAccount([SubuserPermission::ControlStart]);
+
+    $this->actingAs($user);
+
+    livewire(ListServers::class)
+        ->call('powerAction', $server->id, 'stop')
+        ->assertForbidden();
+
+    Http::assertNotSent(powerRequest($server->uuid, 'stop'));
+});
+
+it('rejects unknown power actions', function () {
+    Http::fake(['*' => Http::response(['state' => 'running', 'utilization' => []])]);
+
+    [$user, $server] = generateTestAccount();
+
+    $this->actingAs($user);
+
+    livewire(ListServers::class)
+        ->call('powerAction', $server->id, 'explode')
+        ->assertStatus(422);
+
+    Http::assertNotSent(fn ($request) => str_ends_with($request->url(), "/api/servers/{$server->uuid}/power"));
+});
+
+it('sends power actions for a server the user owns', function () {
+    Http::fake(['*' => Http::response(['state' => 'running', 'utilization' => []])]);
+
+    [$user, $server] = generateTestAccount();
+
+    $this->actingAs($user);
+
+    livewire(ListServers::class)
+        ->call('powerAction', $server->id, 'start')
+        ->assertSuccessful();
+
+    Http::assertSent(powerRequest($server->uuid, 'start'));
+});
+
+it('logs power activity so server webhooks fire', function () {
+    Http::fake(['*' => Http::response(['state' => 'running', 'utilization' => []])]);
+
+    [$user, $server] = generateTestAccount();
+
+    $this->actingAs($user);
+
+    livewire(ListServers::class)
+        ->call('powerAction', $server->id, 'stop')
+        ->assertSuccessful();
+
+    $this->assertActivityFor('server:power.stop', $user, $server);
+});
+
+it('hides the server tabs when the user has no access to others\' servers', function (?string $tab) {
+    [$user, $server] = generateTestAccount();
+
+    $this->actingAs($user);
+
+    livewire(ListServers::class, ['activeTab' => $tab])
+        ->assertDontSee(trans('server/dashboard.tabs.other'))
+        ->assertCanSeeTableRecords([$server]);
+})->with([null, 'other', 'all']);
+
+it('shows the server tabs when the user is a subuser on another server', function () {
+    [$user] = generateTestAccount([SubuserPermission::ControlStart]);
+
+    $this->actingAs($user);
+
+    livewire(ListServers::class)
+        ->assertSee(trans('server/dashboard.tabs.other'));
+});
+
+it('does not query per row in the list layout', function () {
+    Http::fake(['*' => Http::response(['state' => 'running', 'utilization' => []])]);
+
+    [$user] = generateTestAccount();
+    $user->setCustomization(CustomizationKey::DashboardLayout, 'table');
+
+    $this->actingAs($user);
+
+    $count = function () {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        livewire(ListServers::class)->assertSuccessful();
+
+        return count(DB::getQueryLog());
+    };
+
+    $count(); // Warm the permission and settings caches.
+    $baseline = $count();
+
+    foreach (range(1, 9) as $ignored) {
+        createServerModel(['owner_id' => $user->id]);
+    }
+
+    expect($count())->toBe($baseline);
 });

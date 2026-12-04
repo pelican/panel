@@ -2,21 +2,17 @@
 
 namespace App\Http\Controllers\Api\Application;
 
+use App\Data\Api\IncludeContext;
 use App\Data\Api\PanelResponse;
-use App\Extensions\Spatie\Fractalistic\Fractal;
 use App\Http\Controllers\Controller;
-use App\Transformers\Api\Application\BaseTransformer;
 use Illuminate\Container\Container;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
-use Webmozart\Assert\Assert;
 
 abstract class ApplicationApiController extends Controller
 {
     protected Request $request;
-
-    protected Fractal $fractal;
 
     protected PanelResponse $response;
 
@@ -35,9 +31,6 @@ abstract class ApplicationApiController extends Controller
             return trim($value);
         })->filter()->toArray();
 
-        $this->fractal->parseIncludes($includes);
-        $this->fractal->limitRecursion(2);
-
         $this->response->parseIncludes($includes);
         $this->response->limitRecursion(2);
     }
@@ -46,28 +39,45 @@ abstract class ApplicationApiController extends Controller
      * Perform dependency injection of certain classes needed for core functionality
      * without littering the constructors of classes that extend this abstract.
      */
-    public function loadDependencies(Fractal $fractal, PanelResponse $response, Request $request): void
+    public function loadDependencies(PanelResponse $response, Request $request): void
     {
-        $this->fractal = $fractal;
         $this->response = $response;
         $this->request = $request;
     }
 
     /**
-     * Return an instance of an application transformer.
+     * Returns the parsed includes for this request.
      *
-     * @template T of \App\Transformers\Api\Application\BaseTransformer
-     *
-     * @param  class-string<T>  $abstract
-     * @return T
-     *
-     * @noinspection PhpDocSignatureInspection
+     * @return array<array-key, mixed>
      */
-    public function getTransformer(string $abstract)
+    protected function parseIncludes(): array
     {
-        Assert::subclassOf($abstract, BaseTransformer::class);
+        $includes = $this->request->query('include') ?? [];
 
-        return $abstract::fromRequest($this->request);
+        if (!is_string($includes)) {
+            return $includes;
+        }
+
+        return array_map(function ($item) {
+            return trim($item);
+        }, explode(',', $includes));
+    }
+
+    /**
+     * The requested includes the API key may read, so list endpoints don't eager load
+     * relations the response will null out anyway.
+     *
+     * @param  array<string, string>  $resources  include name => ACL resource it needs
+     * @return string[]
+     */
+    protected function readableIncludes(array $resources): array
+    {
+        $context = new IncludeContext($this->request);
+
+        return array_values(array_filter(
+            array_intersect($this->parseIncludes(), array_keys($resources)),
+            fn (string $include) => $context->allowsAdmin($resources[$include]),
+        ));
     }
 
     /**

@@ -8,14 +8,20 @@ use App\Models\Backup;
 use App\Models\BackupHost;
 use App\Models\User;
 use App\Repositories\Daemon\DaemonBackupRepository;
+use Aws\Credentials\CredentialsInterface;
+use Aws\S3\Exception\S3Exception;
 use Aws\S3\S3Client;
+use Aws\Signature\S3SignatureV4;
 use Carbon\CarbonImmutable;
 use Exception;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\StateCasts\BooleanStateCast;
+use Illuminate\Container\Container;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Log;
+use Psr\Http\Message\RequestInterface;
 
 final class S3BackupSchema extends BackupAdapterSchema
 {
@@ -30,12 +36,41 @@ final class S3BackupSchema extends BackupAdapterSchema
             $config['credentials'] = Arr::only($config, ['key', 'secret', 'token']);
         }
 
-        return new S3Client($config);
+        // Some providers (e.g. Hetzner) only accept query string auth, so sign every request like a presigned url.
+        if (Arr::pull($config, 'use_presigned_requests')) {
+            $config['signature_provider'] = fn (string $version, string $service, string $region) => new class($service, $region) extends S3SignatureV4
+            {
+                /** @param ?string $signingService */
+                public function signRequest(RequestInterface $request, CredentialsInterface $credentials, $signingService = null): RequestInterface
+                {
+                    return $this->presign($request, $credentials, '+5 minutes');
+                }
+            };
+        }
+
+        // Resolved through the container so tests can stand in for the bucket.
+        return Container::getInstance()->make(S3Client::class, ['args' => $config]);
     }
 
     public function getId(): string
     {
         return 's3';
+    }
+
+    /**
+     * The key of a backup's archive in the bucket.
+     */
+    public function objectKey(Backup $backup): string
+    {
+        return "{$backup->sourceServerUuid()}/$backup->uuid.tar.gz";
+    }
+
+    /**
+     * The key of the server configuration stored next to an archive.
+     */
+    public static function configKey(string $archiveKey): string
+    {
+        return preg_replace('/\.tar\.gz$/', '', $archiveKey) . '.pelicanconfig.json';
     }
 
     public function createBackup(Backup $backup): void
@@ -47,26 +82,123 @@ final class S3BackupSchema extends BackupAdapterSchema
     {
         $client = $this->createClient($backup->backupHost);
 
+        // A backup that did not complete has no object in the bucket, only the parts of its
+        // multipart upload. Deleting the object does not remove those, and the upload_id is
+        // lost together with the backup, so the upload has to be aborted here.
+        if (!$backup->is_successful) {
+            try {
+                $this->abortMultipartUpload($client, $backup);
+            } catch (S3Exception $exception) {
+                // An unsuccessful backup is deleted even when the bucket refuses, so this is the
+                // last record of the upload: log it so the parts can still be removed by hand.
+                Log::warning('Could not abort the multipart upload of a deleted backup.', [
+                    'bucket' => $backup->backupHost->configuration['bucket'],
+                    'key' => $this->objectKey($backup),
+                    'upload_id' => $backup->upload_id,
+                    'error' => $exception->getAwsErrorCode(),
+                ]);
+            }
+        }
+
         $client->deleteObject([
             'Bucket' => $backup->backupHost->configuration['bucket'],
-            'Key' => "{$backup->server->uuid}/$backup->uuid.tar.gz",
+            'Key' => $this->objectKey($backup),
         ]);
+
+        if ($backup->pelican_config) {
+            $client->deleteObject([
+                'Bucket' => $backup->backupHost->configuration['bucket'],
+                'Key' => self::configKey($this->objectKey($backup)),
+            ]);
+        }
+    }
+
+    /**
+     * Aborts the multipart upload of the given backup, if there is one, which removes
+     * the parts uploaded so far. An upload that no longer exists is not an error.
+     */
+    private function abortMultipartUpload(S3Client $client, Backup $backup): void
+    {
+        if (empty($backup->upload_id)) {
+            return;
+        }
+
+        try {
+            $client->abortMultipartUpload([
+                'Bucket' => $backup->backupHost->configuration['bucket'],
+                'Key' => $this->objectKey($backup),
+                'UploadId' => $backup->upload_id,
+            ]);
+        } catch (S3Exception $exception) {
+            if ($exception->getAwsErrorCode() !== 'NoSuchUpload') {
+                throw $exception;
+            }
+        }
+    }
+
+    /**
+     * Stores the backup's server configuration next to its archive, so the
+     * server can be restored from the bucket even without the Panel's record.
+     */
+    public function storeConfig(Backup $backup): void
+    {
+        if (!$backup->pelican_config) {
+            return;
+        }
+
+        $this->createClient($backup->backupHost)->putObject([
+            'Bucket' => $backup->backupHost->configuration['bucket'],
+            'Key' => self::configKey($this->objectKey($backup)),
+            'Body' => json_encode($backup->pelican_config, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES),
+            'ContentType' => 'application/json',
+        ]);
+    }
+
+    /**
+     * Reads the server configuration stored next to the archive with the given
+     * key. Returns null when there is none.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function readConfig(BackupHost $backupHost, string $archiveKey): ?array
+    {
+        try {
+            $result = $this->createClient($backupHost)->getObject([
+                'Bucket' => $backupHost->configuration['bucket'],
+                'Key' => self::configKey($archiveKey),
+            ]);
+        } catch (Exception) {
+            return null;
+        }
+
+        $config = json_decode((string) $result['Body'], true);
+
+        return is_array($config) ? $config : null;
+    }
+
+    /**
+     * A presigned link for downloading any object in the bucket, used to
+     * restore a server from a backup.
+     */
+    public function getObjectLink(BackupHost $backupHost, string $key, int $minutes = 5): string
+    {
+        $client = $this->createClient($backupHost);
+
+        $request = $client->createPresignedRequest(
+            $client->getCommand('GetObject', [
+                'Bucket' => $backupHost->configuration['bucket'],
+                'Key' => $key,
+                'ContentType' => 'application/x-gzip',
+            ]),
+            CarbonImmutable::now()->addMinutes($minutes)
+        );
+
+        return $request->getUri()->__toString();
     }
 
     public function getDownloadLink(Backup $backup, User $user): string
     {
-        $client = $this->createClient($backup->backupHost);
-
-        $request = $client->createPresignedRequest(
-            $client->getCommand('GetObject', [
-                'Bucket' => $backup->backupHost->configuration['bucket'],
-                'Key' => "{$backup->server->uuid}/$backup->uuid.tar.gz",
-                'ContentType' => 'application/x-gzip',
-            ]),
-            CarbonImmutable::now()->addMinutes(5)
-        );
-
-        return $request->getUri()->__toString();
+        return $this->getObjectLink($backup->backupHost, $this->objectKey($backup));
     }
 
     /** @return Component[] */
@@ -97,6 +229,15 @@ final class S3BackupSchema extends BackupAdapterSchema
                 ->offColor('danger')
                 ->live()
                 ->stateCast(new BooleanStateCast(false)),
+            Toggle::make('configuration.use_presigned_requests')
+                ->label(trans('admin/setting.backup.s3.use_presigned_requests'))
+                ->helperText(trans('admin/setting.backup.s3.use_presigned_requests_help'))
+                ->inline(false)
+                ->onIcon(TablerIcon::Check)
+                ->offIcon(TablerIcon::X)
+                ->onColor('success')
+                ->offColor('danger')
+                ->stateCast(new BooleanStateCast(false)),
         ];
     }
 
@@ -108,7 +249,7 @@ final class S3BackupSchema extends BackupAdapterSchema
         // Params for generating the presigned urls
         $params = [
             'Bucket' => $backup->backupHost->configuration['bucket'],
-            'Key' => "{$backup->server->uuid}/$backup->uuid.tar.gz",
+            'Key' => $this->objectKey($backup),
             'ContentType' => 'application/x-gzip',
         ];
 
@@ -118,6 +259,9 @@ final class S3BackupSchema extends BackupAdapterSchema
         }
 
         $client = $this->createClient($backup->backupHost);
+
+        // The upload_id is overwritten below, so abort the upload of an earlier request first.
+        $this->abortMultipartUpload($client, $backup);
 
         // Execute the CreateMultipartUpload request
         $result = $client->execute($client->getCommand('CreateMultipartUpload', $params));
@@ -177,14 +321,15 @@ final class S3BackupSchema extends BackupAdapterSchema
 
         $params = [
             'Bucket' => $backup->backupHost->configuration['bucket'],
-            'Key' => "{$backup->server->uuid}/$backup->uuid.tar.gz",
+            'Key' => $this->objectKey($backup),
             'UploadId' => $backup->upload_id,
         ];
 
         $client = $this->createClient($backup->backupHost);
 
         if (!$successful) {
-            $client->execute($client->getCommand('AbortMultipartUpload', $params));
+            // The upload may already be gone, for example when a later parts request aborted it.
+            $this->abortMultipartUpload($client, $backup);
 
             return;
         }

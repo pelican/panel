@@ -2,6 +2,7 @@
 
 namespace App\Tests\Integration\Api\Client;
 
+use App\Enums\RolePermissionModels;
 use App\Enums\SubuserPermission;
 use App\Models\Allocation;
 use App\Models\Role;
@@ -9,6 +10,7 @@ use App\Models\Server;
 use App\Models\Subuser;
 use App\Models\User;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Spatie\Permission\Models\Permission;
 
 class ClientControllerTest extends ClientApiIntegrationTestCase
 {
@@ -330,6 +332,147 @@ class ClientControllerTest extends ClientApiIntegrationTestCase
         $response->assertJsonCount(1, 'data.0.attributes.relationships.allocations.data');
         $response->assertJsonPath('data.0.attributes.relationships.allocations.data.0.attributes.id', $server->allocation->id);
         $response->assertJsonPath('data.0.attributes.relationships.allocations.data.0.attributes.notes', null);
+    }
+
+    /**
+     * Test that ?filter[*] only searches the allocations that are returned to the user: all of
+     * them with the allocation.read permission and only the primary one without it.
+     */
+    public function test_additional_allocations_are_only_searchable_with_read_permission(): void
+    {
+        /** @var Server $server */
+        [$user, $server] = $this->generateTestAccount([SubuserPermission::WebsocketConnect]);
+        $server->allocation->update(['ip' => '192.168.1.1', 'port' => 25565]);
+
+        Allocation::factory()->create(['node_id' => $server->node_id, 'server_id' => $server->id, 'ip' => '192.168.1.2', 'port' => 47206]);
+
+        foreach (['192.168.1.2', '192.168.1.2:47206', '192.168.1.2:4', ':47206', ':4'] as $search) {
+            $this->actingAs($user)->getJson('/api/client?filter[*]=' . $search)
+                ->assertOk()
+                ->assertJsonCount(0, 'data');
+        }
+
+        foreach (['192.168.1.1', '192.168.1.1:25565', ':255'] as $search) {
+            $this->actingAs($user)->getJson('/api/client?filter[*]=' . $search)
+                ->assertOk()
+                ->assertJsonCount(1, 'data')
+                ->assertJsonPath('data.0.attributes.identifier', $server->uuid_short);
+        }
+
+        $this->actingAs($server->user)->getJson('/api/client?filter[*]=192.168.1.2:47206')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.attributes.identifier', $server->uuid_short);
+
+        Subuser::query()->where('user_id', $user->id)->where('server_id', $server->id)->update([
+            'permissions' => [SubuserPermission::WebsocketConnect->value, SubuserPermission::AllocationRead->value],
+        ]);
+
+        $this->actingAs($user)->getJson('/api/client?filter[*]=:47206')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.attributes.identifier', $server->uuid_short);
+    }
+
+    /**
+     * Test that an admin can only search the additional allocations of the servers they
+     * are allowed to update, as those are the only ones they get returned.
+     */
+    public function test_additional_allocations_are_only_searchable_by_admin_with_update_permission(): void
+    {
+        /** @var Server $server */
+        [, $server] = $this->generateTestAccount();
+        $other = $this->createServerModel();
+
+        Allocation::factory()->create(['node_id' => $server->node_id, 'server_id' => $server->id, 'ip' => '192.168.1.2', 'port' => 47206]);
+        Allocation::factory()->create(['node_id' => $other->node_id, 'server_id' => $other->id, 'ip' => '192.168.1.2', 'port' => 47207]);
+
+        $role = Role::factory()->create(['name' => 'Server Viewer', 'guard_name' => 'web']);
+        $role->givePermissionTo([
+            Permission::findOrCreate(RolePermissionModels::Server->viewAny(), 'web'),
+            Permission::findOrCreate(RolePermissionModels::Server->view(), 'web'),
+        ]);
+
+        /** @var User $admin */
+        $admin = User::factory()->create();
+        $admin->syncRoles($role);
+
+        $this->actingAs($admin)->getJson('/api/client?type=admin-all&filter[*]=:4720')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+
+        $role->givePermissionTo(Permission::findOrCreate(RolePermissionModels::Server->update(), 'web'));
+
+        $this->actingAs($admin->fresh())->getJson('/api/client?type=admin-all&filter[*]=:4720')
+            ->assertOk()
+            ->assertJsonCount(2, 'data');
+
+        // The role is now limited to the node of the first server.
+        $role->nodes()->attach($server->node_id);
+
+        $this->actingAs($admin->fresh())->getJson('/api/client?type=admin-all&filter[*]=:4720')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.attributes.identifier', $server->uuid_short);
+    }
+
+    /**
+     * Test that a subuser without the allocation.read permission can still view a server
+     * that has no primary allocation assigned.
+     */
+    public function test_subuser_can_view_server_without_allocation(): void
+    {
+        /** @var Server $server */
+        [$user, $server] = $this->generateTestAccount([SubuserPermission::WebsocketConnect]);
+        $server->allocation->update(['server_id' => null]);
+        $server->update(['allocation_id' => null]);
+
+        $server->refresh();
+
+        $response = $this->actingAs($user)->getJson('/api/client');
+
+        $response->assertOk();
+        $response->assertJsonCount(1, 'data');
+        $response->assertJsonPath('data.0.attributes.uuid', $server->uuid);
+        $response->assertJsonCount(0, 'data.0.attributes.relationships.allocations.data');
+
+        $response = $this->actingAs($user)->getJson("/api/client/servers/$server->uuid_short");
+
+        $response->assertOk();
+        $response->assertJsonPath('attributes.uuid', $server->uuid);
+        $response->assertJsonCount(0, 'attributes.relationships.allocations.data');
+    }
+
+    /**
+     * Test that a non-root admin with the "update server" role permission receives the
+     * permission gated includes (variables, allocations) when viewing a server they do not own.
+     */
+    public function test_admin_with_update_permission_can_view_server_variables(): void
+    {
+        /** @var Server $server */
+        [, $server] = $this->generateTestAccount();
+        Allocation::factory()->create([
+            'node_id' => $server->node_id,
+            'server_id' => $server->id,
+        ]);
+
+        $role = Role::factory()->create(['name' => 'Server Manager', 'guard_name' => 'web']);
+        $role->givePermissionTo([
+            Permission::findOrCreate(RolePermissionModels::Server->viewAny(), 'web'),
+            Permission::findOrCreate(RolePermissionModels::Server->view(), 'web'),
+            Permission::findOrCreate(RolePermissionModels::Server->update(), 'web'),
+        ]);
+
+        /** @var User $admin */
+        $admin = User::factory()->create();
+        $admin->syncRoles($role);
+
+        $response = $this->actingAs($admin)->getJson("/api/client/servers/$server->uuid_short");
+
+        $response->assertOk();
+        $response->assertJsonPath('attributes.server_owner', false);
+        $response->assertJsonPath('attributes.relationships.variables.object', 'list');
+        $response->assertJsonCount(2, 'attributes.relationships.allocations.data');
     }
 
     public static function filterTypeDataProvider(): array

@@ -30,7 +30,7 @@ return [
     'enabled' => 'Enable Schedule?',
     'enabled_hint' => 'This schedule will be executed automatically if enabled.',
 
-    'cron_body' => 'Please keep in mind that the cron inputs below always assume UTC.',
+    'cron_body' => 'The cron inputs below use your timezone.',
     'cron_timezone' => 'Next run in your timezone (:timezone): <b> :next_run </b>',
 
     'invalid' => 'Invalid',
@@ -82,6 +82,7 @@ return [
         'first_task' => 'First Task',
         'seconds' => 'Second|Seconds',
         'continue_on_failure' => 'Continue On Failure',
+        'no_permission' => 'You do not have permission to use this task action.',
 
         'actions' => [
             'title' => 'Action',

@@ -17,22 +17,26 @@ use App\Checks\PhpVersionCheck;
 use App\Checks\ScheduleCheck;
 use App\Checks\UsedDiskSpaceCheck;
 use App\Checks\WritablePathsCheck;
-use App\Extensions\Dedoc\Scramble\FractalResponseTypeInfer;
-use App\Extensions\Dedoc\Scramble\TransformerFactoryTypeInfer;
-use App\Extensions\Dedoc\Scramble\TransformerModelBindingExtension;
+use App\Extensions\Dedoc\Scramble\PanelResponseTypeInfer;
 use App\Http\Responses\LoginResponse;
 use App\Models\Allocation;
 use App\Models\ApiKey;
 use App\Models\Backup;
+use App\Models\BackupHost;
 use App\Models\Database;
+use App\Models\DatabaseHost;
 use App\Models\Egg;
 use App\Models\EggVariable;
+use App\Models\Mount;
 use App\Models\Node;
+use App\Models\Role;
 use App\Models\Schedule;
 use App\Models\Server;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\UserSSHKey;
+use App\Models\WebhookConfiguration;
+use App\Observers\AuditObserver;
 use App\Services\Helpers\PluginService;
 use App\Services\Helpers\SoftwareVersionService;
 use Dedoc\Scramble\Scramble;
@@ -40,6 +44,7 @@ use Dedoc\Scramble\Support\Generator\OpenApi;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse as LoginResponseContract;
 use Illuminate\Config\Repository;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Console\AboutCommand;
@@ -74,20 +79,15 @@ class AppServiceProvider extends ServiceProvider
             $config->set('app.key', '');
         }
 
-        Relation::enforceMorphMap([
-            'allocation' => Allocation::class,
-            'api_key' => ApiKey::class,
-            'backup' => Backup::class,
-            'database' => Database::class,
-            'egg' => Egg::class,
-            'egg_variable' => EggVariable::class,
-            'schedule' => Schedule::class,
-            'server' => Server::class,
-            'ssh_key' => UserSSHKey::class,
-            'task' => Task::class,
-            'user' => User::class,
-            'node' => Node::class,
-        ]);
+        // Fail tests on lazy loads inside multi-row results, so N+1 queries get caught.
+        Model::preventLazyLoading($app->runningUnitTests());
+
+        foreach ([
+            Node::class, Egg::class, Mount::class, User::class, Server::class,
+            Role::class, ApiKey::class, DatabaseHost::class, BackupHost::class, WebhookConfiguration::class,
+        ] as $model) {
+            $model::observe(AuditObserver::class);
+        }
 
         Http::macro(
             'daemon',
@@ -135,10 +135,12 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::before(fn (User $user, $ability) => $user->isRootAdmin() ? true : null);
 
-        AboutCommand::add('Pelican', [
+        AboutCommand::add('Pelican', fn () => [
             'Panel Version' => $versionService->currentPanelVersion(),
-            'Latest Version' => $versionService->latestPanelVersion(),
-            'Up-to-Date' => $versionService->isLatestPanel() ? '<fg=green;options=bold>Yes</>' : '<fg=red;options=bold>No</>',
+            'Latest Version' => $versionService->latestPanelVersion() ?? 'Unknown',
+            'Up-to-Date' => is_null($versionService->latestPanelVersion())
+                ? '<fg=yellow;options=bold>Unknown</>'
+                : ($versionService->isLatestPanel() ? '<fg=green;options=bold>Yes</>' : '<fg=red;options=bold>No</>'),
         ]);
 
         AboutCommand::add('Environment', 'Installation Directory', base_path());
@@ -151,15 +153,35 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(LoginResponseContract::class, LoginResponse::class);
 
+        // Registered here rather than in boot() so it's in place before the panel providers load
+        // plugins, and a plugin crashing them can still notify users and look up their roles.
+        Relation::enforceMorphMap([
+            'allocation' => Allocation::class,
+            'api_key' => ApiKey::class,
+            'backup' => Backup::class,
+            'database' => Database::class,
+            'egg' => Egg::class,
+            'egg_variable' => EggVariable::class,
+            'schedule' => Schedule::class,
+            'server' => Server::class,
+            'ssh_key' => UserSSHKey::class,
+            'task' => Task::class,
+            'user' => User::class,
+            'mount' => Mount::class,
+            'node' => Node::class,
+            'backup_host' => BackupHost::class,
+            'database_host' => DatabaseHost::class,
+            'role' => Role::class,
+            'webhook' => WebhookConfiguration::class,
+        ]);
+
         Scramble::ignoreDefaultRoutes();
 
         // Registered here rather than in boot() because Scramble's own provider boots first, and
         // it reads some kinds of extension right then. Registering during register() works for
         // every kind, so this keeps holding once an operation extension is added.
         Scramble::registerExtensions([
-            TransformerModelBindingExtension::class,
-            TransformerFactoryTypeInfer::class,
-            FractalResponseTypeInfer::class,
+            PanelResponseTypeInfer::class,
         ]);
 
         /** @var PluginService $pluginService */

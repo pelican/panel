@@ -17,6 +17,7 @@ use Spatie\Permission\Models\Role as BaseRole;
  * @property int $id
  * @property string $name
  * @property string $guard_name
+ * @property bool $restricted_to_nodes
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read NodeRole|null $pivot
@@ -65,6 +66,7 @@ class Role extends BaseRole
             'view',
         ],
         'activityLog' => [
+            'view',
             'seeIps',
         ],
         'panelLog' => [
@@ -198,6 +200,13 @@ class Role extends BaseRole
         $role = self::findOrCreate(self::ROOT_ADMIN, self::DEFAULT_GUARD_NAME);
 
         return $role;
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'restricted_to_nodes' => 'boolean',
+        ];
     }
 
     public function nodes(): BelongsToMany

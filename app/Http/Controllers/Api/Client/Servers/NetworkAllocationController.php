@@ -40,7 +40,7 @@ class NetworkAllocationController extends ClientApiController
      */
     public function index(GetNetworkRequest $request, Server $server): array
     {
-        return $this->response->collection($server->allocations)
+        return $this->response->collection($server->allocations->each->setRelation('server', $server))
             ->transformWith(AllocationData::class)
             ->toArray();
     }
@@ -133,11 +133,7 @@ class NetworkAllocationController extends ClientApiController
      */
     public function delete(DeleteAllocationRequest $request, Server $server, Allocation $allocation): JsonResponse
     {
-        // Don't allow the deletion of allocations if the server does not have an
-        // allocation limit set.
-        throw_if(empty($server->allocation_limit), new DisplayException('You cannot delete allocations for this server: no allocation limit is set.'));
-
-        Allocation::query()->where('id', $allocation->id)->update(Allocation::RELEASE_ATTRIBUTES);
+        $server->releaseAllocations([$allocation->id], keepOne: true);
 
         Activity::event('server:allocation.delete')
             ->subject($allocation)
