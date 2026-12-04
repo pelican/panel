@@ -41,7 +41,7 @@ class ServersRelationManager extends RelationManager
                     ->orWhereHas('subusers', fn (Builder $query) => $query->where('user_id', $user->id))
                 ))
             ->headerActions([
-                Action::make('toggle_suspend')
+                Action::make('exclude_toggle_suspend')
                     ->authorize(fn () => user()?->can('update server'))
                     ->hidden(fn () => $manageableServers()
                         ->where(fn (Builder $query) => $query->whereNot('status', ServerState::Suspended)->orWhereNull('status'))
@@ -54,7 +54,7 @@ class ServersRelationManager extends RelationManager
                         $manageableServers()->get()->filter(fn ($server) => !$server->isSuspended())
                             ->each(fn ($server) => $suspensionService->handle($server, SuspendAction::Suspend));
                     }),
-                Action::make('toggle_unsuspend')
+                Action::make('exclude_toggle_unsuspend')
                     ->authorize(fn () => user()?->can('update server'))
                     ->hidden(fn () => $manageableServers()->where('status', ServerState::Suspended)->count() === 0)
                     ->label(trans('admin/server.unsuspend_all'))

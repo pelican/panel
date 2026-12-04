@@ -149,10 +149,10 @@ class BackupResource extends Resource
                     ->relationship('backupHost', 'name', fn (Builder $query) => $query->whereIn('backup_hosts.id', BackupHost::query()->accessibleBy(user())->select('backup_hosts.id'))),
             ])
             ->recordActions([
-                CreateServerFromBackupAction::make()
-                    ->hiddenLabel(),
+                CreateServerFromBackupAction::make(),
                 // Kept backups of deleted servers can only be downloaded here.
                 Action::make('download')
+                    ->label(trans('server/backup.actions.download'))
                     ->hiddenLabel()
                     ->tooltip(trans('server/backup.actions.download'))
                     ->icon(TablerIcon::Download)
@@ -162,6 +162,7 @@ class BackupResource extends Resource
                     ->url(fn (Backup $backup, DownloadLinkService $downloadLinkService) => $downloadLinkService->handle($backup, user()), true),
                 // The page of a deleted server is gone, so its locked backups are unlocked here.
                 Action::make('unlock')
+                    ->label(trans('server/backup.actions.lock.unlock'))
                     ->hiddenLabel()
                     ->tooltip(trans('server/backup.actions.lock.unlock'))
                     ->icon(TablerIcon::LockOpen)
@@ -195,8 +196,7 @@ class BackupResource extends Resource
             ])
             ->toolbarActions([
                 CreateServerFromBackupAction::make('create_from_source')
-                    ->label(trans('admin/backup.restore.action_source'))
-                    ->tooltip(null)
+                    ->tooltip(trans('admin/backup.restore.action_source'))
                     ->icon(TablerIcon::FileImport),
             ])
             ->emptyStateIcon(TablerIcon::FileZip)

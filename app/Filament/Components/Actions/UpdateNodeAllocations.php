@@ -23,6 +23,8 @@ class UpdateNodeAllocations extends Action
 
         $this->label(trans('admin/node.bulk_update_ip'));
 
+        $this->hiddenLabel();
+
         $this->tooltip(trans('admin/node.bulk_update_ip'));
 
         $this->icon(TablerIcon::Replace);

@@ -21,6 +21,10 @@ class ViewConsoleAction extends Action
     {
         parent::setUp();
 
+        $this->label(trans('admin/server.view_console'));
+
+        $this->hiddenLabel();
+
         $this->tooltip(trans('admin/server.view_console'));
 
         $this->icon(TablerIcon::Terminal);

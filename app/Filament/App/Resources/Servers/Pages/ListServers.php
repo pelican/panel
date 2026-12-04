@@ -14,6 +14,7 @@ use App\Models\Server;
 use App\Repositories\Daemon\DaemonServerRepository;
 use App\Traits\Filament\CanCustomizeHeaderActions;
 use App\Traits\Filament\CanCustomizeHeaderWidgets;
+use App\Traits\Filament\PreloadsServerDaemonDetails;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Notifications\Notification;
@@ -35,6 +36,7 @@ class ListServers extends ListRecords
 {
     use CanCustomizeHeaderActions;
     use CanCustomizeHeaderWidgets;
+    use PreloadsServerDaemonDetails;
 
     public const WARNING_THRESHOLD = 0.7;
 
@@ -169,6 +171,12 @@ class ListServers extends ListRecords
             ]);
     }
 
+    protected function shouldPreloadDaemonDetails(): bool
+    {
+        // Grid cards are separate Livewire components that each fetch only their own server.
+        return !$this->usingGrid();
+    }
+
     public function updatedActiveTab(): void
     {
         $this->resetTable();
@@ -280,7 +288,7 @@ class ListServers extends ListRecords
                 ->success()
                 ->send();
 
-            cache()->forget("servers.$server->uuid.status");
+            $server->forgetStatus();
 
             $this->redirect(self::getUrl(['tab' => $this->activeTab]));
         } catch (ConnectionException) {

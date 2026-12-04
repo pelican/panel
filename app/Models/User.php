@@ -84,6 +84,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property-read \Illuminate\Database\Eloquent\Collection<int, Server> $servers
  * @property-read int|null $servers_count
  * @property-read \Illuminate\Database\Eloquent\Collection<int, UserSSHKey> $sshKeys
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, UserSession> $sessions
  * @property-read int|null $ssh_keys_count
  * @property-read \Illuminate\Database\Eloquent\Collection<int, Server> $subServers
  * @property-read int|null $sub_servers_count
@@ -307,6 +308,16 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
     }
 
     /**
+     * Devices this user is signed in on.
+     *
+     * @return HasMany<UserSession, $this>
+     */
+    public function sessions(): HasMany
+    {
+        return $this->hasMany(UserSession::class);
+    }
+
+    /**
      * Returns all the activity logs where this user is the subject — not to
      * be confused by activity logs where this user is the _actor_.
      *
@@ -451,6 +462,11 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
 
     protected function hasPermission(Server $server, string $permission = ''): bool
     {
+        // The demo accounts are shared publicly, so nobody may change a server, not even its owner.
+        if (config('panel.demo') && !in_array($permission, SubuserPermission::readOnly(), true)) {
+            return false;
+        }
+
         if ($server->owner_id === $this->id) {
             return true;
         }

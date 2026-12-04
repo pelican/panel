@@ -47,6 +47,11 @@ abstract class ApplicationApiRequest extends FormRequest
     {
         throw_if(is_null($this->resource), new PanelException('An ACL resource must be defined on API requests.'));
 
+        // A demo account could otherwise read node daemon tokens through the API.
+        if (config('panel.demo')) {
+            return false;
+        }
+
         return $this->canAccess($this->resource, $this->permission);
     }
 
