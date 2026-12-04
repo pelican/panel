@@ -3,6 +3,7 @@
 use App\Enums\SubuserPermission;
 use App\Filament\Server\Pages\Console;
 use App\Filament\Server\Pages\Startup;
+use App\Models\ActivityLog;
 use App\Models\EggVariable;
 use App\Models\ServerVariable;
 use Filament\Facades\Filament;
@@ -138,6 +139,16 @@ it('validates a blank startup variable value against the egg rules', function ()
         ->assertSuccessful();
 
     expect($variable->refresh()->variable_value)->toBe('');
+
+    // Saving a blank value again changes nothing, so nothing is logged.
+    ActivityLog::query()->delete();
+
+    livewire(Startup::class)
+        ->call('update', '', $variable->id)
+        ->assertSuccessful();
+
+    expect($variable->refresh()->variable_value)->toBe('')
+        ->and(ActivityLog::query()->where('event', 'server:startup.edit')->exists())->toBeFalse();
 });
 
 it('allows selecting a startup command inside the egg allowlist', function () {

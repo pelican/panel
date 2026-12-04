@@ -199,26 +199,29 @@ class Startup extends ServerFormPage
                 return;
             }
 
+            // A blank value is validated as null but stored as an empty string.
+            $new = $state ?? '';
+
             ServerVariable::query()->updateOrCreate([
                 'server_id' => $this->getRecord()->id,
                 'variable_id' => $serverVariable->variable->id,
             ], [
-                'variable_value' => $state ?? '',
+                'variable_value' => $new,
             ]);
 
-            if ($original !== $state) {
+            if ($original !== $new) {
                 Activity::event('server:startup.edit')
                     ->property([
                         'variable' => $serverVariable->variable->env_variable,
                         'old' => $original,
-                        'new' => $state,
+                        'new' => $new,
                     ])
                     ->log();
             }
 
             Notification::make()
                 ->title(trans('server/startup.update', ['variable' => $serverVariable->variable->name]))
-                ->body(fn () => $original . ' -> ' . $state)
+                ->body(fn () => $original . ' -> ' . $new)
                 ->success()
                 ->send();
         } catch (Exception $e) {

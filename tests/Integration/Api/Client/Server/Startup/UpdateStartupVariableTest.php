@@ -3,6 +3,7 @@
 namespace App\Tests\Integration\Api\Client\Server\Startup;
 
 use App\Enums\SubuserPermission;
+use App\Models\ActivityLog;
 use App\Models\EggVariable;
 use App\Models\Server;
 use App\Models\User;
@@ -198,6 +199,12 @@ class UpdateStartupVariableTest extends ClientApiIntegrationTestCase
 
         $update('SERVER_JARFILE', str_repeat("\n", 10))->assertOk()->assertJsonPath('attributes.server_value', null);
         $this->assertSame('', $server->serverVariables()->whereHas('variable', fn ($query) => $query->where('env_variable', 'SERVER_JARFILE'))->value('variable_value'));
+
+        // Sending a blank value again changes nothing, so nothing is logged.
+        ActivityLog::query()->delete();
+
+        $update('SERVER_JARFILE', '')->assertOk();
+        $this->assertDatabaseMissing('activity_logs', ['event' => 'server:startup.edit']);
     }
 
     /**
