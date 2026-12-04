@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
@@ -41,6 +42,7 @@ use LogicException;
  * @method static Builder<static>|ActivityLog forActor(\Illuminate\Database\Eloquent\Model $actor)
  * @method static Builder<static>|ActivityLog forEvent(string $action)
  * @method static Builder<static>|ActivityLog hideAdminActivity(\App\Models\Server $server)
+ * @method static Builder<static>|ActivityLog hideAdminActivityOnServers()
  * @method static Builder<static>|ActivityLog visibleEvents()
  * @method static Builder<static>|ActivityLog newModelQuery()
  * @method static Builder<static>|ActivityLog newQuery()
@@ -152,6 +154,23 @@ class ActivityLog extends Model implements HasIcon, HasLabel
                     ->orWhereNotIn('users.id', User::whereHas('roles')->select('id'))
                     ->orWhereIn('users.id', $members);
             });
+    }
+
+    /**
+     * The same rule for a feed that is not tied to one server, like a user's account
+     * activity: hides entries about a server whose actor holds any role (an admin)
+     * but is not the owner or a subuser of that server.
+     */
+    public function scopeHideAdminActivityOnServers(Builder $builder): Builder
+    {
+        return $builder->whereNotExists(fn (QueryBuilder $query) => $query
+            ->from('activity_log_subjects as server_subjects')
+            ->whereColumn('server_subjects.activity_log_id', 'activity_logs.id')
+            ->where('server_subjects.subject_type', (new Server())->getMorphClass())
+            ->where('activity_logs.actor_type', (new User())->getMorphClass())
+            ->whereIn('activity_logs.actor_id', User::whereHas('roles')->select('id'))
+            ->whereNotIn('activity_logs.actor_id', Server::select('owner_id')->whereColumn('servers.id', 'server_subjects.subject_id'))
+            ->whereNotIn('activity_logs.actor_id', Subuser::select('user_id')->whereColumn('subusers.server_id', 'server_subjects.subject_id')));
     }
 
     public function prunable(): Builder
