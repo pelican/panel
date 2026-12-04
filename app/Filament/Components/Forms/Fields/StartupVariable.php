@@ -53,6 +53,9 @@ class StartupVariable extends Field
 
         $this->rules(fn (StartupVariable $component) => $component->getVariableRules());
 
+        // A text value is stored as a string, so the egg's rules must not be checked against another type from the (client controlled) form state.
+        $this->rule('string', fn (StartupVariable $component) => $component->getType() === StartupVariableType::Text);
+
         $this->placeholder(fn (StartupVariable $component) => $component->getVariableDefault());
 
         $this->live(onBlur: true);

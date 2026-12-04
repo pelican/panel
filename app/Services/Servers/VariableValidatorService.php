@@ -24,6 +24,13 @@ class VariableValidatorService
      */
     public function handle(int $egg, array $fields = []): Collection
     {
+        // Values are stored as strings, so the egg's rules have to be checked against the string that is stored.
+        $fields = array_map(fn ($value) => match (true) {
+            is_bool($value) => $value ? '1' : '0',
+            is_int($value), is_float($value) => (string) $value,
+            default => $value,
+        }, $fields);
+
         $query = EggVariable::query()->where('egg_id', $egg);
         if (!$this->isUserLevel(User::USER_LEVEL_ADMIN)) {
             // Don't attempt to validate variables if they aren't user editable,
@@ -37,7 +44,8 @@ class VariableValidatorService
         $data = $rules = $customAttributes = [];
         foreach ($variables as $variable) {
             $data['environment'][$variable->env_variable] = $fields[$variable->env_variable] ?? $variable->default_value;
-            $rules['environment.' . $variable->env_variable] = $variable->rules;
+            // Anything that is still not a string (a list, an object) can't be a variable value at all.
+            $rules['environment.' . $variable->env_variable] = is_array($data['environment'][$variable->env_variable]) ? ['string'] : $variable->rules;
             $customAttributes['environment.' . $variable->env_variable] = trans('validation.internal.variable_value', ['env' => $variable->name]);
         }
 

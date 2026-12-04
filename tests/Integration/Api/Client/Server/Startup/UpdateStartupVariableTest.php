@@ -3,6 +3,7 @@
 namespace App\Tests\Integration\Api\Client\Server\Startup;
 
 use App\Enums\SubuserPermission;
+use App\Models\ActivityLog;
 use App\Models\EggVariable;
 use App\Models\Server;
 use App\Models\User;
@@ -132,6 +133,78 @@ class UpdateStartupVariableTest extends ClientApiIntegrationTestCase
 
         $response->assertOk();
         $response->assertJsonPath('attributes.server_value', null);
+    }
+
+    /**
+     * Test that the egg's rules are checked against the string that is stored, whatever JSON
+     * type the value is sent as.
+     */
+    public function test_startup_variable_is_validated_as_the_string_that_is_stored(): void
+    {
+        /** @var Server $server */
+        [$user, $server] = $this->generateTestAccount([SubuserPermission::StartupUpdate]);
+
+        $egg = $this->cloneEggAndVariables($server->egg);
+        $egg->variables()->firstWhere('env_variable', 'BUNGEE_VERSION')->update(['rules' => ['required', 'not_in:0']]);
+        $egg->variables()->firstWhere('env_variable', 'SERVER_JARFILE')->update(['rules' => ['required', 'max:20']]);
+
+        $server->fill(['egg_id' => $egg->id])->save();
+        $server->refresh();
+
+        $update = fn (string $key, mixed $value) => $this->actingAs($user)->putJson($this->link($server) . '/startup/variable', ['key' => $key, 'value' => $value]);
+        $stored = fn (string $key) => $server->variables()->firstWhere('env_variable', $key)->server_value;
+
+        foreach (['0', 0, false, [], ['0']] as $value) {
+            $update('BUNGEE_VERSION', $value)->assertUnprocessable();
+        }
+
+        foreach ([str_repeat('x', 21), [str_repeat('x', 21)], ['a' => 'b']] as $value) {
+            $update('SERVER_JARFILE', $value)->assertUnprocessable();
+        }
+
+        $this->assertDatabaseMissing('server_variables', ['server_id' => $server->id]);
+
+        $update('BUNGEE_VERSION', 123)->assertOk()->assertJsonPath('attributes.server_value', '123');
+        $this->assertSame('123', $stored('BUNGEE_VERSION'));
+
+        $update('BUNGEE_VERSION', true)->assertOk()->assertJsonPath('attributes.server_value', '1');
+        $this->assertSame('1', $stored('BUNGEE_VERSION'));
+    }
+
+    /**
+     * Test that a blank value is checked against the egg's rules as null, also for requests
+     * the middleware that converts empty strings to null skips.
+     */
+    public function test_blank_startup_variable_value_is_validated_against_the_egg_rules(): void
+    {
+        /** @var Server $server */
+        [$user, $server] = $this->generateTestAccount([SubuserPermission::StartupUpdate]);
+
+        $egg = $this->cloneEggAndVariables($server->egg);
+        $egg->variables()->firstWhere('env_variable', 'BUNGEE_VERSION')->update(['rules' => ['required', 'string', 'max:20']]);
+        $egg->variables()->firstWhere('env_variable', 'SERVER_JARFILE')->update(['rules' => ['nullable', 'string', 'in:server.jar']]);
+
+        $server->fill(['egg_id' => $egg->id])->save();
+        $server->refresh();
+
+        $update = fn (string $key, string $value) => $this->actingAs($user)
+            ->withHeader('X-Livewire', 'true')
+            ->putJson($this->link($server) . '/startup/variable', ['key' => $key, 'value' => $value]);
+
+        foreach (['', '   ', str_repeat("\n", 10)] as $value) {
+            $update('BUNGEE_VERSION', $value)->assertUnprocessable();
+        }
+
+        $this->assertDatabaseMissing('server_variables', ['server_id' => $server->id]);
+
+        $update('SERVER_JARFILE', str_repeat("\n", 10))->assertOk()->assertJsonPath('attributes.server_value', null);
+        $this->assertSame('', $server->serverVariables()->whereHas('variable', fn ($query) => $query->where('env_variable', 'SERVER_JARFILE'))->value('variable_value'));
+
+        // Sending a blank value again changes nothing, so nothing is logged.
+        ActivityLog::query()->delete();
+
+        $update('SERVER_JARFILE', '')->assertOk();
+        $this->assertDatabaseMissing('activity_logs', ['event' => 'server:startup.edit']);
     }
 
     /**

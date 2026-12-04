@@ -49,3 +49,29 @@ it('forbids changing backup notification settings without being able to read bac
 
     expect($user->getServerSetting($server, ServerUserSettingKey::ManualBackupNotifications))->toBeFalse();
 });
+
+it('only fills the settings form with the server attributes it shows', function () {
+    [$user, $server] = generateTestAccount([SubuserPermission::WebsocketConnect]);
+    $server->forceFill([
+        'external_id' => 'billing-1234',
+        'docker_labels' => ['proxy.auth' => 'user:hash'],
+    ])->saveOrFail();
+
+    $this->actingAs($user);
+    Filament::setTenant($server);
+
+    $page = livewire(Settings::class)
+        ->assertSuccessful()
+        ->assertSchemaStateSet([
+            'name' => $server->name,
+            'uuid' => $server->uuid,
+            'uuid_short' => $server->uuid_short,
+        ]);
+
+    // The whole form state is sent to the browser, so nothing but the fields of the form may be in it.
+    expect($page->get('data'))
+        ->not->toHaveKeys(['external_id', 'docker_labels', 'owner_id', 'node_id', 'allocation_id', 'egg_id', 'startup', 'image'])
+        ->and(json_encode($page->get('data')))
+        ->not->toContain('billing-1234')
+        ->not->toContain('user:hash');
+});

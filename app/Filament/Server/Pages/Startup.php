@@ -152,6 +152,11 @@ class Startup extends ServerFormPage
         abort_unless(user()?->can(SubuserPermission::StartupRead, Filament::getTenant()), 403);
     }
 
+    protected function fillForm(): void
+    {
+        $this->form->fill($this->getRecord()->only(['image', 'startup']));
+    }
+
     public static function canAccess(): bool
     {
         return parent::canAccess() && user()?->can(SubuserPermission::StartupRead, Filament::getTenant());
@@ -169,6 +174,11 @@ class Startup extends ServerFormPage
 
         if (is_bool($state)) {
             $state = $state ? '1' : '0';
+        }
+
+        // The validator only runs implicit rules (like "required") on a blank string, so validate it as null like the client api does.
+        if (blank($state)) {
+            $state = null;
         }
 
         $original = $serverVariable->variable_value;
@@ -189,26 +199,29 @@ class Startup extends ServerFormPage
                 return;
             }
 
+            // A blank value is validated as null but stored as an empty string.
+            $new = $state ?? '';
+
             ServerVariable::query()->updateOrCreate([
                 'server_id' => $this->getRecord()->id,
                 'variable_id' => $serverVariable->variable->id,
             ], [
-                'variable_value' => $state ?? '',
+                'variable_value' => $new,
             ]);
 
-            if ($original !== $state) {
+            if ($original !== $new) {
                 Activity::event('server:startup.edit')
                     ->property([
                         'variable' => $serverVariable->variable->env_variable,
                         'old' => $original,
-                        'new' => $state,
+                        'new' => $new,
                     ])
                     ->log();
             }
 
             Notification::make()
                 ->title(trans('server/startup.update', ['variable' => $serverVariable->variable->name]))
-                ->body(fn () => $original . ' -> ' . $state)
+                ->body(fn () => $original . ' -> ' . $new)
                 ->success()
                 ->send();
         } catch (Exception $e) {
