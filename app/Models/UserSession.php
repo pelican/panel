@@ -87,8 +87,8 @@ class UserSession extends Model
     }
 
     /**
-     * Devices that could still be signed in: not past the inactivity limit, and, without
-     * "remember me", not past the session lifetime either.
+     * Devices that could still be signed in: not past the inactivity limit, not past the
+     * remember-me cookie lifetime, and, without "remember me", not past the session lifetime either.
      *
      * @param  Builder<static>  $query
      */
@@ -97,6 +97,8 @@ class UserSession extends Model
         if ($days = static::inactivityDays()) {
             $query->where('last_active_at', '>', now()->subDays($days));
         }
+
+        $query->where('last_active_at', '>', static::rememberExpiryCutoff());
 
         $query->where(fn (Builder $query) => $query
             ->where('remember', true)
@@ -112,6 +114,18 @@ class UserSession extends Model
     {
         return now()
             ->subMinutes((int) config('session.lifetime', 120))
+            ->subSeconds(UserSessionService::TOUCH_INTERVAL_SECONDS);
+    }
+
+    /**
+     * Devices last active before this can't be signed in anymore, even with "remember me": the
+     * remember-me and device cookies were set at sign-in and have expired since. This also clears
+     * out browsers that dropped their cookies and so never come back to sign out.
+     */
+    public static function rememberExpiryCutoff(): Carbon
+    {
+        return now()
+            ->subMinutes(UserSessionService::COOKIE_MINUTES)
             ->subSeconds(UserSessionService::TOUCH_INTERVAL_SECONDS);
     }
 
@@ -179,6 +193,7 @@ class UserSession extends Model
             }
 
             $query->orWhereNull('last_active_at')
+                ->orWhere('last_active_at', '<=', static::rememberExpiryCutoff())
                 ->orWhere(fn (Builder $query) => $query
                     ->where('remember', false)
                     ->where('last_active_at', '<=', static::sessionExpiryCutoff()));

@@ -76,6 +76,23 @@ it('prunes inactive and expired devices', function () {
         ->and(UserSession::query()->find($expired->id))->toBeNull();
 });
 
+it('prunes remembered devices once their remember-me cookie has expired', function () {
+    config()->set('panel.auth.session_inactivity_days', 0);
+
+    $cookieDays = UserSessionService::COOKIE_MINUTES / 60 / 24;
+
+    $recent = UserSession::factory()->create(['user_id' => $this->user->id, 'last_active_at' => now()->subDays(60)]);
+    $edge = UserSession::factory()->create(['user_id' => $this->user->id, 'last_active_at' => now()->subDays($cookieDays)->addHour()]);
+    $stale = UserSession::factory()->create(['user_id' => $this->user->id, 'last_active_at' => now()->subDays($cookieDays + 1)]);
+
+    expect(UserSession::query()->active()->pluck('id')->all())->toEqualCanonicalizing([$recent->id, $edge->id]);
+
+    $this->artisan('model:prune', ['--model' => [UserSession::class]])->assertSuccessful();
+
+    expect(UserSession::query()->pluck('id')->all())->toEqualCanonicalizing([$recent->id, $edge->id])
+        ->and(UserSession::query()->find($stale->id))->toBeNull();
+});
+
 it('keeps the remember token of other devices when signing out an inactive device', function () {
     config()->set('panel.auth.session_inactivity_days', 14);
 
