@@ -35,13 +35,13 @@ class PluginHubCredentialsTest extends ApplicationApiIntegrationTestCase
         $this->createNewDefaultApiKey($this->getApiUser(), [Plugin::RESOURCE_NAME => AdminAcl::READ | AdminAcl::WRITE]);
 
         $this->putJson('/api/application/plugins/hub', [
-            'hub_url' => 'https://hub.pelican.dev/',
+            'hub_url' => 'https://pelican.dev/',
             'api_key' => 'pnl_abc123XYZ',
         ])->assertStatus(Response::HTTP_NO_CONTENT);
 
         $env = File::get($this->envDir->path('.env'));
 
-        $this->assertStringContainsString('PANEL_PLUGIN_HUB_URL="https://hub.pelican.dev"', $env);
+        $this->assertStringContainsString('PANEL_PLUGIN_HUB_URL="https://pelican.dev"', $env);
         $this->assertStringContainsString('PANEL_PLUGIN_HUB_API_KEY="pnl_abc123XYZ"', $env);
         $this->assertStringContainsString('APP_NAME=Pelican', $env);
     }
@@ -51,13 +51,13 @@ class PluginHubCredentialsTest extends ApplicationApiIntegrationTestCase
         File::ensureDirectoryExists(plugin_path('test-hub-cache'));
         File::put(plugin_path('test-hub-cache', 'plugin.json'), json_encode(['id' => 'test-hub-cache', 'name' => 'Test', 'version' => '1.0.0']));
         Plugin::refreshRows();
-        cache()->put('plugins.test-hub-cache.update', ['*' => ['version' => '1.0.0', 'download_url' => 'https://hub.pelican.dev/x.zip']], now()->addMinutes(10));
+        cache()->put('plugins.test-hub-cache.update', ['*' => ['version' => '1.0.0', 'download_url' => 'https://pelican.dev/x.zip']], now()->addMinutes(10));
 
         try {
             $this->createNewDefaultApiKey($this->getApiUser(), [Plugin::RESOURCE_NAME => AdminAcl::READ | AdminAcl::WRITE]);
 
             $this->putJson('/api/application/plugins/hub', [
-                'hub_url' => 'https://hub.pelican.dev',
+                'hub_url' => 'https://pelican.dev',
                 'api_key' => 'pnl_abc123',
             ])->assertStatus(Response::HTTP_NO_CONTENT);
 
@@ -73,7 +73,7 @@ class PluginHubCredentialsTest extends ApplicationApiIntegrationTestCase
         $this->createNewDefaultApiKey($this->getApiUser(), [Plugin::RESOURCE_NAME => AdminAcl::READ]);
 
         $this->putJson('/api/application/plugins/hub', [
-            'hub_url' => 'https://hub.pelican.dev',
+            'hub_url' => 'https://pelican.dev',
             'api_key' => 'pnl_abc123',
         ])->assertForbidden();
 
@@ -97,11 +97,11 @@ class PluginHubCredentialsTest extends ApplicationApiIntegrationTestCase
     public static function invalidPayloads(): array
     {
         return [
-            'plain http hub' => [['hub_url' => 'http://hub.pelican.dev', 'api_key' => 'pnl_abc']],
-            'not a pnl key' => [['hub_url' => 'https://hub.pelican.dev', 'api_key' => 'papp_abc']],
-            'env injection in key' => [['hub_url' => 'https://hub.pelican.dev', 'api_key' => "pnl_abc\nAPP_KEY=evil"]],
-            'env injection in url' => [['hub_url' => "https://hub.pelican.dev\nAPP_KEY=evil", 'api_key' => 'pnl_abc']],
-            'missing key' => [['hub_url' => 'https://hub.pelican.dev']],
+            'plain http hub' => [['hub_url' => 'http://pelican.dev', 'api_key' => 'pnl_abc']],
+            'not a pnl key' => [['hub_url' => 'https://pelican.dev', 'api_key' => 'papp_abc']],
+            'env injection in key' => [['hub_url' => 'https://pelican.dev', 'api_key' => "pnl_abc\nAPP_KEY=evil"]],
+            'env injection in url' => [['hub_url' => "https://pelican.dev\nAPP_KEY=evil", 'api_key' => 'pnl_abc']],
+            'missing key' => [['hub_url' => 'https://pelican.dev']],
         ];
     }
 }

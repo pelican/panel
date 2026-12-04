@@ -64,7 +64,7 @@ Good places to start:
 
 Pelican is built and maintained by volunteers. If Pelican helps you or your community, consider supporting ongoing development:
 
-- [Sponsor the project](https://hub.pelican.dev/sponsor)
+- [Sponsor the project](https://pelican.dev/sponsor)
 - [Contribute code or documentation](https://github.com/pelican/panel)
 - [Help answer questions in Discord](https://discord.com/channels/1218730176297439332/1219038617133912084)
 - Share Pelican with other server owners

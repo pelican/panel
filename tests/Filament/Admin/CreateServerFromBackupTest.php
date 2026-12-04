@@ -704,22 +704,22 @@ function eggMissingActions(Backup $backup): array
     return array_map(fn ($action) => $action->getName(), $notification->getActions());
 }
 
-function fakeHubEgg(string $uuid, string $yaml, string $downloadUrl = 'https://hub.pelican.dev/eggs/hub-egg/download'): void
+function fakeHubEgg(string $uuid, string $yaml, string $downloadUrl = 'https://pelican.dev/eggs/hub-egg/download'): void
 {
     Http::fake([
-        'hub.pelican.dev/api/eggs*' => Http::response(['data' => [[
+        'pelican.dev/api/eggs*' => Http::response(['data' => [[
             'slug' => 'hub-egg',
             'name' => 'Hub Egg',
             'uuid' => $uuid,
-            'url' => 'https://hub.pelican.dev/api/eggs/hub-egg',
+            'url' => 'https://pelican.dev/api/eggs/hub-egg',
             'download_url' => $downloadUrl,
         ]]]),
-        'hub.pelican.dev/eggs/hub-egg/download' => Http::response($yaml, 200, ['Content-Type' => 'application/yaml', 'Content-Disposition' => 'attachment; filename="egg-hub.yaml"']),
+        'pelican.dev/eggs/hub-egg/download' => Http::response($yaml, 200, ['Content-Type' => 'application/yaml', 'Content-Disposition' => 'attachment; filename="egg-hub.yaml"']),
     ]);
 }
 
 it('offers to install a missing egg from the Hub and fills in its settings', function () {
-    config()->set('panel.plugin.hub_url', 'https://hub.pelican.dev');
+    config()->set('panel.plugin.hub_url', 'https://pelican.dev');
     $node = Node::factory()->create();
     [$backup, $uuid, $yaml] = backupWithHubEgg($node);
     fakeHubEgg($uuid, $yaml);
@@ -739,7 +739,7 @@ it('offers to install a missing egg from the Hub and fills in its settings', fun
 });
 
 it('does not offer to install eggs from the Hub without permission to import eggs', function () {
-    config()->set('panel.plugin.hub_url', 'https://hub.pelican.dev');
+    config()->set('panel.plugin.hub_url', 'https://pelican.dev');
     $node = Node::factory()->create();
     [$backup, $uuid, $yaml] = backupWithHubEgg($node);
     fakeHubEgg($uuid, $yaml);
@@ -755,11 +755,11 @@ it('does not offer to install eggs from the Hub without permission to import egg
     expect(eggMissingActions($backup))->toBe([])
         ->and(Egg::query()->where('uuid', $uuid)->exists())->toBeFalse();
     // The Hub is not even asked.
-    Http::assertNotSent(fn ($request) => str_contains($request->url(), 'hub.pelican.dev'));
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), 'pelican.dev'));
 });
 
 it('only installs the egg the backup uses from the Hub', function () {
-    config()->set('panel.plugin.hub_url', 'https://hub.pelican.dev');
+    config()->set('panel.plugin.hub_url', 'https://pelican.dev');
     $uuid = fake()->uuid();
     $other = Egg::factory()->create();
     $otherYaml = app(EggExporterService::class)->handle($other->id, EggFormat::YAML);
@@ -773,7 +773,7 @@ it('only installs the egg the backup uses from the Hub', function () {
 });
 
 it('does not follow a Hub egg download link that is not on the Hub', function () {
-    config()->set('panel.plugin.hub_url', 'https://hub.pelican.dev');
+    config()->set('panel.plugin.hub_url', 'https://pelican.dev');
     $uuid = fake()->uuid();
     fakeHubEgg($uuid, '', 'https://example.com/egg.yaml');
 
@@ -781,7 +781,7 @@ it('does not follow a Hub egg download link that is not on the Hub', function ()
 });
 
 it('lets administrators who may import eggs install one from the Hub', function () {
-    config()->set('panel.plugin.hub_url', 'https://hub.pelican.dev');
+    config()->set('panel.plugin.hub_url', 'https://pelican.dev');
     $node = Node::factory()->create();
     [$backup, $uuid, $yaml] = backupWithHubEgg($node);
     fakeHubEgg($uuid, $yaml);

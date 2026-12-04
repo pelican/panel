@@ -14,6 +14,12 @@ use Illuminate\Support\Facades\Http;
 class HubCredentials
 {
     /**
+     * The Hub's old host still serves every panel path, and plugins and Hub links keep naming it,
+     * so it counts as the same Hub as pelican.dev.
+     */
+    private const array ALIASES = ['hub.pelican.dev:443' => 'pelican.dev:443'];
+
+    /**
      * An HTTP client for the URL, carrying the Hub key only when the URL is the Hub.
      */
     public static function request(string $url): PendingRequest
@@ -55,8 +61,8 @@ class HubCredentials
     }
 
     /**
-     * Lowercased `host:port` for an https URL (default port 443), or null for
-     * anything that isn't https.
+     * Lowercased `host:port` for an https URL (default port 443), with the old Hub host
+     * mapped to the new one, or null for anything that isn't https.
      */
     private static function origin(string $url): ?string
     {
@@ -66,6 +72,8 @@ class HubCredentials
             return null;
         }
 
-        return strtolower($parts['host']) . ':' . ($parts['port'] ?? 443);
+        $origin = strtolower($parts['host']) . ':' . ($parts['port'] ?? 443);
+
+        return self::ALIASES[$origin] ?? $origin;
     }
 }

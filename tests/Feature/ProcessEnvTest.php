@@ -52,7 +52,7 @@ it('refuses hub credentials that the server environment already sets', function 
     $key = ApiKey::factory()->create(['user_id' => $user->id, 'key_type' => ApiKey::TYPE_APPLICATION, 'permissions' => [Plugin::RESOURCE_NAME => AdminAcl::READ | AdminAcl::WRITE]]);
 
     $this->withHeader('Authorization', 'Bearer '.$key->identifier.$key->token)
-        ->putJson('/api/application/plugins/hub', ['hub_url' => 'https://hub.pelican.dev', 'api_key' => 'pnl_abc123XYZ'])
+        ->putJson('/api/application/plugins/hub', ['hub_url' => 'https://pelican.dev', 'api_key' => 'pnl_abc123XYZ'])
         ->assertStatus(409);
 
     expect(File::get("$this->envPath/.env"))->toBe("APP_NAME=Pelican\n");
