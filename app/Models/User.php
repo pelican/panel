@@ -258,13 +258,14 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
         return $rules;
     }
 
+    /**
+     * A saved language can stop being available, e.g. when its plugin is removed,
+     * so fall back to the default locale when reading it.
+     */
     public function language(): Attribute
     {
-        /** @var string[] */
-        $availableLanguages = App::call(fn (LanguageService $service) => $service->getAvailableLanguages());
-
         return Attribute::make(
-            set: fn (string $value) => array_has($availableLanguages, $value) ? $value : config('app.locale', 'en'),
+            get: fn (?string $value) => $value && App::call(fn (LanguageService $service) => $service->isLanguageAvailable($value)) ? $value : config('app.locale', 'en'),
         );
     }
 
