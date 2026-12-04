@@ -28,6 +28,7 @@ class ViewLogs extends BaseViewLog
                 ->color('gray')
                 ->when($iconButton, fn ($action) => $action->iconButton()),
             DeleteAction::make(withTooltip: true)
+                ->authorize(fn () => user()?->can('delete panelLog'))
                 ->icon(TablerIcon::Trash)
                 ->when($iconButton, fn ($action) => $action->iconButton()),
             DownloadAction::make(withTooltip: true)
