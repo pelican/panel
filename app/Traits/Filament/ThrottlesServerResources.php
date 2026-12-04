@@ -23,7 +23,7 @@ trait ThrottlesServerResources
         } catch (TooManyRequestsHttpException $exception) {
             Notification::make()
                 ->title(trans('filament-actions::notifications.throttled.title'))
-                ->body(trans('filament-actions::notifications.throttled.body', ['seconds' => $exception->getHeaders()['Retry-After']]))
+                ->body(trans('filament-actions::notifications.throttled.body', ['seconds' => $exception->getHeaders()['Retry-After'] ?? 1]))
                 ->danger()
                 ->send();
 
