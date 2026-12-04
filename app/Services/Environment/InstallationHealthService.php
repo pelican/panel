@@ -60,6 +60,11 @@ class InstallationHealthService
             $database = database_path($database);
         }
 
+        // A fresh install has no SQLite file yet; create it like `migrate` would so only a bad path fails.
+        if ($driver === DatabaseDriver::SQLite && $database !== ':memory:' && !file_exists($database) && is_dir(dirname($database))) {
+            @touch($database);
+        }
+
         $configuration = $driver === DatabaseDriver::SQLite
             ? [
                 'driver' => $driver->value,

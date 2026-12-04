@@ -99,6 +99,19 @@ it('checks SQLite database paths before installer configuration is written', fun
         ->and($invalid->status)->toEqual(Status::failed());
 });
 
+it('creates a missing SQLite database file in an existing directory', function () {
+    $path = sys_get_temp_dir() . '/pelican-installer-' . uniqid() . '.sqlite';
+
+    try {
+        $result = app(InstallationHealthService::class)->databaseConnection(DatabaseDriver::SQLite, ['database' => $path]);
+
+        expect($result->status)->toEqual(Status::ok())
+            ->and(file_exists($path))->toBeTrue();
+    } finally {
+        @unlink($path);
+    }
+});
+
 it('reports unwritable installer paths', function () {
     $result = WritablePathsCheck::new()
         ->paths([base_path('pelican-path-that-does-not-exist')])
