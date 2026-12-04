@@ -252,13 +252,9 @@ class Server extends Model implements HasAvatar, Validatable
      */
     public function getAllocationProtocols(): array
     {
-        if (!$this->allocation) {
-            return [];
-        }
-
         $protocols = [];
 
-        foreach ($this->allocations->where('node_id', $this->node_id) as $allocation) {
+        foreach ($this->allocations as $allocation) {
             if ($allocation->protocol !== AllocationProtocol::Both) {
                 $protocols[$allocation->ip][$allocation->port] = $allocation->protocol->value;
             }

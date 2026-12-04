@@ -210,26 +210,6 @@ it('keeps the node relation managers read-only on the view page', function () {
     expect($allocation->refresh()->ip_alias)->toBe($alias);
 });
 
-it('revalidates the typed ports when the protocol of the create form changes', function () {
-    $node = Node::factory()->create();
-    Allocation::factory()->create(['node_id' => $node->getKey(), 'ip' => '10.0.0.9', 'port' => 25565, 'protocol' => AllocationProtocol::Tcp]);
-
-    [$admin] = generateTestAccount([]);
-    $admin->syncRoles(Role::getRootAdmin());
-
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    $this->actingAs($admin);
-
-    livewire(AllocationsRelationManager::class, ['ownerRecord' => $node, 'pageClass' => EditNode::class])
-        ->mountAction(TestAction::make('create')->table())
-        ->set('mountedActions.0.data.allocation_ip', '10.0.0.9')
-        ->set('mountedActions.0.data.protocol', AllocationProtocol::Udp->value)
-        ->set('mountedActions.0.data.allocation_ports', ['25565', '25566'])
-        ->assertSet('mountedActions.0.data.allocation_ports', ['25565', '25566'])
-        ->set('mountedActions.0.data.protocol', AllocationProtocol::Tcp->value)
-        ->assertSet('mountedActions.0.data.allocation_ports', ['25566']);
-});
-
 it('only lets a user with allocation update permission change the protocol', function () {
     $node = Node::factory()->create();
     $allocation = Allocation::factory()->create(['node_id' => $node->getKey(), 'protocol' => AllocationProtocol::Tcp]);

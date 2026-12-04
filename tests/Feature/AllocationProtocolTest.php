@@ -69,13 +69,6 @@ it('leaves the protocols out of the daemon payload when every allocation uses bo
         ->and(json_encode($allocations))->not->toContain('protocols');
 });
 
-it('ignores restricted allocations of other nodes in the protocols', function () {
-    $server = createServerModel();
-    Allocation::factory()->for($server)->for(Node::factory()->create())->create(['protocol' => AllocationProtocol::Udp]);
-
-    expect($server->refresh()->getAllocationProtocols())->toBe([]);
-});
-
 it('keeps the protocol when an allocation is released', function () {
     $server = createServerModel();
     $udp = Allocation::factory()->forServer($server)->create(['protocol' => AllocationProtocol::Udp]);

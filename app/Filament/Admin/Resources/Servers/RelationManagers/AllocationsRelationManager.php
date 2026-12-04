@@ -18,7 +18,6 @@ use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
-use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
@@ -186,14 +185,6 @@ class AllocationsRelationManager extends RelationManager
                             ->default(AllocationProtocol::Both->value)
                             ->selectablePlaceholder(false)
                             ->helperText(trans('admin/server.protocol_helper'))
-                            ->live()
-                            ->afterStateUpdated(function ($state, Set $set, Get $get) {
-                                if (empty($get('allocation_ip')) || empty($get('allocation_ports'))) {
-                                    return;
-                                }
-
-                                $set('allocation_ports', CreateServer::retrieveValidPorts($this->getOwnerRecord()->node, $get('allocation_ports'), $get('allocation_ip'), $state));
-                            })
                             ->required(),
                         TagsInput::make('allocation_ports')
                             ->placeholder('27015, 27017-27019')
@@ -201,21 +192,13 @@ class AllocationsRelationManager extends RelationManager
                             ->inlineLabel()
                             ->live()
                             ->disabled(fn (Get $get) => empty($get('allocation_ip')))
-                            ->afterStateUpdated(fn ($state, Set $set, Get $get) => $set('allocation_ports', CreateServer::retrieveValidPorts($this->getOwnerRecord()->node, $state, $get('allocation_ip'), $get('protocol'))))
+                            ->afterStateUpdated(fn ($state, Set $set, Get $get) => $set('allocation_ports', CreateServer::retrieveValidPorts($this->getOwnerRecord()->node, $state, $get('allocation_ip'))))
                             ->splitKeys(['Tab', ' ', ','])
                             ->required(),
                         Hidden::make('is_locked')
                             ->default(true),
                     ])
-                    ->action(function (array $data, AssignmentService $service) {
-                        $result = $service->assign($this->getOwnerRecord()->node, $data, $this->getOwnerRecord());
-
-                        Notification::make()
-                            ->title(trans_choice('admin/server.allocations_created', count($result['created'])))
-                            ->body(count($result['merged']) > 0 ? trans_choice('admin/server.allocations_merged', count($result['merged'])) : null)
-                            ->success()
-                            ->send();
-                    }),
+                    ->action(fn (array $data, AssignmentService $service) => $service->handle($this->getOwnerRecord()->node, $data, $this->getOwnerRecord())),
                 AssociateAction::make()
                     ->hidden(fn () => $this->isReadOnly())
                     ->multiple()
