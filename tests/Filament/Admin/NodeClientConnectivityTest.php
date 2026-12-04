@@ -52,3 +52,17 @@ it('renders the same urls for an ordinary node', function () {
         ->toContain("fetch('https:\/\/node.example.com:8080'")
         ->toContain("new WebSocket('wss:\/\/node.example.com:8080\/api\/servers\/{$server->uuid}\/ws')");
 });
+
+it('checks reachability with a cors request and treats gateway errors as offline', function () {
+    [$admin, $server] = generateTestAccount([]);
+    $admin->syncRoles(Role::getRootAdmin());
+
+    $this->actingAs($admin);
+
+    $js = decodedXData(livewire(NodeClientConnectivity::class, ['node' => $server->node])->html());
+
+    // A no-cors request is blocked by Cross-Origin-Resource-Policy and hides the status code.
+    expect($js)
+        ->not->toContain("mode: 'no-cors'")
+        ->toContain('[502, 503, 504].includes(response.status)');
+});
