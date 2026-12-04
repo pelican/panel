@@ -6,6 +6,7 @@ use App\Models\ApiKey;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\UserSSHKey;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\ToggleButtons;
 
@@ -163,3 +164,52 @@ it('fills the button style toggle with one of its options and requires every tog
     expect($toggles)->not->toBeEmpty()
         ->and($toggles->reject->isRequired()->map->getName()->values()->all())->toBe([]);
 });
+
+it('creates an api key from the profile page', function () {
+    /** @var User $user */
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    livewire(EditProfile::class)
+        ->set('data.description', 'profile key')
+        ->set('data.allowed_ips', ['127.0.0.1', '10.0.0.0/8'])
+        ->callAction(TestAction::make('exclude_create_api_key')->schemaComponent())
+        ->assertHasNoErrors();
+
+    $key = $user->apiKeys()->sole();
+    expect($key->memo)->toBe('profile key')
+        ->and($key->allowed_ips)->toBe(['127.0.0.1', '10.0.0.0/8']);
+});
+
+it('applies the account api key limit on the profile page', function () {
+    /** @var User $user */
+    $user = User::factory()->create();
+    ApiKey::factory()->times(config('panel.api.key_limit'))->create(['user_id' => $user->id, 'key_type' => ApiKey::TYPE_ACCOUNT]);
+    $this->actingAs($user);
+
+    livewire(EditProfile::class)
+        ->set('data.description', 'one too many')
+        ->callAction(TestAction::make('exclude_create_api_key')->schemaComponent())
+        ->assertNotified(trans('profile.could_not_create_api_key'));
+
+    expect($user->apiKeys()->count())->toBe(config('panel.api.key_limit'));
+});
+
+it('rejects invalid allowed ips on the profile page', function (array $ips, string $error) {
+    /** @var User $user */
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    livewire(EditProfile::class)
+        ->set('data.description', 'bad ips')
+        ->set('data.allowed_ips', $ips)
+        ->callAction(TestAction::make('exclude_create_api_key')->schemaComponent())
+        ->assertHasErrors([$error]);
+
+    expect($user->apiKeys()->count())->toBe(0);
+})->with([
+    'not an ip' => [['127.0.0.1', 'not-an-ip'], 'data.allowed_ips.1'],
+    'bad prefix' => [['10.0.0.0/99'], 'data.allowed_ips.0'],
+    'blank' => [[' '], 'data.allowed_ips.0'],
+    'too many' => [array_map(fn ($i) => "127.0.0.$i", range(0, 50)), 'data.allowed_ips'],
+]);

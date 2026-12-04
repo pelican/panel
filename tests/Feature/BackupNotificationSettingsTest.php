@@ -78,7 +78,7 @@ it('notifies owners who opted in to scheduled backups only for scheduled backups
 it('notifies subusers who opted in', function () {
     Notification::fake();
 
-    [$subuser, $server] = generateTestAccount([SubuserPermission::WebsocketConnect]);
+    [$subuser, $server] = generateTestAccount([SubuserPermission::WebsocketConnect, SubuserPermission::BackupRead]);
 
     $subuser->updateServerSetting($server, ServerUserSettingKey::ManualBackupNotifications, true);
 
@@ -86,6 +86,21 @@ it('notifies subusers who opted in', function () {
 
     Notification::assertSentTo($subuser, DatabaseNotification::class);
     Notification::assertSentTo($subuser, BackupCompletedNotification::class);
+});
+
+it('does not notify subusers who opted in but cannot read backups', function () {
+    Notification::fake();
+
+    [$subuser, $server] = generateTestAccount([SubuserPermission::WebsocketConnect]);
+
+    $subuser->updateServerSetting($server, ServerUserSettingKey::ManualBackupNotifications, true);
+    $subuser->updateServerSetting($server, ServerUserSettingKey::ScheduledBackupNotifications, true);
+
+    runBackupCompletedListener($server);
+    runBackupCompletedListener($server, scheduled: true);
+
+    Notification::assertNotSentTo($subuser, DatabaseNotification::class);
+    Notification::assertNotSentTo($subuser, BackupCompletedNotification::class);
 });
 
 it('does not notify users who opted back out', function () {

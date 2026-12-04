@@ -10,6 +10,7 @@ use App\Events\User\Deleting;
 use App\Exceptions\DisplayException;
 use App\Extensions\Avatar\AvatarService;
 use App\Models\Traits\HasAccessTokens;
+use App\Services\Helpers\LanguageService;
 use App\Traits\HasValidation;
 use BackedEnum;
 use DateTimeZone;
@@ -257,6 +258,17 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
         return $rules;
     }
 
+    /**
+     * A saved language can stop being available, e.g. when its plugin is removed,
+     * so fall back to the default locale when reading it.
+     */
+    public function language(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $value) => $value && App::call(fn (LanguageService $service) => $service->isLanguageAvailable($value)) ? $value : config('app.locale', 'en'),
+        );
+    }
+
     public function username(): Attribute
     {
         return Attribute::make(
@@ -352,6 +364,7 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
 
     /**
      * Node ids the user's roles are limited to, or null when no role restricts nodes.
+     * Empty when the nodes of a limited role were all deleted.
      * Cached per role set, since policies call this once per row.
      *
      * @return int[]|null
@@ -363,10 +376,19 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
 
         if (!array_key_exists($key, $this->restrictedNodeIdsCache)) {
             $nodeIds = NodeRole::whereIn('role_id', $roleIds)->distinct()->pluck('node_id')->all();
-            $this->restrictedNodeIdsCache[$key] = $nodeIds === [] ? null : $nodeIds;
+            $restricted = $nodeIds !== [] || $this->roles->contains('restricted_to_nodes', true);
+            $this->restrictedNodeIdsCache[$key] = $restricted ? $nodeIds : null;
         }
 
         return $this->restrictedNodeIdsCache[$key];
+    }
+
+    /**
+     * Whether the user's roles limit them to certain nodes.
+     */
+    public function isNodeRestricted(): bool
+    {
+        return !$this->isRootAdmin() && $this->restrictedNodeIds() !== null;
     }
 
     public function subusers(): HasMany

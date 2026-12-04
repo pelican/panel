@@ -133,10 +133,6 @@ class NetworkAllocationController extends ClientApiController
      */
     public function delete(DeleteAllocationRequest $request, Server $server, Allocation $allocation): JsonResponse
     {
-        // Don't allow the deletion of allocations if the server does not have an
-        // allocation limit set.
-        throw_if(empty($server->allocation_limit), new DisplayException('You cannot delete allocations for this server: no allocation limit is set.'));
-
         $server->releaseAllocations([$allocation->id], keepOne: true);
 
         Activity::event('server:allocation.delete')

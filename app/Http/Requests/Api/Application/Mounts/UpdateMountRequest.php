@@ -15,6 +15,8 @@ use Illuminate\Contracts\Validation\ValidationRule;
 #[BodyParameter('user_mountable', description: 'Whether server owners may attach this mount themselves.')]
 class UpdateMountRequest extends StoreMountRequest
 {
+    protected array $rolePermissions = ['update'];
+
     /**
      * @param  array<string, string|array<string|\Stringable|ValidationRule>>|null  $rules
      * @return array<string, string|array<string|\Stringable|ValidationRule>>

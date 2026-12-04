@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api\Client;
 
-use App\Data\Api\Client\UserData;
+use App\Data\Api\Client\AccountData;
 use App\Facades\Activity;
 use App\Http\Requests\Api\Client\Account\UpdateEmailRequest;
 use App\Http\Requests\Api\Client\Account\UpdatePasswordRequest;
@@ -42,7 +42,7 @@ class AccountController extends ClientApiController
     public function index(Request $request): array
     {
         return $this->response->item($request->user())
-            ->transformWith(UserData::class)
+            ->transformWith(AccountData::class)
             ->toArray();
     }
 

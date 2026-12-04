@@ -7,9 +7,9 @@ use App\Exceptions\DisplayException;
 use App\Exceptions\Model\DataValidationException;
 use App\Exceptions\Service\Deployment\NoViableAllocationException;
 use App\Http\Controllers\Api\Application\ApplicationApiController;
+use App\Http\Requests\Api\Application\Servers\DeleteServerRequest;
 use App\Http\Requests\Api\Application\Servers\GetServerRequest;
 use App\Http\Requests\Api\Application\Servers\GetServersRequest;
-use App\Http\Requests\Api\Application\Servers\ServerWriteRequest;
 use App\Http\Requests\Api\Application\Servers\StoreServerRequest;
 use App\Models\Allocation;
 use App\Models\Database;
@@ -123,7 +123,7 @@ class ServerController extends ApplicationApiController
      *
      * @throws DisplayException
      */
-    public function delete(ServerWriteRequest $request, Server $server, string $force = ''): Response
+    public function delete(DeleteServerRequest $request, Server $server, string $force = ''): Response
     {
         $this->deletionService->withForce($force === 'force')->handle($server);
 

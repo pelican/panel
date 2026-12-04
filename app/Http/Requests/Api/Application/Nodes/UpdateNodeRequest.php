@@ -29,6 +29,8 @@ use Dedoc\Scramble\Attributes\BodyParameter;
 #[BodyParameter('daemon_config', description: self::FIELDS['daemon_config'])]
 class UpdateNodeRequest extends StoreNodeRequest
 {
+    protected array $rolePermissions = ['update'];
+
     /**
      * @param  array<string, string|string[]>|null  $rules
      * @return array<string, string|string[]>

@@ -2,6 +2,9 @@
 
 namespace App\Models\Filters;
 
+use App\Enums\SubuserPermission;
+use App\Models\Subuser;
+use App\Models\User;
 use BadMethodCallException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -18,6 +21,8 @@ class MultiFieldServerFilter implements Filter
      * to look at the allocations.
      */
     private const IPV4_REGEX = '/^(?:[0-9]{1,3}\.){3}[0-9]{1,3}(\:\d{1,5})?$/';
+
+    public function __construct(private readonly User $user) {}
 
     /**
      * A multi-column filter for the servers table that allows you to pass in a single value and
@@ -36,6 +41,19 @@ class MultiFieldServerFilter implements Filter
                 // server objects together, resulting in incorrect behavior and returned values.
                 ->select('servers.*')
                 ->join('allocations', 'allocations.server_id', '=', 'servers.id')
+                // Without the allocation.read permission only the primary allocation of a server is
+                // returned to the user, so the other ones must not be searchable either. This mirrors
+                // User::hasPermission(): owner, admin that can update the server or subuser permission.
+                ->where(function (Builder $builder) {
+                    $builder->whereColumn('allocations.id', 'servers.allocation_id')
+                        ->orWhere('servers.owner_id', $this->user->id)
+                        ->orWhereIn('servers.id', Subuser::query()->select('server_id')
+                            ->where('user_id', $this->user->id)
+                            ->whereJsonContains('permissions', SubuserPermission::AllocationRead->value))
+                        ->when($this->user->can('update server'), function (Builder $builder) {
+                            $builder->orWhereIn('servers.node_id', $this->user->accessibleNodes()->pluck('id'));
+                        });
+                })
                 ->where(function (Builder $builder) use ($value) {
                     $parts = explode(':', $value);
 

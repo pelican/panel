@@ -5,12 +5,17 @@ namespace App\Models;
 use App\Contracts\Validatable;
 use App\Exceptions\Service\Database\DatabaseNameTooLongException;
 use App\Traits\HasValidation;
+use Illuminate\Database\Connection;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use PDOException;
 
 /**
@@ -42,6 +47,7 @@ use PDOException;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Database whereServerId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Database whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Database whereUsername($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Database accessibleBy(?User $user)
  */
 class Database extends Model implements Validatable
 {
@@ -101,6 +107,24 @@ class Database extends Model implements Validatable
     }
 
     /**
+     * Databases of servers on the nodes the user can access. A database host can hold
+     * the databases of servers on other nodes.
+     *
+     * @param  Builder<Database>  $query
+     * @return Builder<Database>
+     */
+    public function scopeAccessibleBy(Builder $query, ?User $user): Builder
+    {
+        if ($user && !$user->isNodeRestricted()) {
+            return $query;
+        }
+
+        $nodes = $user ? $user->accessibleNodes()->pluck('id')->all() : [];
+
+        return $query->whereHas('server', fn (Builder $query) => $query->whereIn('node_id', $nodes));
+    }
+
+    /**
      * Gets the server associated with a database.
      */
     public function server(): BelongsTo
@@ -125,9 +149,35 @@ class Database extends Model implements Validatable
      *
      * Run the provided statement against the database on a given connection.
      */
-    private function run(string $statement): void
+    private function run(string $statement, ?Connection $connection = null): void
     {
-        $this->host->buildConnection()->statement($statement);
+        ($connection ?? $this->host->buildConnection())->statement($statement);
+    }
+
+    /**
+     * Quotes a database, user or host name for use in a statement. Statements that manage
+     * databases and users cannot take bound parameters, so the names are written into them.
+     */
+    private static function quoteIdentifier(string $name): string
+    {
+        return '`' . str_replace('`', '``', $name) . '`';
+    }
+
+    /**
+     * Refuses a database, user or host name the model's rules do not allow before it is
+     * used to create anything on the host. Model validation does not run on save, and
+     * not every caller validates its input.
+     *
+     * @throws ValidationException
+     */
+    public function ensureValidNames(): void
+    {
+        $fields = ['database', 'username', 'remote'];
+
+        Validator::make(
+            Arr::only($this->getAttributes(), $fields),
+            Arr::only(static::getRules(), $fields),
+        )->validate();
     }
 
     /**
@@ -137,7 +187,9 @@ class Database extends Model implements Validatable
      */
     public function createDatabase(): self
     {
-        $this->run(sprintf('CREATE DATABASE IF NOT EXISTS `%s`', $this->database));
+        $this->ensureValidNames();
+
+        $this->run('CREATE DATABASE IF NOT EXISTS ' . self::quoteIdentifier($this->database));
 
         return $this;
     }
@@ -149,15 +201,21 @@ class Database extends Model implements Validatable
      */
     public function createUser(): self
     {
-        $args = [$this->username, $this->remote, $this->password];
-        $command = 'CREATE USER `%s`@`%s` IDENTIFIED BY \'%s\'';
+        $this->ensureValidNames();
+
+        $connection = $this->host->buildConnection();
+        $command = sprintf(
+            'CREATE USER %s@%s IDENTIFIED BY %s',
+            self::quoteIdentifier($this->username),
+            self::quoteIdentifier($this->remote),
+            $connection->escape($this->password),
+        );
 
         if (!empty($this->max_connections)) {
-            $args[] = $this->max_connections;
-            $command .= ' WITH MAX_USER_CONNECTIONS %s';
+            $command .= ' WITH MAX_USER_CONNECTIONS ' . (int) $this->max_connections;
         }
 
-        $this->run(sprintf($command, ...$args));
+        $this->run($command, $connection);
 
         return $this;
     }
@@ -169,11 +227,13 @@ class Database extends Model implements Validatable
      */
     public function assignUserToDatabase(): self
     {
+        $this->ensureValidNames();
+
         $this->run(sprintf(
-            'GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, ALTER, REFERENCES, INDEX, LOCK TABLES, CREATE ROUTINE, ALTER ROUTINE, EXECUTE, CREATE TEMPORARY TABLES, CREATE VIEW, SHOW VIEW, EVENT, TRIGGER ON `%s`.* TO `%s`@`%s`',
-            $this->grantPattern(),
-            $this->username,
-            $this->remote
+            'GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, ALTER, REFERENCES, INDEX, LOCK TABLES, CREATE ROUTINE, ALTER ROUTINE, EXECUTE, CREATE TEMPORARY TABLES, CREATE VIEW, SHOW VIEW, EVENT, TRIGGER ON %s.* TO %s@%s',
+            self::quoteIdentifier($this->grantPattern()),
+            self::quoteIdentifier($this->username),
+            self::quoteIdentifier($this->remote)
         ));
 
         return $this;
@@ -194,7 +254,7 @@ class Database extends Model implements Validatable
         }
 
         try {
-            $this->run(sprintf('REVOKE ALL PRIVILEGES ON `%s`.* FROM `%s`@`%s`', $this->database, $this->username, $this->remote));
+            $this->run(sprintf('REVOKE ALL PRIVILEGES ON %s.* FROM %s@%s', self::quoteIdentifier($this->database), self::quoteIdentifier($this->username), self::quoteIdentifier($this->remote)));
         } catch (QueryException $exception) {
             // 1141: there is no such grant defined for the user.
             if ((int) ($exception->errorInfo[1] ?? 0) !== 1141) {
@@ -248,7 +308,7 @@ class Database extends Model implements Validatable
      */
     public function dropDatabase(): self
     {
-        $this->run(sprintf('DROP DATABASE IF EXISTS `%s`', $this->database));
+        $this->run('DROP DATABASE IF EXISTS ' . self::quoteIdentifier($this->database));
 
         return $this;
     }
@@ -260,7 +320,7 @@ class Database extends Model implements Validatable
      */
     public function dropUser(): self
     {
-        $this->run(sprintf('DROP USER IF EXISTS `%s`@`%s`', $this->username, $this->remote));
+        $this->run(sprintf('DROP USER IF EXISTS %s@%s', self::quoteIdentifier($this->username), self::quoteIdentifier($this->remote)));
 
         return $this;
     }

@@ -27,6 +27,19 @@ class LanguageService
     }
 
     /**
+     * Cheaper than getAvailableLanguages(): checks the core language folder first and
+     * only asks the plugins when the language is not a core one.
+     */
+    public function isLanguageAvailable(string $code): bool
+    {
+        if (!preg_match('/^[A-Za-z0-9_-]+$/', $code)) {
+            return false;
+        }
+
+        return File::isDirectory(base_path("lang/$code")) || in_array($code, $this->pluginService->getPluginLanguages(), true);
+    }
+
+    /**
      * @return array<array-key, string>
      */
     public function getAvailableLanguages(string $path = 'lang'): array

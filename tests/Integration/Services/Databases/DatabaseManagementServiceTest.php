@@ -4,6 +4,7 @@ namespace App\Tests\Integration\Services\Databases;
 
 use App\Exceptions\Repository\DuplicateDatabaseNameException;
 use App\Exceptions\Service\Database\DatabaseClientFeatureNotEnabledException;
+use App\Exceptions\Service\Database\DatabaseHostFullException;
 use App\Exceptions\Service\Database\DatabaseNameTooLongException;
 use App\Exceptions\Service\Database\TooManyDatabasesException;
 use App\Models\Database;
@@ -12,6 +13,7 @@ use App\Services\Databases\DatabaseManagementService;
 use App\Tests\Integration\IntegrationTestCase;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -64,6 +66,76 @@ class DatabaseManagementServiceTest extends IntegrationTestCase
         $this->expectException(TooManyDatabasesException::class);
 
         $this->getService()->create($server, []);
+    }
+
+    /**
+     * Test that the server's own limit is reported first when both it and the host's limit are reached.
+     */
+    public function test_server_limit_is_reported_before_host_limit(): void
+    {
+        $server = $this->createServerModel(['database_limit' => 1]);
+        $host = DatabaseHost::factory()->recycle($server->node)->create(['max_databases' => 1]);
+
+        Database::factory()->create(['server_id' => $server->id, 'database_host_id' => $host->id]);
+
+        $this->expectException(TooManyDatabasesException::class);
+
+        $this->getService()->create($server, [
+            'remote' => '%',
+            'database' => DatabaseManagementService::generateUniqueDatabaseName('something', $server->id),
+            'database_host_id' => $host->id,
+        ]);
+    }
+
+    /**
+     * Test that a host at its own database limit does not take another database, whichever server
+     * asks for it and even when the server's limit is not being validated.
+     */
+    #[DataProvider('validateDatabaseLimitDataProvider')]
+    public function test_database_cannot_be_created_if_host_has_reached_limit(bool $validateDatabaseLimit): void
+    {
+        $server = $this->createServerModel();
+        $host = DatabaseHost::factory()->recycle($server->node)->create(['max_databases' => 1]);
+
+        Database::factory()->create(['server_id' => $this->createServerModel()->id, 'database_host_id' => $host->id]);
+
+        $connection = $this->fakeRemoteDatabaseConnection();
+        $connection->shouldNotReceive('statement');
+
+        try {
+            $this->getService()->setValidateDatabaseLimit($validateDatabaseLimit)->create($server, [
+                'remote' => '%',
+                'database' => DatabaseManagementService::generateUniqueDatabaseName('something', $server->id),
+                'database_host_id' => $host->id,
+            ]);
+            $this->fail('Expected the full database host to refuse another database.');
+        } catch (DatabaseHostFullException) {
+            // Expected.
+        }
+
+        $this->assertDatabaseMissing('databases', ['server_id' => $server->id]);
+    }
+
+    /**
+     * Test that a host below its own database limit still takes a database.
+     */
+    public function test_database_can_be_created_if_host_has_not_reached_limit(): void
+    {
+        $server = $this->createServerModel();
+        $host = DatabaseHost::factory()->recycle($server->node)->create(['max_databases' => 2]);
+
+        Database::factory()->create(['server_id' => $this->createServerModel()->id, 'database_host_id' => $host->id]);
+
+        $this->captureRemoteStatements();
+
+        $response = $this->getService()->create($server, [
+            'remote' => '%',
+            'database' => DatabaseManagementService::generateUniqueDatabaseName('something', $server->id),
+            'database_host_id' => $host->id,
+        ]);
+
+        $this->assertInstanceOf(Database::class, $response);
+        $this->assertDatabaseHas('databases', ['server_id' => $server->id, 'database_host_id' => $host->id]);
     }
 
     /**
@@ -257,6 +329,114 @@ class DatabaseManagementServiceTest extends IntegrationTestCase
     }
 
     /**
+     * Statements that manage databases and users cannot take bound parameters, so a name the
+     * rules do not allow must never reach the host, even from a caller that skips validation.
+     */
+    #[DataProvider('injectedNamesDataProvider')]
+    public function test_names_the_rules_refuse_are_rejected_before_anything_is_created(string $name, string $remote): void
+    {
+        $server = $this->createServerModel();
+        $host = DatabaseHost::factory()->recycle($server->node)->create();
+
+        $statements = $this->captureRemoteStatements();
+
+        try {
+            $this->getService()->create($server, [
+                'remote' => $remote,
+                'database' => DatabaseManagementService::generateUniqueDatabaseName($name, $server->id),
+                'database_host_id' => $host->id,
+            ]);
+            $this->fail('Expected the name to be refused.');
+        } catch (ValidationException) {
+            // Expected.
+        }
+
+        $this->assertCount(0, $statements);
+        $this->assertDatabaseMissing('databases', ['server_id' => $server->id]);
+    }
+
+    public static function injectedNamesDataProvider(): array
+    {
+        return [
+            'database name' => ['x`.* TO `u`@`%`; --', '%'],
+            'remote' => ['example', "%` IDENTIFIED BY 'x'; --"],
+        ];
+    }
+
+    /**
+     * Rotating the password drops the user first, so a stored name the rules refuse must be
+     * rejected before that happens or the owner would be left without access.
+     */
+    public function test_rotate_password_rejects_invalid_names_before_dropping_user(): void
+    {
+        $server = $this->createServerModel();
+        $host = DatabaseHost::factory()->recycle($server->node)->create();
+        $database = Database::factory()->create([
+            'database' => "s{$server->id}_my_db",
+            'database_host_id' => $host->id,
+            'server_id' => $server->id,
+            'remote' => '10.0.0.1 ',
+        ]);
+
+        $statements = $this->captureRemoteStatements();
+
+        try {
+            $this->getService()->rotatePassword($database);
+            $this->fail('Expected the remote to be refused.');
+        } catch (ValidationException) {
+            // Expected.
+        }
+
+        $this->assertCount(0, $statements);
+    }
+
+    /**
+     * Names are quoted as identifiers in every statement, so a record stored before names were
+     * checked can still be removed without its name being read as SQL.
+     */
+    public function test_names_are_quoted_as_identifiers(): void
+    {
+        $server = $this->createServerModel();
+        $host = DatabaseHost::factory()->recycle($server->node)->create();
+        $database = Database::factory()->create([
+            'database' => "s{$server->id}_a`b",
+            'database_host_id' => $host->id,
+            'server_id' => $server->id,
+            'remote' => '%`x',
+        ]);
+
+        $statements = $this->captureRemoteStatements();
+
+        $this->getService()->delete($database);
+
+        $this->assertContains("DROP DATABASE IF EXISTS `s{$server->id}_a``b`", $statements->getArrayCopy());
+        $this->assertContains("DROP USER IF EXISTS `{$database->username}`@`%``x`", $statements->getArrayCopy());
+    }
+
+    /**
+     * The password is quoted by the host's connection rather than written into the statement as is.
+     */
+    public function test_password_is_quoted_by_the_connection(): void
+    {
+        $server = $this->createServerModel();
+        $host = DatabaseHost::factory()->recycle($server->node)->create();
+
+        $statements = $this->captureRemoteStatements();
+
+        $database = $this->getService()->create($server, [
+            'remote' => '%',
+            'database' => DatabaseManagementService::generateUniqueDatabaseName('quoted', $server->id),
+            'database_host_id' => $host->id,
+        ]);
+
+        $database->forceFill(['password' => "it's"]);
+        $statements->exchangeArray([]);
+        $database->createUser();
+
+        $this->assertSame(["CREATE USER `{$database->username}`@`%` IDENTIFIED BY 'it\'s'"], $statements->getArrayCopy());
+    }
+
+    /**
      * Test that an exception encountered while creating the database on the remote host
      * rolls the panel-side record back.
      */
@@ -292,6 +472,8 @@ class DatabaseManagementServiceTest extends IntegrationTestCase
     private function fakeRemoteDatabaseConnection(): MockInterface
     {
         $connection = \Mockery::mock(Connection::class);
+        // Quotes like PDO::quote() under the default SQL mode.
+        $connection->shouldReceive('escape')->andReturnUsing(fn (string $value) => "'" . addcslashes($value, "'\\") . "'");
 
         $manager = \Mockery::mock(app('db'));
         $manager->shouldReceive('build')->andReturn($connection);
@@ -331,6 +513,11 @@ class DatabaseManagementServiceTest extends IntegrationTestCase
         $this->assertCount(1, $grants);
 
         return $grants[0];
+    }
+
+    public static function validateDatabaseLimitDataProvider(): array
+    {
+        return [[true], [false]];
     }
 
     public static function invalidDataDataProvider(): array

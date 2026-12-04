@@ -335,6 +335,88 @@ class ClientControllerTest extends ClientApiIntegrationTestCase
     }
 
     /**
+     * Test that ?filter[*] only searches the allocations that are returned to the user: all of
+     * them with the allocation.read permission and only the primary one without it.
+     */
+    public function test_additional_allocations_are_only_searchable_with_read_permission(): void
+    {
+        /** @var Server $server */
+        [$user, $server] = $this->generateTestAccount([SubuserPermission::WebsocketConnect]);
+        $server->allocation->update(['ip' => '192.168.1.1', 'port' => 25565]);
+
+        Allocation::factory()->create(['node_id' => $server->node_id, 'server_id' => $server->id, 'ip' => '192.168.1.2', 'port' => 47206]);
+
+        foreach (['192.168.1.2', '192.168.1.2:47206', '192.168.1.2:4', ':47206', ':4'] as $search) {
+            $this->actingAs($user)->getJson('/api/client?filter[*]=' . $search)
+                ->assertOk()
+                ->assertJsonCount(0, 'data');
+        }
+
+        foreach (['192.168.1.1', '192.168.1.1:25565', ':255'] as $search) {
+            $this->actingAs($user)->getJson('/api/client?filter[*]=' . $search)
+                ->assertOk()
+                ->assertJsonCount(1, 'data')
+                ->assertJsonPath('data.0.attributes.identifier', $server->uuid_short);
+        }
+
+        $this->actingAs($server->user)->getJson('/api/client?filter[*]=192.168.1.2:47206')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.attributes.identifier', $server->uuid_short);
+
+        Subuser::query()->where('user_id', $user->id)->where('server_id', $server->id)->update([
+            'permissions' => [SubuserPermission::WebsocketConnect->value, SubuserPermission::AllocationRead->value],
+        ]);
+
+        $this->actingAs($user)->getJson('/api/client?filter[*]=:47206')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.attributes.identifier', $server->uuid_short);
+    }
+
+    /**
+     * Test that an admin can only search the additional allocations of the servers they
+     * are allowed to update, as those are the only ones they get returned.
+     */
+    public function test_additional_allocations_are_only_searchable_by_admin_with_update_permission(): void
+    {
+        /** @var Server $server */
+        [, $server] = $this->generateTestAccount();
+        $other = $this->createServerModel();
+
+        Allocation::factory()->create(['node_id' => $server->node_id, 'server_id' => $server->id, 'ip' => '192.168.1.2', 'port' => 47206]);
+        Allocation::factory()->create(['node_id' => $other->node_id, 'server_id' => $other->id, 'ip' => '192.168.1.2', 'port' => 47207]);
+
+        $role = Role::factory()->create(['name' => 'Server Viewer', 'guard_name' => 'web']);
+        $role->givePermissionTo([
+            Permission::findOrCreate(RolePermissionModels::Server->viewAny(), 'web'),
+            Permission::findOrCreate(RolePermissionModels::Server->view(), 'web'),
+        ]);
+
+        /** @var User $admin */
+        $admin = User::factory()->create();
+        $admin->syncRoles($role);
+
+        $this->actingAs($admin)->getJson('/api/client?type=admin-all&filter[*]=:4720')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+
+        $role->givePermissionTo(Permission::findOrCreate(RolePermissionModels::Server->update(), 'web'));
+
+        $this->actingAs($admin->fresh())->getJson('/api/client?type=admin-all&filter[*]=:4720')
+            ->assertOk()
+            ->assertJsonCount(2, 'data');
+
+        // The role is now limited to the node of the first server.
+        $role->nodes()->attach($server->node_id);
+
+        $this->actingAs($admin->fresh())->getJson('/api/client?type=admin-all&filter[*]=:4720')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.attributes.identifier', $server->uuid_short);
+    }
+
+    /**
      * Test that a subuser without the allocation.read permission can still view a server
      * that has no primary allocation assigned.
      */
