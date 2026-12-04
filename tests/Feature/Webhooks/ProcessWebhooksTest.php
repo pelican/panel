@@ -10,7 +10,6 @@ use App\Models\WebhookConfiguration;
 use App\Tests\TestCase;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\Client\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 
 class ProcessWebhooksTest extends TestCase
@@ -21,7 +20,6 @@ class ProcessWebhooksTest extends TestCase
     {
         parent::setUp();
         Http::preventStrayRequests();
-        Carbon::setTestNow();
     }
 
     public function test_it_sends_a_single_webhook(): void

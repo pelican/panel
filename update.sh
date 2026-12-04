@@ -81,7 +81,12 @@ main() {
     BACKUPS=$(handoff "$handoff" backups)
     COMPOSER=$(handoff "$handoff" composer)
     YARN=$(handoff "$handoff" yarn)
-    mapfile -t PLUGIN_PACKAGES < <(handoff "$handoff" plugin_packages)
+    # A read loop instead of mapfile, which macOS's bash 3.2 doesn't have.
+    PLUGIN_PACKAGES=()
+    local package
+    while IFS= read -r package || [[ -n $package ]]; do
+        PLUGIN_PACKAGES+=("$package")
+    done < <(handoff "$handoff" plugin_packages)
     BUILD_PLUGIN_ASSETS=$(handoff "$handoff" build_plugin_assets)
     CONFIG_CACHED=$(handoff "$handoff" config_cached)
     DB_DRIVER=$(handoff "$handoff" database.driver)
@@ -93,6 +98,11 @@ main() {
     DB_SOCKET=$(handoff "$handoff" database.socket)
     DB_DUMP=$(handoff "$handoff" database.dump)
     DB_CLIENT=$(handoff "$handoff" database.client)
+    if [[ -n $DB_SOCKET ]]; then
+        MYSQL_ARGS=("--socket=$DB_SOCKET" "--user=$DB_USERNAME")
+    else
+        MYSQL_ARGS=("--host=$DB_HOST" "--port=$DB_PORT" "--user=$DB_USERNAME")
+    fi
     # It holds the database password and the maintenance secret.
     rm -f "$handoff"
 
@@ -172,7 +182,7 @@ update() {
     if [[ -n $CONFIG_CACHED ]]; then
         run "$PHP" artisan optimize || true
     fi
-    fix_ownership "$OWNER" "${SWAPPED[@]}"
+    fix_ownership "$OWNER" ${SWAPPED[@]+"${SWAPPED[@]}"}
     run "$PHP" artisan queue:restart || true
     run "$PHP" artisan up || return 1
     IS_DOWN=0
@@ -217,7 +227,8 @@ rollback() {
         fi
     done
 
-    for name in "${CARRIED[@]}"; do
+    # bash before 4.4 treats an empty "${array[@]}" as unbound under set -u.
+    for name in ${CARRIED[@]+"${CARRIED[@]}"}; do
         for source in "$failed/$name" "$RELEASE/$name"; do
             if [[ -e $source || -L $source ]]; then
                 move "$source" "$BASE/$name" || return 1
@@ -321,9 +332,7 @@ backup_database() {
     if [[ $DB_DRIVER == pgsql ]]; then
         run_db "$DB_DUMP" --no-owner --no-privileges "--host=$DB_HOST" "--port=$DB_PORT" "--username=$DB_USERNAME" "--file=$file" "$DB_DATABASE" || return 1
     else
-        local args
-        mapfile -t args < <(mysql_connection_args)
-        run_db "$DB_DUMP" --single-transaction --no-tablespaces "${args[@]}" "--result-file=$file" "$DB_DATABASE" || return 1
+        run_db "$DB_DUMP" --single-transaction --no-tablespaces "${MYSQL_ARGS[@]}" "--result-file=$file" "$DB_DATABASE" || return 1
     fi
 
     [[ -s $file ]] || { ERROR='The database backup is empty.'; return 1; }
@@ -344,17 +353,7 @@ restore_database() {
     if [[ $DB_DRIVER == pgsql ]]; then
         run_db "$DB_CLIENT" -v ON_ERROR_STOP=1 "--host=$DB_HOST" "--port=$DB_PORT" "--username=$DB_USERNAME" "--dbname=$DB_DATABASE" <"$DB_BACKUP_FILE"
     else
-        local args
-        mapfile -t args < <(mysql_connection_args)
-        run_db "$DB_CLIENT" "${args[@]}" "--database=$DB_DATABASE" <"$DB_BACKUP_FILE"
-    fi
-}
-
-mysql_connection_args() {
-    if [[ -n $DB_SOCKET ]]; then
-        printf '%s\n' "--socket=$DB_SOCKET" "--user=$DB_USERNAME"
-    else
-        printf '%s\n' "--host=$DB_HOST" "--port=$DB_PORT" "--user=$DB_USERNAME"
+        run_db "$DB_CLIENT" "${MYSQL_ARGS[@]}" "--database=$DB_DATABASE" <"$DB_BACKUP_FILE"
     fi
 }
 
@@ -426,10 +425,8 @@ prune_backups() {
     local count=${#sorted[@]}
     ((count > KEEP_BACKUPS)) || return 0
 
-    mapfile -t sorted < <(printf '%s\n' "${sorted[@]}" | sort)
-    local i
-    for ((i = 0; i < count - KEEP_BACKUPS; i++)); do
-        rm -rf "${BACKUPS:?}/${sorted[i]#* }"
+    printf '%s\n' "${sorted[@]}" | sort | head -n $((count - KEEP_BACKUPS)) | while IFS= read -r name; do
+        rm -rf "${BACKUPS:?}/${name#* }"
     done
 }
 
@@ -447,11 +444,12 @@ fix_ownership() {
 }
 
 move() {
-    mkdir -p "$(dirname "$2")" && mv -T "$1" "$2" || { ERROR="Could not move $1 to $2."; return 1; }
+    # Never into an existing directory. The check stands in for GNU mv -T, which BSD mv doesn't have.
+    [[ ! -e $2 && ! -L $2 ]] && mkdir -p "$(dirname "$2")" && mv "$1" "$2" || { ERROR="Could not move $1 to $2."; return 1; }
 }
 
 step() {
-    log "==> ${1^}"
+    log "==> $(tr '[:lower:]' '[:upper:]' <<<"${1:0:1}")${1:1}"
     status step "$1"
 }
 

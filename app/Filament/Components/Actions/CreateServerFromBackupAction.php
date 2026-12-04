@@ -35,6 +35,8 @@ class CreateServerFromBackupAction extends Action
 
         $this->label(trans('admin/backup.restore.action'));
 
+        $this->hiddenLabel();
+
         $this->tooltip(trans('admin/backup.restore.action'));
 
         $this->icon(TablerIcon::Restore);

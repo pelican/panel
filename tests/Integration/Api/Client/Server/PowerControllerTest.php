@@ -2,6 +2,7 @@
 
 namespace App\Tests\Integration\Api\Client\Server;
 
+use App\Enums\ContainerStatus;
 use App\Enums\SubuserPermission;
 use App\Repositories\Daemon\DaemonServerRepository;
 use App\Tests\Integration\Api\Client\ClientApiIntegrationTestCase;
@@ -63,9 +64,16 @@ class PowerControllerTest extends ClientApiIntegrationTestCase
             ->expects('power')
             ->with(trim($action));
 
+        // A cached status would otherwise show the old state in server lists for up to 15 seconds.
+        cache()->put("servers.$server->uuid.status", ContainerStatus::Offline, now()->addMinute());
+        cache()->put("servers.$server->uuid.resources", ['memory_bytes' => 1024], now()->addMinute());
+
         $this->actingAs($user)
             ->postJson("/api/client/servers/$server->uuid/power", ['signal' => $action])
             ->assertStatus(Response::HTTP_NO_CONTENT);
+
+        $this->assertFalse(cache()->has("servers.$server->uuid.status"));
+        $this->assertFalse(cache()->has("servers.$server->uuid.resources"));
     }
 
     /**

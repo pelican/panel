@@ -11,6 +11,8 @@ class CopyAction extends Action
     {
         parent::setUp();
 
+        $this->hiddenLabel();
+
         $this->alpineClickHandler(function (mixed $state): string {
             $copyableState = Js::from($state);
             $copyMessageJs = Js::from($this->getCopyMessage($state));

@@ -92,6 +92,8 @@ class AllocationResource extends Resource
 
                     ->authorize(fn () => user()?->can(SubuserPermission::AllocationDelete, $server))
                     ->label(trans('server/network.delete'))
+                    ->hiddenLabel()
+                    ->tooltip(trans('server/network.delete'))
                     ->action(function (Allocation $allocation) use ($server) {
                         $server->releaseAllocations([$allocation->id], keepOne: true);
 

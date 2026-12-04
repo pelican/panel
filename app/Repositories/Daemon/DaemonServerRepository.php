@@ -79,23 +79,43 @@ class DaemonServerRepository extends DaemonRepository
     }
 
     /**
+     * Returns the state and utilization of every server on the node in one request, keyed by uuid.
+     * Null when the daemon didn't answer with a server list, so callers can tell that apart from a
+     * node without servers.
+     *
+     * @return array<string, array{state: ContainerStatus, utilization: array<string, mixed>}>|null
+     */
+    public function getAllDetails(int $timeout = 5, ?int $connectTimeout = null): ?array
+    {
+        try {
+            $servers = $this->getHttpClient()->connectTimeout($connectTimeout ?? $timeout)->timeout($timeout)->get('/api/servers')->throw()->json();
+        } catch (Exception $exception) {
+            report($exception);
+
+            return null;
+        }
+
+        if (!is_array($servers) || !array_is_list($servers)) {
+            return null;
+        }
+
+        return collect($servers)
+            ->filter(fn ($server) => isset($server['configuration']['uuid']))
+            ->mapWithKeys(fn (array $server) => [$server['configuration']['uuid'] => [
+                'state' => ContainerStatus::tryFrom($server['state'] ?? '') ?? ContainerStatus::Missing,
+                'utilization' => $server['utilization'] ?? [],
+            ]])
+            ->all();
+    }
+
+    /**
      * Returns the state of all servers on the node in one request. Empty if the daemon can't be reached.
      *
      * @return array<string, ContainerStatus> keyed by server uuid
      */
     public function getStates(int $timeout = 5): array
     {
-        try {
-            $servers = $this->getHttpClient()->connectTimeout($timeout)->timeout($timeout)->get('/api/servers')->throw()->json();
-        } catch (Exception $exception) {
-            report($exception);
-
-            return [];
-        }
-
-        return collect($servers)
-            ->mapWithKeys(fn (array $server) => [$server['configuration']['uuid'] => ContainerStatus::tryFrom($server['state']) ?? ContainerStatus::Missing])
-            ->all();
+        return array_map(fn (array $server) => $server['state'], $this->getAllDetails($timeout) ?? []);
     }
 
     /**
