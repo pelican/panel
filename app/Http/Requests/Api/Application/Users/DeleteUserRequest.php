@@ -15,6 +15,8 @@ class DeleteUserRequest extends ApplicationApiRequest
 
     protected int $permission = AdminAcl::WRITE;
 
+    protected array $rolePermissions = ['delete'];
+
     public function authorize(): bool
     {
         if (!parent::authorize()) {

@@ -4,9 +4,11 @@ namespace App\Services\Databases;
 
 use App\Exceptions\Repository\DuplicateDatabaseNameException;
 use App\Exceptions\Service\Database\DatabaseClientFeatureNotEnabledException;
+use App\Exceptions\Service\Database\DatabaseHostFullException;
 use App\Exceptions\Service\Database\TooManyDatabasesException;
 use App\Helpers\Utilities;
 use App\Models\Database;
+use App\Models\DatabaseHost;
 use App\Models\Server;
 use App\Services\Activity\ActivityLogService;
 use Exception;
@@ -69,6 +71,7 @@ class DatabaseManagementService
      *
      * @throws Throwable
      * @throws TooManyDatabasesException
+     * @throws DatabaseHostFullException
      * @throws DatabaseClientFeatureNotEnabledException
      */
     public function create(Server $server, array $data): Database
@@ -91,7 +94,16 @@ class DatabaseManagementService
         ]);
 
         return $this->connection->transaction(function () use ($data) {
+            // The host's own limit applies to every caller, whether or not the server's limit is validated.
+            // It is a soft limit: nothing is locked, so concurrent creates racing for the last slot can take
+            // the host slightly over it, rather than serialising creates or risking deadlocks.
+            throw_if(DatabaseHost::query()->find($data['database_host_id'])?->isFull(), new DatabaseHostFullException());
+
             $database = $this->createModel($data);
+
+            // Check the grant can be issued before touching the remote host, so a name that is too
+            // long once escaped does not leave an orphaned database and user behind.
+            $database->grantPattern();
 
             $database
                 ->createDatabase()
@@ -143,6 +155,10 @@ class DatabaseManagementService
             $database->update([
                 'password' => $password,
             ]);
+
+            // Check the user and grant can be created again before dropping the user, or a failure would lock the owner out.
+            $database->ensureValidNames();
+            $database->grantPattern();
 
             $database
                 ->dropUser()

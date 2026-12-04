@@ -11,4 +11,6 @@ class DeleteMountRequest extends ApplicationApiRequest
     protected ?string $resource = Mount::RESOURCE_NAME;
 
     protected int $permission = AdminAcl::WRITE;
+
+    protected array $rolePermissions = ['delete'];
 }

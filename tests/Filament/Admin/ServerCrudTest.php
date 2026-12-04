@@ -1,21 +1,35 @@
 <?php
 
 use App\Enums\AllocationProtocol;
+use App\Enums\ContainerStatus;
 use App\Enums\RolePermissionModels;
 use App\Filament\Admin\Resources\Servers\Pages\CreateServer;
 use App\Filament\Admin\Resources\Servers\Pages\EditServer;
 use App\Filament\Admin\Resources\Servers\RelationManagers\AllocationsRelationManager;
 use App\Models\Allocation;
 use App\Models\Egg;
+use App\Models\Mount;
 use App\Models\Node;
 use App\Models\Role;
 use App\Models\Server;
 use App\Repositories\Daemon\DaemonServerRepository;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\CheckboxList;
+use Illuminate\Support\Str;
 use Spatie\Permission\Models\Permission;
 
 use function Pest\Livewire\livewire;
+
+function serverMount(string $name): Mount
+{
+    return Mount::query()->create([
+        'uuid' => Str::uuid()->toString(),
+        'name' => $name,
+        'source' => "/mnt/$name",
+        'target' => "/srv/$name",
+    ]);
+}
 
 beforeEach(function () {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
@@ -78,7 +92,7 @@ it('can delete a server', function () {
     $daemon = Mockery::mock(DaemonServerRepository::class);
     $daemon->shouldReceive('setServer')->andReturnSelf();
     // Rendering the edit page polls the server's container status.
-    $daemon->shouldReceive('getDetails')->andReturn(['state' => 'offline']);
+    $daemon->shouldReceive('getState')->andReturn(ContainerStatus::Offline);
     $daemon->shouldReceive('delete');
     $this->swap(DaemonServerRepository::class, $daemon);
 
@@ -231,4 +245,147 @@ it('does not let a user without allocation update permission change the protocol
         ->call('updateTableColumnState', 'protocol', (string) $primary->getKey(), AllocationProtocol::Udp->value);
 
     expect($primary->refresh()->protocol)->toBe($protocol);
+});
+
+it('only offers allocations of nodes the administrator can access when creating a server', function () {
+    $visibleNode = Node::factory()->create();
+    $hiddenNode = Node::factory()->create();
+    $visible = Allocation::factory()->create(['node_id' => $visibleNode->id]);
+    Allocation::factory()->create(['node_id' => $hiddenNode->id]);
+
+    $role = Role::factory()->create(['name' => 'Node admin', 'guard_name' => 'web']);
+    $role->givePermissionTo([
+        Permission::findOrCreate(RolePermissionModels::Server->viewAny(), 'web'),
+        Permission::findOrCreate(RolePermissionModels::Server->create(), 'web'),
+    ]);
+    $role->nodes()->sync([$visibleNode->id]);
+    [$nodeAdmin] = generateTestAccount();
+    $nodeAdmin->syncRoles($role);
+    $this->actingAs($nodeAdmin);
+
+    $page = livewire(CreateServer::class);
+    $options = fn () => $page->instance()->getSchemaComponent('form.allocation_id')->getOptions();
+
+    $page->set('data.node_id', (string) $visibleNode->id);
+    expect(array_keys($options()))->toBe([$visible->id]);
+
+    // The node select only offers accessible nodes, but the form state can be set to any.
+    $page->set('data.node_id', (string) $hiddenNode->id);
+    expect($options())->toBeEmpty();
+});
+
+it('only offers allocations of nodes the administrator can access when transferring a server', function () {
+    $daemon = Mockery::mock(DaemonServerRepository::class);
+    $daemon->shouldReceive('setServer')->andReturnSelf();
+    $daemon->shouldReceive('getState')->andReturn(ContainerStatus::Offline);
+    $this->swap(DaemonServerRepository::class, $daemon);
+
+    $server = createServerModel();
+    $visibleNode = Node::factory()->create();
+    $hiddenNode = Node::factory()->create();
+    $visible = Allocation::factory()->create(['node_id' => $visibleNode->id]);
+    Allocation::factory()->create(['node_id' => $hiddenNode->id]);
+
+    $role = Role::factory()->create(['name' => 'Node admin', 'guard_name' => 'web']);
+    $role->givePermissionTo([
+        Permission::findOrCreate(RolePermissionModels::Server->viewAny(), 'web'),
+        Permission::findOrCreate(RolePermissionModels::Server->update(), 'web'),
+    ]);
+    $role->nodes()->sync([$server->node_id, $visibleNode->id]);
+    [$nodeAdmin] = generateTestAccount();
+    $nodeAdmin->syncRoles($role);
+    $this->actingAs($nodeAdmin);
+
+    $page = livewire(EditServer::class, ['record' => $server->getKey()])
+        ->mountAction(TestAction::make('exclude_transfer')->schemaComponent(true));
+    $options = fn (string $field) => $page->instance()->getSchemaComponent("mountedActionSchema0.$field")->getOptions();
+
+    $page->set('mountedActions.0.data.node_id', (string) $visibleNode->id);
+
+    expect(array_keys($options('allocation_id')))->toBe([$visible->id])
+        ->and(array_keys($options('allocation_additional')))->toBe([$visible->id]);
+
+    // The node select only offers accessible nodes, but the form state can be set to any.
+    $page->set('mountedActions.0.data.node_id', (string) $hiddenNode->id);
+
+    expect($options('allocation_id'))->toBeEmpty()
+        ->and($options('allocation_additional'))->toBeEmpty();
+});
+
+it('only accepts mounts allowed for the node and egg of the edited server', function () {
+    $server = Server::factory()->withNode()->create(['allocation_limit' => 0, 'database_limit' => 0]);
+
+    $allowed = serverMount('allowed');
+    $allowed->nodes()->sync([$server->node_id]);
+    $allowed->eggs()->sync([$server->egg_id]);
+    $otherNode = serverMount('other-node');
+    $otherNode->nodes()->sync([Node::factory()->create()->id]);
+    $otherEgg = serverMount('other-egg');
+    $otherEgg->eggs()->sync([Egg::factory()->create()->id]);
+
+    // The node and egg fields are disabled, but their form state is still client controlled.
+    foreach ([[], ['node_id' => null], ['egg_id' => null], ['node_id' => null, 'egg_id' => null]] as $state) {
+        livewire(EditServer::class, ['record' => $server->getKey()])
+            ->fillForm($state + ['mounts' => [$allowed->id, $otherNode->id, $otherEgg->id]])
+            ->call('save')
+            ->assertHasFormErrors(['mounts.1', 'mounts.2']);
+
+        expect($server->mounts()->count())->toBe(0);
+    }
+
+    livewire(EditServer::class, ['record' => $server->getKey()])
+        ->fillForm(['node_id' => null, 'mounts' => [$allowed->id]])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($server->mounts()->pluck('mounts.id')->all())->toBe([$allowed->id]);
+});
+
+// Filament adds the array rule to fields that validate each item against their options.
+it('rejects mounts that are not sent as a list', function () {
+    $server = Server::factory()->withNode()->create(['allocation_limit' => 0, 'database_limit' => 0]);
+
+    $otherNode = serverMount('other-node');
+    $otherNode->nodes()->sync([Node::factory()->create()->id]);
+
+    livewire(EditServer::class, ['record' => $server->getKey()])
+        ->set('data.mounts', (string) $otherNode->id)
+        ->call('save')
+        ->assertHasFormErrors(['mounts']);
+
+    expect($server->mounts()->count())->toBe(0);
+});
+
+it('only offers mounts of accessible nodes when creating a server', function () {
+    $node = Node::factory()->create();
+    $foreignNode = Node::factory()->create();
+    $egg = Egg::factory()->create();
+
+    $unrestricted = serverMount('unrestricted');
+    $own = serverMount('own-node');
+    $own->nodes()->sync([$node->id]);
+    $foreign = serverMount('foreign-node');
+    $foreign->nodes()->sync([$foreignNode->id]);
+
+    $role = Role::factory()->create(['name' => 'Server Creator', 'guard_name' => 'web']);
+    $role->givePermissionTo([
+        Permission::findOrCreate(RolePermissionModels::Server->viewAny(), 'web'),
+        Permission::findOrCreate(RolePermissionModels::Server->create(), 'web'),
+    ]);
+    $role->nodes()->sync([$node->id]);
+    [$user] = generateTestAccount();
+    $user->syncRoles($role);
+    $this->actingAs($user);
+
+    $offers = fn (array $ids) => fn (CheckboxList $field) => array_keys($field->getOptions()) == $ids;
+
+    livewire(CreateServer::class)
+        ->set('data.egg_id', $egg->id)
+        ->set('data.node_id', $node->id)
+        ->assertFormFieldExists('mounts', $offers([$unrestricted->id, $own->id]))
+        // The node select only offers accessible nodes, but the form state can be set to any.
+        ->set('data.node_id', $foreignNode->id)
+        ->assertFormFieldExists('mounts', $offers([$unrestricted->id]))
+        ->set('data.node_id', null)
+        ->assertFormFieldExists('mounts', $offers([$unrestricted->id]));
 });

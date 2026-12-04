@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Client;
 
 use App\Data\Api\Client\ActivityLogData;
 use App\Http\Requests\Api\Client\ClientApiRequest;
+use App\Models\Filters\LimitedPartialFilter;
 use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\QueryBuilder;
 
@@ -19,7 +20,7 @@ class ActivityLogController extends ClientApiController
     public function __invoke(ClientApiRequest $request): array
     {
         $activity = QueryBuilder::for($request->user()->activity()->visibleEvents())
-            ->allowedFilters(AllowedFilter::partial('event'))
+            ->allowedFilters(AllowedFilter::custom('event', new LimitedPartialFilter()))
             ->allowedSorts('timestamp')
             ->with('actor')
             ->paginate(min($request->query('per_page', '25'), 100))

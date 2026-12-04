@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Api\Application\Plugins;
 use App\Data\Api\Application\PluginData;
 use App\Enums\PluginStatus;
 use App\Exceptions\PanelException;
+use App\Helpers\ProcessEnv;
 use App\Http\Controllers\Api\Application\ApplicationApiController;
 use App\Http\Requests\Api\Application\Plugins\ImportFilePluginRequest;
+use App\Http\Requests\Api\Application\Plugins\ImportPluginRequest;
 use App\Http\Requests\Api\Application\Plugins\ReadPluginRequest;
 use App\Http\Requests\Api\Application\Plugins\UninstallPluginRequest;
 use App\Http\Requests\Api\Application\Plugins\UpdateHubCredentialsRequest;
@@ -71,7 +73,7 @@ class PluginController extends ApplicationApiController
      *
      * @throws Exception
      */
-    public function importFile(WritePluginRequest $request): Response
+    public function importFile(ImportPluginRequest $request): Response
     {
         throw_unless($request->hasFile('plugin'), new PanelException("No 'plugin' file in request"));
 
@@ -213,10 +215,21 @@ class PluginController extends ApplicationApiController
      */
     public function hub(UpdateHubCredentialsRequest $request): Response
     {
-        $this->writeToEnvironment([
+        $values = [
             'PANEL_PLUGIN_HUB_URL' => rtrim($request->string('hub_url')->toString(), '/'),
             'PANEL_PLUGIN_HUB_API_KEY' => $request->string('api_key')->toString(),
-        ]);
+        ];
+
+        // Values set in the server environment always win over .env, so only refuse ones that differ from them.
+        $current = [
+            'PANEL_PLUGIN_HUB_URL' => rtrim((string) config('panel.plugin.hub_url'), '/'),
+            'PANEL_PLUGIN_HUB_API_KEY' => (string) config('panel.plugin.hub_api_key'),
+        ];
+        if ($conflicts = array_diff_assoc(ProcessEnv::only($values), $current)) {
+            abort(409, trans('command/messages.environment.env_locked', ['key' => implode(', ', array_keys($conflicts))]));
+        }
+
+        $this->writeToEnvironment(ProcessEnv::except($values));
 
         // Plugin updates run on the queue; restart workers so they pick up the key.
         Artisan::call('queue:restart');

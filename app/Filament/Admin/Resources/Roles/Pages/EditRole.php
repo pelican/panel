@@ -44,6 +44,9 @@ class EditRole extends EditRecord
 
     protected function afterSave(): void
     {
+        // Saving the node list decides whether the role is limited, also for a role whose nodes were deleted.
+        $this->record->update(['restricted_to_nodes' => $this->record->nodes()->exists()]);
+
         $oldPermissions = $this->record->permissions()->pluck('name')->sort()->values()->all();
 
         $permissionModels = collect();

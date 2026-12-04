@@ -3,9 +3,12 @@
 use App\Facades\Activity;
 use App\Filament\Pages\Auth\EditProfile;
 use App\Models\ApiKey;
+use App\Models\Role;
 use App\Models\User;
 use App\Models\UserSSHKey;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\ToggleButtons;
 
 use function Pest\Livewire\livewire;
 
@@ -93,3 +96,120 @@ it('deletes the user\'s own api key', function () {
 
     expect(ApiKey::query()->find($key->id))->toBeNull();
 });
+
+it('lets a user delete their own account with their current password', function () {
+    /** @var User $user */
+    $user = User::factory()->create(['password' => bcrypt('secret-password')]);
+    $subuserServer = createServerModel();
+    $subuserServer->subusers()->create(['user_id' => $user->id, 'permissions' => []]);
+
+    $this->actingAs($user);
+
+    livewire(EditProfile::class)
+        ->callAction('delete_account', ['current_password' => 'secret-password'])
+        ->assertHasNoActionErrors()
+        ->assertRedirect(Filament::getLoginUrl());
+
+    expect(User::query()->find($user->id))->toBeNull();
+    $this->assertGuest();
+});
+
+it('does not delete the account with a wrong password', function () {
+    /** @var User $user */
+    $user = User::factory()->create(['password' => bcrypt('secret-password')]);
+
+    $this->actingAs($user);
+
+    livewire(EditProfile::class)
+        ->callAction('delete_account', ['current_password' => 'wrong'])
+        ->assertHasActionErrors(['current_password']);
+
+    expect(User::query()->find($user->id))->not->toBeNull();
+});
+
+it('blocks account deletion while the user owns a server', function () {
+    /** @var User $user */
+    $user = User::factory()->create();
+    createServerModel(['owner_id' => $user->id]);
+
+    $this->actingAs($user);
+
+    livewire(EditProfile::class)
+        ->assertActionDisabled('delete_account');
+});
+
+it('blocks account deletion for the last root admin', function () {
+    /** @var User $user */
+    $user = User::factory()->create(['password' => bcrypt('secret-password')]);
+    $user->syncRoles(Role::getRootAdmin());
+
+    $this->actingAs($user);
+
+    livewire(EditProfile::class)
+        ->assertActionDisabled('delete_account');
+
+    expect(User::query()->find($user->id))->not->toBeNull();
+});
+
+it('fills the button style toggle with one of its options and requires every toggle', function () {
+    /** @var User $user */
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    $page = livewire(EditProfile::class)->assertSchemaStateSet(['button_style' => true]);
+
+    $toggles = collect($page->instance()->getSchema('form')->getFlatComponents(withHidden: true))
+        ->filter(fn ($component) => $component instanceof ToggleButtons && !$component->isDisabled());
+
+    expect($toggles)->not->toBeEmpty()
+        ->and($toggles->reject->isRequired()->map->getName()->values()->all())->toBe([]);
+});
+
+it('creates an api key from the profile page', function () {
+    /** @var User $user */
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    livewire(EditProfile::class)
+        ->set('data.description', 'profile key')
+        ->set('data.allowed_ips', ['127.0.0.1', '10.0.0.0/8'])
+        ->callAction(TestAction::make('exclude_create_api_key')->schemaComponent())
+        ->assertHasNoErrors();
+
+    $key = $user->apiKeys()->sole();
+    expect($key->memo)->toBe('profile key')
+        ->and($key->allowed_ips)->toBe(['127.0.0.1', '10.0.0.0/8']);
+});
+
+it('applies the account api key limit on the profile page', function () {
+    /** @var User $user */
+    $user = User::factory()->create();
+    ApiKey::factory()->times(config('panel.api.key_limit'))->create(['user_id' => $user->id, 'key_type' => ApiKey::TYPE_ACCOUNT]);
+    $this->actingAs($user);
+
+    livewire(EditProfile::class)
+        ->set('data.description', 'one too many')
+        ->callAction(TestAction::make('exclude_create_api_key')->schemaComponent())
+        ->assertNotified(trans('profile.could_not_create_api_key'));
+
+    expect($user->apiKeys()->count())->toBe(config('panel.api.key_limit'));
+});
+
+it('rejects invalid allowed ips on the profile page', function (array $ips, string $error) {
+    /** @var User $user */
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    livewire(EditProfile::class)
+        ->set('data.description', 'bad ips')
+        ->set('data.allowed_ips', $ips)
+        ->callAction(TestAction::make('exclude_create_api_key')->schemaComponent())
+        ->assertHasErrors([$error]);
+
+    expect($user->apiKeys()->count())->toBe(0);
+})->with([
+    'not an ip' => [['127.0.0.1', 'not-an-ip'], 'data.allowed_ips.1'],
+    'bad prefix' => [['10.0.0.0/99'], 'data.allowed_ips.0'],
+    'blank' => [[' '], 'data.allowed_ips.0'],
+    'too many' => [array_map(fn ($i) => "127.0.0.$i", range(0, 50)), 'data.allowed_ips'],
+]);

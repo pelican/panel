@@ -4,10 +4,12 @@ namespace App\Models;
 
 use App\Casts\DaemonConfigCast;
 use App\Contracts\Validatable;
+use App\Enums\ServerTransferBatchStatus;
 use App\Exceptions\Service\HasActiveServersException;
 use App\Repositories\Daemon\DaemonSystemRepository;
 use App\Traits\HasValidation;
 use Exception;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -64,6 +66,8 @@ use Symfony\Component\Yaml\Yaml;
  * @property-read int|null $roles_count
  * @property-read Collection<int, Server> $servers
  * @property-read int|null $servers_count
+ * @property-read Collection<int, Backup> $backups
+ * @property-read int|null $backups_count
  * @property-read Collection<int, BackupHost> $backupHosts
  * @property-read int|null $backup_hosts_count
  * @property-read int|null $servers_sum_memory
@@ -140,11 +144,9 @@ class Node extends Model implements Validatable
         'api.ssl.key' => 'string',
         'api.remote_download.max_redirects' => 'int',
         'remote_query.timeout' => 'int',
-        'system.username' => 'string',
         'system.timezone' => 'string',
         'system.quotas.enabled' => 'bool',
         'system.sftp.bind_address' => 'string',
-        'system.user.rootless.enabled' => 'bool',
         'system.user.passwd.enable' => 'bool',
         'system.machine_id.enable' => 'bool',
         'docker.network.name' => 'string',
@@ -165,7 +167,6 @@ class Node extends Model implements Validatable
         'docker.overhead.override' => 'bool',
         'docker.overhead.default_multiplier' => 'float',
         'docker.use_performant_inspect' => 'bool',
-        'docker.userns_mode' => 'string',
         'docker.system_ips' => 'list',
         'docker.log_config.type' => 'string',
         'throttles.enabled' => 'bool',
@@ -300,7 +301,18 @@ class Node extends Model implements Validatable
 
         static::deleting(function (self $node) {
             throw_if($node->servers()->count(), new HasActiveServersException(trans('exceptions.egg.delete_has_servers')));
+
+            // The batch would go with the node, and with it the restart of the servers it stopped.
+            throw_if($node->isInRunningTransferBatch(), new HasActiveServersException(trans('exceptions.node.in_transfer_batch')));
         });
+    }
+
+    public function isInRunningTransferBatch(): bool
+    {
+        return ServerTransferBatch::query()
+            ->where('status', ServerTransferBatchStatus::Running)
+            ->where(fn ($query) => $query->where('old_node', $this->id)->orWhere('new_node', $this->id))
+            ->exists();
     }
 
     /**
@@ -473,6 +485,21 @@ class Node extends Model implements Validatable
         return $this->maintenance_mode;
     }
 
+    /**
+     * Whether the daemon recently failed to answer a status request. While it is marked, status
+     * lookups for its servers skip the request, so a list of servers on a dead node waits for one
+     * timeout instead of one per server.
+     */
+    public function isUnreachable(): bool
+    {
+        return cache()->has("nodes.$this->id.unreachable");
+    }
+
+    public function markUnreachable(): void
+    {
+        cache()->put("nodes.$this->id.unreachable", true, now()->addSeconds(15));
+    }
+
     public function mounts(): MorphToMany
     {
         return $this->morphToMany(Mount::class, 'mountable');
@@ -486,6 +513,42 @@ class Node extends Model implements Validatable
     public function servers(): HasMany
     {
         return $this->hasMany(Server::class);
+    }
+
+    /**
+     * Gets the backups made on this node, including the ones kept after their
+     * server was deleted. Backups stored on a node move with their server when
+     * it is transferred.
+     *
+     * @return HasMany<Backup, $this>
+     */
+    public function backups(): HasMany
+    {
+        return $this->hasMany(Backup::class);
+    }
+
+    /**
+     * Gets the batches moving servers off this node.
+     *
+     * @return HasMany<ServerTransferBatch, $this>
+     */
+    public function transferBatches(): HasMany
+    {
+        return $this->hasMany(ServerTransferBatch::class, 'old_node');
+    }
+
+    /**
+     * Preload the server resource sums the application API reports for each node, so
+     * listing nodes doesn't run a query per node. NodeData reads and strips them.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeWithAllocatedResources(Builder $query): Builder
+    {
+        return $query->withSum('servers as allocated_memory', 'memory')
+            ->withSum('servers as allocated_disk', 'disk')
+            ->withSum('servers as allocated_cpu', 'cpu');
     }
 
     /**

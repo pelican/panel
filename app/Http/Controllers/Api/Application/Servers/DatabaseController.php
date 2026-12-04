@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Application\Servers;
 
 use App\Data\Api\Application\ServerDatabaseData;
 use App\Http\Controllers\Api\Application\ApplicationApiController;
+use App\Http\Requests\Api\Application\Servers\Databases\DeleteServerDatabaseRequest;
 use App\Http\Requests\Api\Application\Servers\Databases\GetServerDatabaseRequest;
 use App\Http\Requests\Api\Application\Servers\Databases\GetServerDatabasesRequest;
 use App\Http\Requests\Api\Application\Servers\Databases\ServerDatabaseWriteRequest;
@@ -99,7 +100,7 @@ class DatabaseController extends ApplicationApiController
      *
      * Handle a request to delete a specific server database from the Panel.
      */
-    public function delete(ServerDatabaseWriteRequest $request, Server $server, Database $database): Response
+    public function delete(DeleteServerDatabaseRequest $request, Server $server, Database $database): Response
     {
         $this->databaseManagementService->delete($database);
 

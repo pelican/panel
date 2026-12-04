@@ -19,4 +19,10 @@ class NodeRole extends Pivot
     protected $table = 'node_role';
 
     protected $primaryKey = null;
+
+    protected static function booted(): void
+    {
+        // Kept on the role, because these rows are deleted with their node and a role without them is not limited.
+        static::created(fn (self $nodeRole) => Role::whereKey($nodeRole->role_id)->update(['restricted_to_nodes' => true]));
+    }
 }

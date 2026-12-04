@@ -3,6 +3,7 @@
 namespace App\Listeners\Server;
 
 use App\Enums\ServerUserSettingKey;
+use App\Enums\SubuserPermission;
 use App\Events\Server\BackupCompleted;
 use App\Filament\Server\Resources\Backups\Pages\ListBackups;
 use App\Models\ServerUserSettings;
@@ -33,10 +34,16 @@ class BackupCompletedListener
         // Users only receive notifications if they opted in for this kind of backup.
         $key = $event->backup->is_scheduled ? ServerUserSettingKey::ScheduledBackupNotifications : ServerUserSettingKey::ManualBackupNotifications;
 
-        $recipients = $candidates->filter(function (User $user) use ($settings, $key) {
+        $recipients = $candidates->filter(function (User $user) use ($server, $settings, $key) {
             $userSettings = $settings->get($user->id)->settings ?? [];
 
-            return (bool) ($userSettings[$key->value] ?? $key->getDefaultValue());
+            if (!($userSettings[$key->value] ?? $key->getDefaultValue())) {
+                return false;
+            }
+
+            // The notification names the backup, so the user must (still) be allowed to see backups.
+            // Opting in does not need that permission, and it can be revoked after opting in.
+            return $user->can(SubuserPermission::BackupRead, $server);
         });
 
         foreach ($recipients as $user) {

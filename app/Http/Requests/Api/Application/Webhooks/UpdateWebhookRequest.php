@@ -8,6 +8,8 @@ use Illuminate\Contracts\Validation\ValidationRule;
 
 class UpdateWebhookRequest extends StoreWebhookRequest
 {
+    protected array $rolePermissions = ['update'];
+
     /**
      * A PATCH only sends what it changes, so the fields it omits must not be required.
      *

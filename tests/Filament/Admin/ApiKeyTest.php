@@ -4,9 +4,13 @@ use App\Enums\RolePermissionModels;
 use App\Filament\Admin\Resources\ApiKeys\Pages\CreateApiKey;
 use App\Filament\Admin\Resources\ApiKeys\Pages\ListApiKeys;
 use App\Models\ApiKey;
+use App\Models\Node;
 use App\Models\Role;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
 
 use function Pest\Livewire\livewire;
@@ -68,3 +72,231 @@ it('non root admin without permission cannot create api keys', function () {
     $this->actingAs($user);
     livewire(CreateApiKey::class)->assertForbidden();
 });
+
+it('limits a non root admin to the key permissions their role holds', function () {
+    $role = Role::factory()->create(['name' => 'Key Manager', 'guard_name' => 'web']);
+    $role->givePermissionTo(array_map(fn (string $permission) => Permission::findOrCreate($permission, 'web'), [
+        RolePermissionModels::ApiKey->viewAny(),
+        RolePermissionModels::ApiKey->create(),
+        RolePermissionModels::Egg->viewAny(),
+        RolePermissionModels::Egg->view(),
+        RolePermissionModels::Mount->viewAny(),
+        RolePermissionModels::Mount->view(),
+        RolePermissionModels::Mount->create(),
+        RolePermissionModels::Mount->update(),
+        RolePermissionModels::Mount->delete(),
+    ]));
+    [$user] = generateTestAccount();
+    $user->syncRoles($role);
+
+    $this->actingAs($user);
+    livewire(CreateApiKey::class)
+        ->fillForm(['memo' => 'capped key', 'permissions_egg' => 1, 'permissions_mount' => 3])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $apiKey = ApiKey::query()->where('memo', 'capped key')->firstOrFail();
+    expect($apiKey->permissions['egg'])->toBe(1)
+        ->and($apiKey->permissions['mount'])->toBe(3)
+        ->and($apiKey->permissions['plugin'])->toBe(0);
+
+    // Every resource is set to what the role allows at most, the others are left alone.
+    livewire(CreateApiKey::class)
+        ->fillForm(['memo' => 'capped key', 'permissions_all' => 3])
+        ->assertSchemaStateSet(['permissions_mount' => 3, 'permissions_egg' => 0, 'permissions_plugin' => 0]);
+});
+
+it('does not let a non root admin create a key with permissions their role does not hold', function (string $resource, int $level) {
+    $role = Role::factory()->create(['name' => 'Key Manager', 'guard_name' => 'web']);
+    $role->givePermissionTo(array_map(fn (string $permission) => Permission::findOrCreate($permission, 'web'), [
+        RolePermissionModels::ApiKey->viewAny(),
+        RolePermissionModels::ApiKey->create(),
+        RolePermissionModels::Egg->viewAny(),
+        RolePermissionModels::Egg->view(),
+        RolePermissionModels::Node->viewAny(),
+        RolePermissionModels::Node->view(),
+        RolePermissionModels::Node->update(),
+    ]));
+    [$user] = generateTestAccount();
+    $user->syncRoles($role);
+
+    $this->actingAs($user);
+    livewire(CreateApiKey::class)
+        ->fillForm(['memo' => 'escalated key', 'permissions_' . $resource => $level])
+        ->call('create')
+        ->assertHasFormErrors(['permissions_' . $resource]);
+
+    expect(ApiKey::query()->where('memo', 'escalated key')->exists())->toBeFalse();
+})->with([
+    'read without any role permission' => ['server', 1],
+    'write without any role permission' => ['plugin', 3],
+    'write with only read role permissions' => ['egg', 3],
+    // A key with write can also create and delete, update alone is not enough to grant it.
+    'write with only update role permission' => ['node', 3],
+]);
+
+it('does not let a node restricted admin create a key with any permissions', function () {
+    $node = Node::factory()->create();
+    $role = Role::factory()->create(['name' => 'Node Key Manager', 'guard_name' => 'web']);
+    $role->givePermissionTo(array_map(fn (string $permission) => Permission::findOrCreate($permission, 'web'), [
+        RolePermissionModels::ApiKey->viewAny(),
+        RolePermissionModels::ApiKey->create(),
+        RolePermissionModels::Egg->viewAny(),
+        RolePermissionModels::Egg->view(),
+    ]));
+    $role->nodes()->sync([$node->id]);
+    [$user] = generateTestAccount();
+    $user->syncRoles($role);
+
+    // An application key cannot be limited to its owner's nodes.
+    $this->actingAs($user);
+    livewire(CreateApiKey::class)
+        ->fillForm(['memo' => 'node key', 'permissions_egg' => 1])
+        ->call('create')
+        ->assertHasFormErrors(['permissions_egg']);
+
+    expect(ApiKey::query()->where('memo', 'node key')->exists())->toBeFalse();
+});
+
+it('prefills the create form from the query string', function () {
+    Livewire::withQueryParams([
+        'memo' => 'Pelican Hub',
+        'permissions' => ['plugin' => '3', 'server' => '1', 'node' => '7', 'unknown' => '3'],
+    ])->test(CreateApiKey::class)
+        ->assertSchemaStateSet([
+            'memo' => 'Pelican Hub',
+            'permissions_plugin' => 3,
+            'permissions_server' => 1,
+            'permissions_node' => 0,
+            'permissions_user' => 0,
+        ]);
+});
+
+it('posts the new key back to the hub and still redirects to the key list', function () {
+    config()->set('panel.plugin.hub_url', 'https://hub.example.com');
+    Http::fake(['hub.example.com/*' => Http::response(status: 204)]);
+
+    Livewire::withQueryParams([
+        'memo' => 'Pelican Hub',
+        'return_url' => 'https://hub.example.com/panels/connect/callback',
+        'state' => 'abc123',
+    ])->test(CreateApiKey::class)
+        ->call('create')
+        ->assertHasNoFormErrors()
+        ->assertRedirect(ListApiKeys::getUrl());
+
+    $apiKey = ApiKey::query()->where('memo', 'Pelican Hub')->firstOrFail();
+
+    Http::assertSent(fn (Request $request) => $request->method() === 'POST'
+        && $request->url() === 'https://hub.example.com/panels/connect/callback'
+        && $request['key'] === $apiKey->identifier . $apiKey->token
+        && $request['state'] === 'abc123');
+});
+
+it('posts the key to the hub only once when create is pressed twice', function () {
+    config()->set('panel.plugin.hub_url', 'https://hub.example.com');
+    Http::fake(['hub.example.com/*' => Http::response(status: 204)]);
+
+    Livewire::withQueryParams(['memo' => 'Pelican Hub', 'return_url' => 'https://hub.example.com/callback'])
+        ->test(CreateApiKey::class)
+        ->call('create')
+        ->call('create');
+
+    expect(ApiKey::query()->where('memo', 'Pelican Hub')->count())->toBe(1);
+    Http::assertSentCount(1);
+});
+
+it('never posts the key to a url that is not the hub', function (string $returnUrl) {
+    config()->set('panel.plugin.hub_url', 'https://hub.example.com');
+    Http::fake();
+
+    Livewire::withQueryParams(['memo' => 'key', 'return_url' => $returnUrl])
+        ->test(CreateApiKey::class)
+        ->call('create')
+        ->assertHasNoFormErrors()
+        ->assertRedirect(ListApiKeys::getUrl());
+
+    Http::assertNothingSent();
+})->with([
+    'other host' => 'https://evil.example.com/steal',
+    'lookalike host' => 'https://hub.example.com.evil.com/steal',
+    'plain http' => 'http://hub.example.com/callback',
+    'other port' => 'https://hub.example.com:8443/callback',
+]);
+
+it('warns when the hub does not accept the key', function () {
+    config()->set('panel.plugin.hub_url', 'https://hub.example.com');
+    Http::fake(['hub.example.com/*' => Http::response(status: 500)]);
+
+    Livewire::withQueryParams(['memo' => 'key', 'return_url' => 'https://hub.example.com/callback'])
+        ->test(CreateApiKey::class)
+        ->call('create')
+        ->assertNotified(trans('admin/apikey.return_failed', ['host' => 'hub.example.com']));
+
+    expect(ApiKey::query()->where('memo', 'key')->exists())->toBeTrue();
+});
+
+it('only lets an admin who can import eggs give a key write access to eggs', function (bool $canImport) {
+    $permissions = [
+        RolePermissionModels::ApiKey->viewAny(),
+        RolePermissionModels::ApiKey->create(),
+        RolePermissionModels::Egg->viewAny(),
+        RolePermissionModels::Egg->view(),
+        RolePermissionModels::Egg->create(),
+        RolePermissionModels::Egg->update(),
+        RolePermissionModels::Egg->delete(),
+    ];
+    if ($canImport) {
+        $permissions[] = 'import egg';
+    }
+
+    $role = Role::factory()->create(['name' => 'Egg Manager', 'guard_name' => 'web']);
+    $role->givePermissionTo(array_map(fn (string $permission) => Permission::findOrCreate($permission, 'web'), $permissions));
+    [$user] = generateTestAccount();
+    $user->syncRoles($role);
+
+    // A key with write on eggs can also import them.
+    $this->actingAs($user);
+    $page = livewire(CreateApiKey::class)
+        ->fillForm(['memo' => 'egg key', 'permissions_egg' => 3])
+        ->call('create');
+
+    $canImport ? $page->assertHasNoFormErrors() : $page->assertHasFormErrors(['permissions_egg']);
+    expect(ApiKey::query()->where('memo', 'egg key')->exists())->toBe($canImport);
+})->with(['with import' => [true], 'without import' => [false]]);
+
+it('rejects an application api key with an invalid allowed ip', function () {
+    livewire(CreateApiKey::class)
+        ->fillForm(['memo' => 'bad ip key', 'allowed_ips' => ['127.0.0.1', 'not-an-ip']])
+        ->call('create')
+        ->assertHasFormErrors(['allowed_ips.1']);
+
+    $this->assertDatabaseMissing('api_keys', ['memo' => 'bad ip key']);
+});
+
+it('only lets an admin who can update nodes give a key read access to nodes', function (bool $canUpdate) {
+    $permissions = [
+        RolePermissionModels::ApiKey->viewAny(),
+        RolePermissionModels::ApiKey->create(),
+        RolePermissionModels::Node->viewAny(),
+        RolePermissionModels::Node->view(),
+    ];
+    if ($canUpdate) {
+        $permissions[] = RolePermissionModels::Node->update();
+    }
+
+    $role = Role::factory()->create(['name' => 'Node Viewer', 'guard_name' => 'web']);
+    $role->givePermissionTo(array_map(fn (string $permission) => Permission::findOrCreate($permission, 'web'), $permissions));
+    [$user] = generateTestAccount();
+    $user->syncRoles($role);
+
+    // A key with read on nodes can download a node's configuration with its daemon token,
+    // which panel sessions only see when they can update the node.
+    $this->actingAs($user);
+    $page = livewire(CreateApiKey::class)
+        ->fillForm(['memo' => 'node key', 'permissions_node' => 1])
+        ->call('create');
+
+    $canUpdate ? $page->assertHasNoFormErrors() : $page->assertHasFormErrors(['permissions_node']);
+    expect(ApiKey::query()->where('memo', 'node key')->exists())->toBe($canUpdate);
+})->with(['with update' => [true], 'without update' => [false]]);

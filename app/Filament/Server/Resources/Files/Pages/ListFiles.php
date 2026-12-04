@@ -339,7 +339,7 @@ class ListFiles extends ListRecords
                             $this->refreshPage();
                         }),
                     Action::make('fm_unarchive')
-                        ->authorize(fn () => user()?->can(SubuserPermission::FileArchive, $server))
+                        ->authorize(fn () => user()?->can(SubuserPermission::FileCreate, $server))
                         ->label(trans('server/file.actions.unarchive.title'))
                         ->icon(TablerIcon::Archive)->iconSize(IconSize::Large)
                         ->visible(fn (File $file) => $file->isArchive())

@@ -180,6 +180,40 @@ class PermissionVisibilityTest extends IntegrationTestCase
         $this->actingAs($admin)->getJson("/api/client/servers/$server->uuid/activity")->assertOk();
     }
 
+    public function test_node_restricted_admin_session_cannot_use_application_api(): void
+    {
+        $allowed = $this->createServerModel();
+        $other = $this->createServerModel();
+        Database::factory()->create([
+            'server_id' => $other->id,
+            'database_host_id' => DatabaseHost::factory()->create(['host' => '127.0.0.1', 'port' => 1])->id,
+        ]);
+
+        $permissions = [
+            RolePermissionModels::Server->viewAny(),
+            RolePermissionModels::Server->view(),
+            RolePermissionModels::Server->update(),
+            RolePermissionModels::Database->viewAny(),
+            RolePermissionModels::Database->view(),
+        ];
+
+        $this->actingAs($this->admin($permissions, $allowed->node), 'web');
+
+        $this->getJson('/api/application/servers')->assertForbidden();
+        $this->getJson("/api/application/servers/$allowed->id")->assertForbidden();
+        $this->getJson("/api/application/servers/$other->id/databases?include=password")->assertForbidden();
+
+        $this->patchJson("/api/application/servers/$other->id/details", ['name' => 'Moved', 'user' => $this->app['auth']->id()])->assertForbidden();
+        $this->assertSame($other->owner_id, $other->fresh()->owner_id);
+
+        // The same role without a node restriction is let through.
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->admin($permissions), 'web');
+
+        $this->getJson("/api/application/servers/$other->id/databases?include=password")->assertOk();
+        $this->getJson('/api/application/servers')->assertOk()->assertJsonCount(2, 'data');
+    }
+
     public function test_users_cannot_touch_other_users_keys(): void
     {
         $owner = User::factory()->create();
@@ -236,6 +270,39 @@ class PermissionVisibilityTest extends IntegrationTestCase
 
         $this->useKey($root, ApiKey::TYPE_APPLICATION, [Mount::RESOURCE_NAME => AdminAcl::READ, Egg::RESOURCE_NAME => AdminAcl::READ]);
         $this->getJson("/api/application/mounts/$mount->id/eggs")->assertOk()->assertJsonCount(1, 'data');
+    }
+
+    public function test_node_configuration_masks_daemon_token_for_sessions_that_cannot_update_the_node(): void
+    {
+        $node = Node::factory()->create();
+        $view = [RolePermissionModels::Node->viewAny(), RolePermissionModels::Node->view()];
+        $url = "/api/application/nodes/$node->id/configuration";
+
+        $this->actingAs($this->admin($view), 'web');
+        $this->getJson($url)->assertOk()
+            ->assertJsonPath('api.port', $node->daemon_listen)
+            ->assertJsonPath('token_id', Node::REDACTED)
+            ->assertJsonPath('token', Node::REDACTED);
+
+        // Like the edit page of the node, a session that may update it gets the token.
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->admin([...$view, RolePermissionModels::Node->update()]), 'web');
+        $this->getJson($url)->assertOk()
+            ->assertJsonPath('token_id', $node->daemon_token_id)
+            ->assertJsonPath('token', $node->daemon_token);
+
+        // ...and a role limited to other nodes cannot use the application API with a session at all.
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->admin([...$view, RolePermissionModels::Node->update()], Node::factory()->create()), 'web');
+        $this->getJson($url)->assertForbidden();
+
+        // API keys follow their own permissions, and node read is what automated deployments use.
+        $this->app['auth']->forgetGuards();
+        $this->app['auth']->guard('web')->logout();
+        $this->useKey($this->admin($view), ApiKey::TYPE_APPLICATION, [Node::RESOURCE_NAME => AdminAcl::READ]);
+        $this->getJson($url)->assertOk()
+            ->assertJsonPath('token_id', $node->daemon_token_id)
+            ->assertJsonPath('token', $node->daemon_token);
     }
 
     public function test_non_root_admin_cannot_change_root_admin_via_application_api(): void

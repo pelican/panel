@@ -2,6 +2,7 @@
 
 namespace App\Tests\Integration\Services\Databases;
 
+use App\Exceptions\Service\Database\DatabaseHostFullException;
 use App\Exceptions\Service\Database\NoSuitableDatabaseHostException;
 use App\Models\Database;
 use App\Models\DatabaseHost;
@@ -135,6 +136,65 @@ class DeployServerDatabaseServiceTest extends IntegrationTestCase
         ]);
 
         $this->assertInstanceOf(Database::class, $response);
+    }
+
+    /**
+     * Test that a database host that has reached its own database limit is not selected
+     * while another host still has room.
+     */
+    public function test_database_host_at_its_limit_is_not_selected(): void
+    {
+        $server = $this->createServerModel();
+        $fullHost = DatabaseHost::factory()->create(['max_databases' => 1]);
+        $host = DatabaseHost::factory()->create(['max_databases' => 2]);
+        $server->node->databaseHosts()->attach([$fullHost->id, $host->id]);
+
+        $other = $this->createServerModel();
+        Database::factory()->create(['server_id' => $other->id, 'database_host_id' => $fullHost->id]);
+        Database::factory()->create(['server_id' => $other->id, 'database_host_id' => $host->id]);
+
+        $this->managementService->expects('create')->with($server, [
+            'database_host_id' => $host->id,
+            'database' => "s{$server->id}_something",
+            'remote' => '%',
+        ])->andReturns(new Database());
+
+        $response = $this->getService()->handle($server, [
+            'database' => 'something',
+            'remote' => '%',
+        ]);
+
+        $this->assertInstanceOf(Database::class, $response);
+    }
+
+    /**
+     * Test that when every database host available to the server has reached its own database limit,
+     * one of them is still passed to the management service, so it can report the server's own limit
+     * before the host's limit.
+     */
+    public function test_full_host_is_passed_on_if_all_database_hosts_are_at_their_limit(): void
+    {
+        $server = $this->createServerModel();
+        $host = DatabaseHost::factory()->create(['max_databases' => 1]);
+        $server->node->databaseHosts()->attach($host->id);
+
+        // A host on another node has room, but the hosts assigned to the server's node take precedence.
+        DatabaseHost::factory()->create();
+
+        Database::factory()->create(['server_id' => $this->createServerModel()->id, 'database_host_id' => $host->id]);
+
+        $this->managementService->expects('create')->with($server, [
+            'database_host_id' => $host->id,
+            'database' => "s{$server->id}_something",
+            'remote' => '%',
+        ])->andThrows(new DatabaseHostFullException());
+
+        $this->expectException(DatabaseHostFullException::class);
+
+        $this->getService()->handle($server, [
+            'database' => 'something',
+            'remote' => '%',
+        ]);
     }
 
     public static function invalidDataProvider(): array

@@ -14,6 +14,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class DatabasesRelationManager extends RelationManager
 {
@@ -53,6 +54,9 @@ class DatabasesRelationManager extends RelationManager
         return $table
             ->recordTitleAttribute('database')
             ->heading(null)
+            // A host can hold the databases of servers on every node, a node-restricted
+            // admin only sees those of their nodes.
+            ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('databases.id', Database::query()->accessibleBy(user())->select('databases.id'))->with(['server.node']))
             ->columns([
                 TextColumn::make('database'),
                 TextColumn::make('username')

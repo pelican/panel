@@ -9,11 +9,13 @@ return [
     'permissions' => 'Permissions',
     'in_use' => 'In Use',
     'all' => 'All',
+    'none' => 'None',
     'root_admin' => 'The :role has all permissions.',
     'root_admin_delete' => 'Can\'t delete Root Admin',
     'users' => 'Users',
     'nodes' => 'Nodes',
     'nodes_hint' => 'Leave empty to allow access to all nodes.',
+    'nodes_deleted_hint' => 'The nodes this role was limited to were deleted, so it has access to no nodes. Save it without nodes to allow access to all nodes.',
 
     // Permission section headings (RolePermissionModels enum + special permission groups)
     'models' => [

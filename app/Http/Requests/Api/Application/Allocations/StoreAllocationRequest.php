@@ -14,6 +14,8 @@ class StoreAllocationRequest extends ApplicationApiRequest
 
     protected int $permission = AdminAcl::WRITE;
 
+    protected array $rolePermissions = ['create'];
+
     /** @return array<string, mixed> */
     public function rules(): array
     {
