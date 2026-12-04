@@ -74,6 +74,9 @@ class DatabaseResource extends Resource
         /** @var Server $server */
         $server = Filament::getTenant();
 
+        // Hidden fields are still hydrated, so secrets must only be put into the state when the user may see them.
+        $canViewPassword = (bool) user()?->can(SubuserPermission::DatabaseViewPassword, $server);
+
         return $schema
             ->components([
                 TextInput::make('host')
@@ -89,13 +92,13 @@ class DatabaseResource extends Resource
                 TextInput::make('password')
                     ->label(trans('server/database.password'))
                     ->password()->revealable()
-                    ->hidden(fn () => !user()?->can(SubuserPermission::DatabaseViewPassword, $server))
+                    ->hidden(fn () => !$canViewPassword)
                     ->hintAction(
                         RotateDatabasePasswordAction::make()
                             ->authorize(fn () => user()?->can(SubuserPermission::DatabaseUpdate, $server))
                     )
                     ->copyable()
-                    ->formatStateUsing(fn (Database $database) => $database->password),
+                    ->formatStateUsing(fn (Database $database) => $canViewPassword ? $database->password : null),
                 TextInput::make('remote')
                     ->label(trans('server/database.remote')),
                 TextInput::make('max_connections')
@@ -104,10 +107,10 @@ class DatabaseResource extends Resource
                 TextInput::make('jdbc')
                     ->label(trans('server/database.jdbc'))
                     ->password()->revealable()
-                    ->hidden(!user()?->can(SubuserPermission::DatabaseViewPassword, $server))
+                    ->hidden(fn () => !$canViewPassword)
                     ->copyable()
                     ->columnSpanFull()
-                    ->formatStateUsing(fn (Database $database) => $database->jdbc),
+                    ->formatStateUsing(fn (Database $database) => $canViewPassword ? $database->jdbc : null),
             ]);
     }
 
@@ -179,14 +182,20 @@ class DatabaseResource extends Resource
                                     ->required()
                                     ->placeholder(trans('server/database.database_host_select'))
                                     ->options(fn () => $server->node->databaseHosts->mapWithKeys(fn (DatabaseHost $databaseHost) => [$databaseHost->id => $databaseHost->name])),
+                                // The same rules as the client API: these values end up in statements run on the database host.
                                 TextInput::make('database')
                                     ->label(trans('server/database.name'))
                                     ->columnSpan(1)
                                     ->prefix('s'. $server->id . '_')
+                                    ->alphaDash()
+                                    ->minLength(3)
+                                    ->maxLength(48)
                                     ->hintIcon(TablerIcon::QuestionMark, trans('server/database.name_hint')),
                                 TextInput::make('remote')
                                     ->label(trans('server/database.connections_from'))
                                     ->columnSpan(1)
+                                    ->required()
+                                    ->rules(Database::getRulesForField('remote'))
                                     ->default('%'),
                             ]),
                     ])

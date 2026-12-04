@@ -8,6 +8,8 @@ use App\Filament\Admin\Resources\ApiKeys\Pages\ListApiKeys;
 use App\Filament\Admin\Resources\Users\Pages\EditUser;
 use App\Filament\Components\Tables\Columns\DateTimeColumn;
 use App\Models\ApiKey;
+use App\Rules\IpRange;
+use App\Services\Acl\Api\AdminAcl;
 use App\Traits\Filament\CanCustomizePages;
 use App\Traits\Filament\CanCustomizeRelations;
 use App\Traits\Filament\CanModifyForm;
@@ -145,7 +147,9 @@ class ApiKeyResource extends Resource
                             ->live()
                             ->afterStateUpdated(function ($state, callable $set) use ($permissionList) {
                                 foreach ($permissionList as $resource) {
-                                    $set('permissions_' . $resource, $state);
+                                    if (AdminAcl::canGrant(user(), $resource, (int) $state)) {
+                                        $set('permissions_' . $resource, $state);
+                                    }
                                 }
                             })
                             ->default(0),
@@ -171,6 +175,7 @@ class ApiKeyResource extends Resource
                                 3 => 'danger',
                             ])
                             ->required()
+                            ->disableOptionWhen(fn (int $value) => !AdminAcl::canGrant(user(), $resource, $value))
                             ->columnSpan([
                                 'default' => 1,
                                 'sm' => 1,
@@ -183,6 +188,7 @@ class ApiKeyResource extends Resource
                     ->placeholder(trans('admin/apikey.whitelist_placeholder'))
                     ->label(trans('admin/apikey.whitelist'))
                     ->helperText(trans('admin/apikey.whitelist_help'))
+                    ->nestedRecursiveRules([new IpRange()])
                     ->columnSpanFull(),
                 Textarea::make('memo')
                     ->required()

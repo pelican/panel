@@ -117,6 +117,27 @@ class ApiKeyControllerTest extends ClientApiIntegrationTestCase
     }
 
     /**
+     * Test that no limit is applied to the number of API keys when no limit is configured.
+     */
+    public function test_api_key_limit_is_not_applied_when_not_set(): void
+    {
+        config()->set('panel.api.key_limit', null);
+
+        /** @var User $user */
+        $user = User::factory()->create();
+        ApiKey::factory()->times(25)->for($user)->create([
+            'key_type' => ApiKey::TYPE_ACCOUNT,
+        ]);
+
+        $this->actingAs($user)->postJson('/api/client/account/api-keys', [
+            'description' => 'Test Description',
+            'allowed_ips' => ['127.0.0.1'],
+        ])->assertOk();
+
+        $this->assertSame(26, $user->apiKeys()->count());
+    }
+
+    /**
      * Test that a bad request results in a validation error being returned by the API.
      */
     public function test_validation_error_is_returned_for_bad_requests(): void
@@ -141,13 +162,15 @@ class ApiKeyControllerTest extends ClientApiIntegrationTestCase
 
         $this->postJson('/api/client/account/api-keys', [
             'description' => 'Foobar',
-            'allowed_ips' => ['hodor', '127.0.0.1', 'hodor/24'],
+            'allowed_ips' => ['hodor', '127.0.0.1', 'hodor/24', '127.0.0.1/99'],
         ])
             ->assertUnprocessable()
             ->assertJsonPath('errors.0.detail', '"hodor" is not a valid IP address or CIDR range.')
             ->assertJsonPath('errors.0.meta.source_field', 'allowed_ips.0')
             ->assertJsonPath('errors.1.detail', '"hodor/24" is not a valid IP address or CIDR range.')
-            ->assertJsonPath('errors.1.meta.source_field', 'allowed_ips.2');
+            ->assertJsonPath('errors.1.meta.source_field', 'allowed_ips.2')
+            ->assertJsonPath('errors.2.detail', '"127.0.0.1/99" is not a valid IP address or CIDR range.')
+            ->assertJsonPath('errors.2.meta.source_field', 'allowed_ips.3');
     }
 
     /**

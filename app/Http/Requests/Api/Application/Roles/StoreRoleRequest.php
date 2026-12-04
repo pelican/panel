@@ -12,6 +12,8 @@ class StoreRoleRequest extends ApplicationApiRequest
 
     protected int $permission = AdminAcl::WRITE;
 
+    protected array $rolePermissions = ['create'];
+
     /**
      * @param  array<array-key, string|string[]>|null  $rules
      * @return array<array-key, string|string[]>
@@ -20,7 +22,7 @@ class StoreRoleRequest extends ApplicationApiRequest
     {
         return [
             /** Name of the role. */
-            'name' => 'required|string',
+            'name' => 'required|string|not_in:' . Role::ROOT_ADMIN,
         ];
     }
 }

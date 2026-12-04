@@ -3,6 +3,7 @@
 namespace App\Tests\Integration\Api\Client\Server\Subuser;
 
 use App\Enums\SubuserPermission;
+use App\Models\Role;
 use App\Models\Subuser;
 use App\Models\User;
 use App\Tests\Integration\Api\Client\ClientApiIntegrationTestCase;
@@ -124,6 +125,39 @@ class CreateServerSubuserTest extends ClientApiIntegrationTestCase
         $response->assertOk();
         $response->assertJsonPath('object', Subuser::RESOURCE_NAME);
         $response->assertJsonPath('attributes.uuid', $existing->uuid);
+    }
+
+    /**
+     * Test that adding an existing account as a subuser does not tell the inviting user
+     * whether that account is an admin or has two-factor authentication enabled.
+     */
+    public function test_creating_subuser_does_not_expose_admin_or_2fa_state_of_existing_user(): void
+    {
+        [$user, $server] = $this->generateTestAccount();
+
+        /** @var User $existing */
+        $existing = User::factory()->create(['mfa_app_secret' => 'JBSWY3DPEHPK3PXP']);
+        $existing->syncRoles(Role::getRootAdmin());
+
+        $response = $this->actingAs($user)->postJson($this->link($server) . '/users', [
+            'email' => $existing->email,
+            'permissions' => [
+                SubuserPermission::ControlConsole->value,
+            ],
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('attributes.uuid', $existing->uuid);
+        $response->assertJsonMissingPath('attributes.admin');
+        $response->assertJsonMissingPath('attributes.root_admin');
+        $response->assertJsonMissingPath('attributes.2fa_enabled');
+
+        $this->actingAs($user)->getJson($this->link($server) . '/users')
+            ->assertOk()
+            ->assertJsonPath('data.0.attributes.uuid', $existing->uuid)
+            ->assertJsonMissingPath('data.0.attributes.admin')
+            ->assertJsonMissingPath('data.0.attributes.root_admin')
+            ->assertJsonMissingPath('data.0.attributes.2fa_enabled');
     }
 
     /**

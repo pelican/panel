@@ -29,7 +29,7 @@ class OAuthController extends Controller
      */
     public function redirect(string $driver): SymfonyRedirectResponse|RedirectResponse
     {
-        if (!$this->oauthService->get($driver)->isEnabled()) {
+        if (!$this->oauthService->get($driver)?->isEnabled()) {
             return redirect()->route('auth.login');
         }
 
@@ -93,7 +93,7 @@ class OAuthController extends Controller
             return $this->errorRedirect('No email was linked to your account on the OAuth provider.');
         }
 
-        if (isset($oauthUser->email_verified) && !filter_var($oauthUser->email_verified, FILTER_VALIDATE_BOOLEAN)) {
+        if (!$driver->isEmailVerified($oauthUser)) {
             return $this->errorRedirect('Email not verified on OAuth provider.');
         }
 

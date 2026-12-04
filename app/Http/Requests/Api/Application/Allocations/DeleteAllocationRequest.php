@@ -11,4 +11,6 @@ class DeleteAllocationRequest extends ApplicationApiRequest
     protected ?string $resource = Allocation::RESOURCE_NAME;
 
     protected int $permission = AdminAcl::WRITE;
+
+    protected array $rolePermissions = ['delete'];
 }

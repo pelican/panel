@@ -4,6 +4,8 @@ namespace App\Http\Requests\Api\Application\Mounts;
 
 class UpdateMountNodesRequest extends StoreMountRequest
 {
+    protected array $rolePermissions = ['update'];
+
     /**
      * @param  array<string, string|string[]>|null  $rules
      * @return array<string, string|string[]>

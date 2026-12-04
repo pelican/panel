@@ -1,0 +1,68 @@
+<?php
+
+use App\Enums\SubuserPermission;
+use App\Filament\Server\Resources\Files\Pages\ListFiles;
+use App\Models\File;
+use App\Models\Server;
+use Filament\Actions\Testing\TestAction;
+use Filament\Facades\Filament;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Livewire\Features\SupportTesting\Testable;
+
+use function Pest\Livewire\livewire;
+
+beforeEach(fn () => Filament::setCurrentPanel('server'));
+afterEach(fn () => Filament::setCurrentPanel(null));
+
+/**
+ * Opens the file manager of a server that contains a single archive, as a subuser with the given permissions.
+ *
+ * @param  SubuserPermission[]  $permissions
+ * @return array{Testable, File, Server}
+ */
+function listFilesWithArchive(array $permissions): array
+{
+    [$user, $server] = generateTestAccount($permissions);
+
+    Http::fake(fn (Request $request) => str($request->url())->contains('/files/list-directory') ? Http::response([[
+        'name' => 'world.zip',
+        'created' => '2026-01-01T00:00:00Z',
+        'modified' => '2026-01-01T00:00:00Z',
+        'mode' => '-rw-r--r--',
+        'mode_bits' => '644',
+        'size' => 1,
+        'directory' => false,
+        'file' => true,
+        'symlink' => false,
+        'mime' => 'application/zip',
+    ]]) : Http::response());
+
+    // The rows are loaded once per request, when the model boots.
+    File::clearBootedModels();
+    test()->actingAs($user);
+    Filament::setTenant($server);
+
+    $page = livewire(ListFiles::class)->loadTable();
+
+    return [$page, $page->instance()->getTableRecords()->first(), $server];
+}
+
+it('does not let a subuser without file.create unarchive files', function () {
+    [$page, $archive] = listFilesWithArchive([SubuserPermission::FileRead, SubuserPermission::FileArchive]);
+
+    $page->assertActionHidden(TestAction::make('fm_unarchive')->table($archive));
+
+    Http::assertNotSent(fn (Request $request) => str($request->url())->contains('/files/decompress'));
+});
+
+it('lets a subuser with file.create unarchive files', function () {
+    [$page, $archive, $server] = listFilesWithArchive([SubuserPermission::FileRead, SubuserPermission::FileCreate]);
+
+    $page
+        ->assertActionVisible(TestAction::make('fm_unarchive')->table($archive))
+        ->callAction(TestAction::make('fm_unarchive')->table($archive));
+
+    Http::assertSent(fn (Request $request) => str($request->url())->endsWith("/api/servers/$server->uuid/files/decompress")
+        && $request['file'] === 'world.zip');
+});

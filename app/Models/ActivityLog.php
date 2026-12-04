@@ -193,7 +193,28 @@ class ActivityLog extends Model implements HasIcon, HasLabel
     {
         $properties = $this->wrapProperties();
 
-        return trans_choice('activity.'.str($this->event)->replace(':', '.'), array_key_exists('count', $properties) ? $properties['count'] : 1, $properties);
+        return $this->translateEvent($properties, $properties);
+    }
+
+    /**
+     * Resolve the event name to its translated line.
+     *
+     * The event name originates from a node, so it may contain markup or name a
+     * group of lines rather than a single string. Escape the key and fall back to
+     * it when it does not resolve to a translatable string.
+     *
+     * @param  array<string, mixed>  $properties
+     * @param  array<string, mixed>  $replace
+     */
+    private function translateEvent(array $properties, array $replace = []): string
+    {
+        $key = e('activity.'.str($this->event)->replace(':', '.'));
+
+        if (!is_string(trans($key))) {
+            return $key;
+        }
+
+        return trans_choice($key, array_key_exists('count', $properties) ? $properties['count'] : 1, $replace);
     }
 
     public function getIp(): ?string
@@ -213,6 +234,7 @@ class ActivityLog extends Model implements HasIcon, HasLabel
 
         $avatarUrl = Filament::getUserAvatarUrl($user);
         $username = str($user->username)->stripTags();
+        $event = e($this->event);
         $ip = $this->getIp();
         $ip = $ip ? $ip . ' — ' : '';
 
@@ -221,7 +243,7 @@ class ActivityLog extends Model implements HasIcon, HasLabel
                 <img width='50px' height='50px' src='{$avatarUrl}' style='margin-right: 15px; border-radius: 50%;' />
 
                 <div>
-                    <p>$username — $this->event</p>
+                    <p>$username — {$event}</p>
                     <p>{$this->getLabel()}</p>
                     <p>$ip<span title='{$this->timestamp->format('M j, Y g:ia')}'>{$this->timestamp->diffForHumans()}</span></p>
                 </div>
@@ -282,7 +304,7 @@ class ActivityLog extends Model implements HasIcon, HasLabel
         }
 
         $properties = $this->wrapProperties();
-        $event = trans_choice('activity.'.str($this->event)->replace(':', '.'), array_key_exists('count', $properties) ? $properties['count'] : 1);
+        $event = $this->translateEvent($properties);
 
         preg_match_all('/:(?<key>[\w.-]+\w)(?:[^\w:]?|$)/', $event, $matches);
 

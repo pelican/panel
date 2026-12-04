@@ -71,6 +71,7 @@ return [
     'api_keys' => 'API Keys',
     'create_api_key' => 'Create API Key',
     'api_key_created' => 'API Key Created',
+    'could_not_create_api_key' => 'Could not create API key',
     'description' => 'Description',
     'allowed_ips' => 'Allowed IPs',
     'allowed_ips_help' => 'Press enter to add a new IP address or leave blank to allow any IP address',

@@ -4,7 +4,6 @@ namespace App\Data\Api\Client;
 
 use App\Data\Api\ApiResource;
 use App\Models\Subuser;
-use Spatie\LaravelData\Attributes\MapOutputName;
 
 final class SubuserData extends ApiResource
 {
@@ -17,10 +16,6 @@ final class SubuserData extends ApiResource
         public string $email,
         public ?string $language,
         public string $image,
-        public bool $admin,
-        public bool $root_admin,
-        #[MapOutputName('2fa_enabled')]
-        public bool $two_factor_enabled,
         public string $created_at,
         public string $updated_at,
         public array $permissions,
@@ -41,9 +36,6 @@ final class SubuserData extends ApiResource
             email: $user->email,
             language: $user->language,
             image: $user->image,
-            admin: $user->admin,
-            root_admin: $user->root_admin,
-            two_factor_enabled: $user->two_factor_enabled,
             created_at: $user->created_at,
             updated_at: $user->updated_at,
             permissions: $model->permissions,
