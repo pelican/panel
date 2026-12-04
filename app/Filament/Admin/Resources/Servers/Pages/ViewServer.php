@@ -3,6 +3,7 @@
 namespace App\Filament\Admin\Resources\Servers\Pages;
 
 use App\Filament\Admin\Resources\Servers\ServerResource;
+use App\Traits\Filament\CanCustomizeFormComponents;
 use App\Traits\Filament\CanCustomizeHeaderActions;
 use App\Traits\Filament\CanCustomizeHeaderWidgets;
 use App\Traits\Filament\CanCustomizeTabs;
@@ -17,6 +18,7 @@ use Random\RandomException;
 
 class ViewServer extends ViewRecord
 {
+    use CanCustomizeFormComponents;
     use CanCustomizeHeaderActions;
     use CanCustomizeHeaderWidgets;
     use CanCustomizeTabs;
@@ -25,7 +27,7 @@ class ViewServer extends ViewRecord
 
     public function form(Schema $schema): Schema
     {
-        return $schema
+        return static::applyCustomFormComponents($schema
             ->components([
                 Tabs::make('Tabs')
                     ->persistTabInQueryString()
@@ -37,7 +39,7 @@ class ViewServer extends ViewRecord
                     ])
                     ->columnSpanFull()
                     ->tabs($this->getTabs()),
-            ]);
+            ]));
     }
 
     /**

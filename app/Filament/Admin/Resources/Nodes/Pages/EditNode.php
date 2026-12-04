@@ -6,6 +6,7 @@ use App\Enums\TablerIcon;
 use App\Filament\Admin\Resources\Nodes\NodeResource;
 use App\Models\Node;
 use App\Repositories\Daemon\DaemonSystemRepository;
+use App\Traits\Filament\CanCustomizeFormComponents;
 use App\Traits\Filament\CanCustomizeHeaderActions;
 use App\Traits\Filament\CanCustomizeHeaderWidgets;
 use App\Traits\Filament\CanCustomizeTabs;
@@ -21,6 +22,7 @@ use Illuminate\Http\Client\ConnectionException;
 
 class EditNode extends EditRecord
 {
+    use CanCustomizeFormComponents;
     use CanCustomizeHeaderActions;
     use CanCustomizeHeaderWidgets;
     use CanCustomizeTabs;
@@ -36,7 +38,7 @@ class EditNode extends EditRecord
 
     public function form(Schema $schema): Schema
     {
-        return $schema->components([
+        return static::applyCustomFormComponents($schema->components([
             Tabs::make('Tabs')
                 ->columns([
                     'default' => 2,
@@ -47,7 +49,7 @@ class EditNode extends EditRecord
                 ->persistTabInQueryString()
                 ->columnSpanFull()
                 ->tabs($this->getTabs()),
-        ]);
+        ]));
     }
 
     /** @return Tab[] */
