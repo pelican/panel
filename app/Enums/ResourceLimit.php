@@ -7,6 +7,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\RateLimiter;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Webmozart\Assert\Assert;
 
 /**
@@ -39,6 +40,25 @@ enum ResourceLimit: string
     public function middleware(): string
     {
         return ThrottleRequests::using($this->throttleKey());
+    }
+
+    /**
+     * Throttles the specific resource for the given server when the change is not made
+     * through a route using the middleware above, e.g. an action in the server panel.
+     * The attempts are shared with the middleware, so the limit stays per-server.
+     *
+     * @throws TooManyRequestsHttpException
+     */
+    public function hit(Server $server): void
+    {
+        $limit = $this->limit();
+
+        // This has to be the same key ThrottleRequests builds for the named limiter.
+        $key = md5($this->throttleKey() . $server->uuid);
+
+        throw_if(RateLimiter::tooManyAttempts($key, $limit->maxAttempts), new TooManyRequestsHttpException(RateLimiter::availableIn($key), 'Too Many Attempts.'));
+
+        RateLimiter::hit($key, $limit->decaySeconds);
     }
 
     public function limit(): Limit

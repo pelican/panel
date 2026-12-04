@@ -2,6 +2,7 @@
 
 namespace App\Filament\Server\Resources\Allocations;
 
+use App\Enums\ResourceLimit;
 use App\Enums\SubuserPermission;
 use App\Enums\TablerIcon;
 use App\Facades\Activity;
@@ -13,6 +14,7 @@ use App\Traits\Filament\BlockAccessInConflict;
 use App\Traits\Filament\CanCustomizePages;
 use App\Traits\Filament\CanCustomizeRelations;
 use App\Traits\Filament\CanModifyTable;
+use App\Traits\Filament\ThrottlesServerResources;
 use BackedEnum;
 use Exception;
 use Filament\Actions\Action;
@@ -31,6 +33,7 @@ class AllocationResource extends Resource
     use CanCustomizePages;
     use CanCustomizeRelations;
     use CanModifyTable;
+    use ThrottlesServerResources;
 
     protected static ?string $model = Allocation::class;
 
@@ -117,6 +120,8 @@ class AllocationResource extends Resource
                     ->disabled(fn () => $server->allocation === null || $server->allocations()->count() >= $server->allocation_limit)
                     ->color(fn () => $server->allocation === null || $server->allocations()->count() >= $server->allocation_limit ? 'danger' : 'primary')
                     ->action(function (FindAssignableAllocationService $service) use ($server) {
+                        static::throttle(ResourceLimit::AllocationCreate, $server);
+
                         $allocation = $service->handle($server);
 
                         if (!$server->allocation_id) {
