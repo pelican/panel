@@ -36,6 +36,28 @@ it('renders the activity tab when the user has activity logs', function () {
         ->assertSuccessful();
 });
 
+it('hides admin activity on a server from the activity tab when the option is enabled', function (bool $hide) {
+    config()->set('activity.hide_admin_activity', $hide);
+
+    /** @var User $user */
+    $user = User::factory()->create();
+    $server = createServerModel();
+    /** @var User $admin */
+    $admin = User::factory()->create(['username' => 'hidden-staff']);
+    $admin->syncRoles(Role::getRootAdmin());
+
+    Activity::event('server:subuser.create')->actor($server->user)->subject($server, $user)->log();
+    Activity::event('server:subuser.update')->actor($admin)->subject($server, $user)->log();
+
+    $this->actingAs($user);
+
+    $page = livewire(EditProfile::class)
+        ->assertSuccessful()
+        ->assertSee($server->user->username);
+
+    $hide ? $page->assertDontSee('hidden-staff') : $page->assertSee('hidden-staff');
+})->with([true, false]);
+
 it('cannot delete another user\'s api key by tampering with the repeater state', function () {
     /** @var User $user */
     $user = User::factory()->create();

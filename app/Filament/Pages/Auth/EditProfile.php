@@ -500,7 +500,9 @@ class EditProfile extends BaseEditProfile
                         ->addable(false)
                         ->relationship(null, function (Builder $query) {
                             /** @var Builder<ActivityLog> $query */
-                            $query->with('actor')->visibleEvents()->orderByDesc('timestamp')->limit(50);
+                            $query->with('actor')->visibleEvents()
+                                ->when(config('activity.hide_admin_activity'), fn (Builder $builder) => $builder->hideAdminActivityOnServers())
+                                ->orderByDesc('timestamp')->limit(50);
 
                         })
                         ->schema([
