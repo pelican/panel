@@ -119,7 +119,8 @@ class AppServiceProvider extends ServiceProvider
             ]);
         }
 
-        Gate::before(fn (User $user, $ability) => $this->app->environment('demo') && !Str::startsWith($ability, 'view') ? false : null);
+        // The demo only allows looking around: deny every ability that isn't a view.
+        Gate::before(fn (User $user, $ability) => config('panel.demo') && !Str::startsWith($ability, 'view') ? false : null);
         Gate::before(fn (User $user, $ability) => $user->isRootAdmin() ? true : null);
 
         AboutCommand::add('Pelican', fn () => [

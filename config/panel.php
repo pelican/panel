@@ -2,6 +2,10 @@
 
 return [
 
+    // Public demo instance: read-only accounts, no API access or keys, no settings page.
+    // Never enable this on a real panel.
+    'demo' => env('PANEL_DEMO', false),
+
     'auth' => [
         '2fa_required' => env('APP_2FA_REQUIRED', 0),
         '2fa' => [

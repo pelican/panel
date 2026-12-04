@@ -16,7 +16,6 @@ use Filament\Schemas\Components\Component;
 use Filament\Schemas\Schema;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Alignment;
-use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -30,15 +29,12 @@ class Login extends BaseLogin
 
     protected Request $request;
 
-    protected Application $app;
-
-    public function boot(OAuthService $oauthService, CaptchaService $captchaService, IconFactory $iconFactory, Request $request, Application $app): void
+    public function boot(OAuthService $oauthService, CaptchaService $captchaService, IconFactory $iconFactory, Request $request): void
     {
         $this->oauthService = $oauthService;
         $this->captchaService = $captchaService;
         $this->iconFactory = $iconFactory;
         $this->request = $request;
-        $this->app = $app;
     }
 
     public function mount(): void
@@ -49,7 +45,7 @@ class Login extends BaseLogin
             Notification::make()->title($message)->danger()->send();
         }
 
-        if ($this->app->environment('demo')) {
+        if (config('panel.demo')) {
             $this->form->fill([
                 'login' => 'admin',
                 'password' => 'admin',

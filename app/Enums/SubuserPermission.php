@@ -62,6 +62,28 @@ enum SubuserPermission: string
     case SettingsReinstall = 'settings.reinstall';
     case SettingsChangeIcon = 'settings.change-icon';
 
+    /**
+     * Permissions that only look at a server, used for the public demo.
+     *
+     * @return string[]
+     */
+    public static function readOnly(): array
+    {
+        return [
+            self::WebsocketConnect->value,
+            self::FileRead->value,
+            self::FileReadContent->value,
+            self::BackupRead->value,
+            self::ScheduleRead->value,
+            self::UserRead->value,
+            self::DatabaseRead->value,
+            self::AllocationRead->value,
+            self::ActivityRead->value,
+            self::MountRead->value,
+            self::StartupRead->value,
+        ];
+    }
+
     public static function fromPowerSignal(string $signal): ?self
     {
         return match ($signal) {

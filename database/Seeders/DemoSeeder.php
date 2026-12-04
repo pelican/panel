@@ -10,31 +10,38 @@ use App\Models\Server;
 use App\Models\User;
 use App\Repositories\Daemon\DaemonServerRepository;
 use App\Services\Eggs\Sharing\EggImporterService;
+use App\Services\Servers\ServerDeletionService;
 use Exception;
 use Illuminate\Database\Seeder;
-use Illuminate\Foundation\Application;
 use Illuminate\Support\Arr;
 use Ramsey\Uuid\Uuid;
 use Throwable;
 
+/**
+ * Resets the public demo. It wipes all servers, users and eggs, so it only runs on a panel
+ * with PANEL_DEMO=true, and only when called directly:
+ * php artisan db:seed --class=DemoSeeder --force
+ */
 class DemoSeeder extends Seeder
 {
     public function __construct(
         private readonly EggImporterService $importerService,
-        private readonly Application $app,
-        private readonly DaemonServerRepository $daemonServerRepository
+        private readonly DaemonServerRepository $daemonServerRepository,
+        private readonly ServerDeletionService $deletionService,
     ) {}
 
     public function run(): void
     {
-        if (!$this->app->environment('demo')) {
+        if (!config('panel.demo')) {
+            $this->command->error('The demo seeder only runs with PANEL_DEMO=true, it deletes all servers, users and eggs.');
+
             return;
         }
 
         $this->command->info('Deleting old data...');
-        Server::query()->delete();
+        // Through the deletion service, so the daemon removes the servers too.
+        Server::query()->each(fn (Server $server) => $this->deletionService->withForce()->handle($server));
         User::query()->delete();
-        Node::query()->delete();
         Egg::query()->delete();
 
         $this->command->info('Creating admin user...');
@@ -52,27 +59,31 @@ class DemoSeeder extends Seeder
             'password' => bcrypt('user'),
         ]);
 
-        $this->command->info('Creating demo node...');
-        $node = Node::create([
-            'name' => 'Demo Node',
-            'fqdn' => 'demo.pelican.dev',
-            'scheme' => 'https',
-            'memory' => 6144,
-            'disk' => 10240,
-            'cpu' => 200,
-        ]);
+        // Reused, so its daemon token keeps matching the daemon's configuration.
+        $node = Node::query()->first();
+        if (!$node) {
+            $this->command->info('Creating demo node...');
+            $node = Node::create([
+                'name' => 'Demo Node',
+                'fqdn' => 'demo.pelican.dev',
+                'scheme' => 'https',
+                'memory' => 6144,
+                'disk' => 10240,
+                'cpu' => 200,
+            ]);
+        }
 
-        $ip = gethostbyname('demo.pelican.dev');
+        $ip = gethostbyname($node->fqdn);
 
         $this->command->info("Creating allocation ($ip:25565)...");
-        $minecraftAllocation = Allocation::create([
+        $minecraftAllocation = Allocation::firstOrCreate([
             'node_id' => $node->id,
             'ip' => $ip,
             'port' => '25565',
         ]);
 
         $this->command->info("Creating allocation ($ip:27015)...");
-        $gmodAllocation = Allocation::create([
+        $gmodAllocation = Allocation::firstOrCreate([
             'node_id' => $node->id,
             'ip' => $ip,
             'port' => '27015',
