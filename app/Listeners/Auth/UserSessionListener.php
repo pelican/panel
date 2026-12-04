@@ -39,13 +39,22 @@ class UserSessionListener
         // the TrackUserSession middleware, so a revoked device is turned away here. Otherwise its
         // next request would find a signed-in session and register the device again.
         if ($guard->viaRemember()) {
-            if ($this->service->current($this->request, $event->user) === null) {
-                $guard->logoutCurrentDevice();
-
-                Cookie::queue(Cookie::forget(UserSessionService::cookieName()));
-
-                $this->request->session()->invalidate();
+            if ($this->service->current($this->request, $event->user) !== null) {
+                return;
             }
+
+            // A browser remembered before device tracking has no device yet: add one.
+            if ($this->service->isLegacyRememberLogin($this->request, $event->user)) {
+                $this->service->register($this->request, $event->user, true);
+
+                return;
+            }
+
+            $guard->logoutCurrentDevice();
+
+            Cookie::queue(Cookie::forget(UserSessionService::cookieName()));
+
+            $this->request->session()->invalidate();
 
             return;
         }
