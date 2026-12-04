@@ -4,6 +4,7 @@ namespace App\Tests\Integration\Api\Client\Server\Allocation;
 
 use App\Enums\SubuserPermission;
 use App\Models\Allocation;
+use App\Models\Role;
 use App\Models\Server;
 use App\Tests\Integration\Api\Client\ClientApiIntegrationTestCase;
 use Illuminate\Http\Response;
@@ -26,7 +27,6 @@ class DeleteAllocationTest extends ClientApiIntegrationTestCase
         $allocation = Allocation::factory()->create([
             'server_id' => $server->id,
             'node_id' => $server->node_id,
-            'is_locked' => true,
             'notes' => 'hodor',
             'show_port' => false,
         ]);
@@ -40,6 +40,43 @@ class DeleteAllocationTest extends ClientApiIntegrationTestCase
             'notes' => null,
             'show_port' => true,
         ]);
+    }
+
+    /**
+     * Test that a locked allocation can't be deleted by the owner or a subuser of the server.
+     */
+    #[DataProvider('permissionDataProvider')]
+    public function test_locked_allocation_cannot_be_deleted_from_server(array $permission): void
+    {
+        /** @var Server $server */
+        [$user, $server] = $this->generateTestAccount($permission);
+        $server->update(['allocation_limit' => 2]);
+
+        $allocation = Allocation::factory()->forServer($server)->create(['is_locked' => true]);
+
+        $this->actingAs($user)->deleteJson($this->link($allocation))
+            ->assertStatus(Response::HTTP_BAD_REQUEST)
+            ->assertJsonPath('errors.0.code', 'DisplayException')
+            ->assertJsonPath('errors.0.detail', 'You cannot delete a locked allocation.');
+
+        $this->assertDatabaseHas('allocations', ['id' => $allocation->id, 'server_id' => $server->id, 'is_locked' => true]);
+    }
+
+    /**
+     * Test that a locked allocation can be deleted by an admin who can update the node, and that the lock is reset.
+     */
+    public function test_locked_allocation_can_be_deleted_by_admin(): void
+    {
+        /** @var Server $server */
+        [$user, $server] = $this->generateTestAccount();
+        $server->update(['allocation_limit' => 2]);
+        $user->syncRoles(Role::getRootAdmin());
+
+        $allocation = Allocation::factory()->forServer($server)->create(['is_locked' => true]);
+
+        $this->actingAs($user)->deleteJson($this->link($allocation))->assertStatus(Response::HTTP_NO_CONTENT);
+
+        $this->assertDatabaseHas('allocations', ['id' => $allocation->id, 'server_id' => null, 'is_locked' => false]);
     }
 
     /**

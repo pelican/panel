@@ -133,6 +133,9 @@ class NetworkAllocationController extends ClientApiController
      */
     public function delete(DeleteAllocationRequest $request, Server $server, Allocation $allocation): JsonResponse
     {
+        // Locked allocations can only be deleted by admins, same as on the server's network page.
+        throw_if($allocation->is_locked && $request->user()->cannot('update', $server->node), new DisplayException('You cannot delete a locked allocation.'));
+
         $server->releaseAllocations([$allocation->id], keepOne: true);
 
         Activity::event('server:allocation.delete')
