@@ -5,6 +5,7 @@ namespace App\Data\Api\Client;
 use App\Data\Api\ApiResource;
 use App\Data\Api\IncludeContext;
 use App\Models\ActivityLog;
+use App\Models\Server;
 use App\Models\User;
 use Illuminate\Http\Request;
 
@@ -61,7 +62,18 @@ final class ActivityLogData extends ApiResource
                     return $context->null();
                 }
 
-                return $context->item($model->actor, UserData::class);
+                $viewer = $context->user();
+                $server = $context->request->route()?->parameter('server');
+                $actorIsMember = $server instanceof Server
+                    && ($server->owner_id === $model->actor->id || $server->loadMissing('subusers')->subusers->contains('user_id', $model->actor->id));
+
+                // Same rule as the server's Activity page: other accounts are only named, unless they
+                // are the owner or a subuser of the server, or the viewer is an admin.
+                if ($actorIsMember || $model->actor->is($viewer) || $viewer?->isAdmin()) {
+                    return $context->item($model->actor, UserData::class);
+                }
+
+                return $context->rawItem(['username' => $model->actor->username], UserData::getResourceName());
             },
         ];
     }

@@ -9,6 +9,7 @@ use App\Models\BackupHost;
 use App\Models\User;
 use App\Repositories\Daemon\DaemonBackupRepository;
 use Aws\Credentials\CredentialsInterface;
+use Aws\S3\Exception\S3Exception;
 use Aws\S3\S3Client;
 use Aws\Signature\S3SignatureV4;
 use Carbon\CarbonImmutable;
@@ -17,7 +18,9 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\StateCasts\BooleanStateCast;
+use Illuminate\Container\Container;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Log;
 use Psr\Http\Message\RequestInterface;
 
 final class S3BackupSchema extends BackupAdapterSchema
@@ -45,7 +48,8 @@ final class S3BackupSchema extends BackupAdapterSchema
             };
         }
 
-        return new S3Client($config);
+        // Resolved through the container so tests can stand in for the bucket.
+        return Container::getInstance()->make(S3Client::class, ['args' => $config]);
     }
 
     public function getId(): string
@@ -78,6 +82,24 @@ final class S3BackupSchema extends BackupAdapterSchema
     {
         $client = $this->createClient($backup->backupHost);
 
+        // A backup that did not complete has no object in the bucket, only the parts of its
+        // multipart upload. Deleting the object does not remove those, and the upload_id is
+        // lost together with the backup, so the upload has to be aborted here.
+        if (!$backup->is_successful) {
+            try {
+                $this->abortMultipartUpload($client, $backup);
+            } catch (S3Exception $exception) {
+                // An unsuccessful backup is deleted even when the bucket refuses, so this is the
+                // last record of the upload: log it so the parts can still be removed by hand.
+                Log::warning('Could not abort the multipart upload of a deleted backup.', [
+                    'bucket' => $backup->backupHost->configuration['bucket'],
+                    'key' => $this->objectKey($backup),
+                    'upload_id' => $backup->upload_id,
+                    'error' => $exception->getAwsErrorCode(),
+                ]);
+            }
+        }
+
         $client->deleteObject([
             'Bucket' => $backup->backupHost->configuration['bucket'],
             'Key' => $this->objectKey($backup),
@@ -88,6 +110,29 @@ final class S3BackupSchema extends BackupAdapterSchema
                 'Bucket' => $backup->backupHost->configuration['bucket'],
                 'Key' => self::configKey($this->objectKey($backup)),
             ]);
+        }
+    }
+
+    /**
+     * Aborts the multipart upload of the given backup, if there is one, which removes
+     * the parts uploaded so far. An upload that no longer exists is not an error.
+     */
+    private function abortMultipartUpload(S3Client $client, Backup $backup): void
+    {
+        if (empty($backup->upload_id)) {
+            return;
+        }
+
+        try {
+            $client->abortMultipartUpload([
+                'Bucket' => $backup->backupHost->configuration['bucket'],
+                'Key' => $this->objectKey($backup),
+                'UploadId' => $backup->upload_id,
+            ]);
+        } catch (S3Exception $exception) {
+            if ($exception->getAwsErrorCode() !== 'NoSuchUpload') {
+                throw $exception;
+            }
         }
     }
 
@@ -215,6 +260,9 @@ final class S3BackupSchema extends BackupAdapterSchema
 
         $client = $this->createClient($backup->backupHost);
 
+        // The upload_id is overwritten below, so abort the upload of an earlier request first.
+        $this->abortMultipartUpload($client, $backup);
+
         // Execute the CreateMultipartUpload request
         $result = $client->execute($client->getCommand('CreateMultipartUpload', $params));
 
@@ -280,7 +328,8 @@ final class S3BackupSchema extends BackupAdapterSchema
         $client = $this->createClient($backup->backupHost);
 
         if (!$successful) {
-            $client->execute($client->getCommand('AbortMultipartUpload', $params));
+            // The upload may already be gone, for example when a later parts request aborted it.
+            $this->abortMultipartUpload($client, $backup);
 
             return;
         }

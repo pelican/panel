@@ -12,9 +12,9 @@ function component({ status = 401, error, websocket = null } = {}) {
     const sockets = [];
     const code = template.match(/x-data="([\s\S]*?)"\s+x-init=/)[1]
         .replace(/@if \(\$wsUrl && \$wsToken\)([\s\S]*?)@else([\s\S]*?)@endif/, (_, yes, no) => websocket ? yes : no)
-        .replaceAll('{{ $httpUrl }}', 'https://wings.example.test')
-        .replaceAll('{{ $wsUrl }}', 'wss://wings.example.test/api/servers/test/ws')
-        .replaceAll('{{ $wsToken }}', 'test-token');
+        .replaceAll('@js($httpUrl)', "'https://wings.example.test'")
+        .replaceAll('@js($wsUrl)', "'wss://wings.example.test/api/servers/test/ws'")
+        .replaceAll('@js($wsToken)', "'test-token'");
 
     class Socket {
         constructor(url) {

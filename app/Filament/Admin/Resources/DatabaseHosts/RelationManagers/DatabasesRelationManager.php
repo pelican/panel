@@ -54,7 +54,9 @@ class DatabasesRelationManager extends RelationManager
         return $table
             ->recordTitleAttribute('database')
             ->heading(null)
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['server.node']))
+            // A host can hold the databases of servers on every node, a node-restricted
+            // admin only sees those of their nodes.
+            ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('databases.id', Database::query()->accessibleBy(user())->select('databases.id'))->with(['server.node']))
             ->columns([
                 TextColumn::make('database'),
                 TextColumn::make('username')

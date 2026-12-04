@@ -9,9 +9,11 @@ use App\Models\Allocation;
 use App\Models\Role;
 use App\Models\Server;
 use App\Models\ServerVariable;
+use App\Models\User;
 use Filament\Actions\CreateAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Select;
 use Spatie\Permission\Models\Permission;
 
 use function Pest\Livewire\livewire;
@@ -88,6 +90,42 @@ it('does not materialize server variables when the view page is mounted', functi
         ->assertSuccessful();
 
     expect(ServerVariable::query()->where('server_id', $server->getKey())->count())->toBe($before);
+});
+
+it('only offers the current owner and egg in the selects of the view page', function () {
+    [$editor, $server] = generateTestAccount([]);
+    $editor->syncRoles(serverRole('Server Editor', [
+        RolePermissionModels::Server->viewAny(),
+        RolePermissionModels::Server->view(),
+        RolePermissionModels::Server->update(),
+    ]));
+
+    [$viewer] = generateTestAccount([]);
+    $viewer->syncRoles(serverRole('Server Viewer', [
+        RolePermissionModels::Server->viewAny(),
+        RolePermissionModels::Server->view(),
+    ]));
+
+    $owner = $server->user;
+    $stranger = User::factory()->create();
+
+    $this->actingAs($viewer);
+    livewire(ViewServer::class, ['record' => $server->getKey()])
+        ->assertSee($owner->email)
+        ->assertDontSee($stranger->email)
+        ->assertFormFieldExists('owner_id', fn (Select $field) => array_keys($field->getOptions()) === [$owner->id]
+            && array_keys($field->getSearchResults('@')) === [$owner->id])
+        ->assertFormFieldExists('egg_id', fn (Select $field) => array_keys($field->getOptions()) === [$server->egg_id])
+        // a tampered state must not resolve the label of another user either
+        ->set('data.owner_id', $stranger->id)
+        ->assertDontSee($stranger->email)
+        ->assertFormFieldExists('owner_id', fn (Select $field) => $field->getOptionLabel(withDefault: false) === null);
+
+    // the edit page still needs the full list to change the owner
+    $this->actingAs($editor);
+    livewire(EditServer::class, ['record' => $server->getKey()])
+        ->assertFormFieldExists('owner_id', fn (Select $field) => array_key_exists($stranger->id, $field->getOptions())
+            && array_key_exists($stranger->id, $field->getSearchResults($stranger->email)));
 });
 
 it('hides the reinstall action on the view page but keeps it on edit', function () {

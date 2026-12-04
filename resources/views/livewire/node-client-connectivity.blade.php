@@ -3,7 +3,7 @@
         status: 'loading',
         async check() {
             try {
-                const response = await fetch('{{ $httpUrl }}', { mode: 'cors', signal: AbortSignal.timeout(5000) });
+                const response = await fetch(@js($httpUrl), { mode: 'cors', signal: AbortSignal.timeout(5000) });
                 // Wings may return 401 without credentials; that still proves reachability.
                 if (response.status >= 500) {
                     this.status = 'offline';
@@ -22,7 +22,7 @@
                             reject(new Error('timeout'));
                         }, 10000);
 
-                        const ws = new WebSocket('{{ $wsUrl }}');
+                        const ws = new WebSocket(@js($wsUrl));
 
                         ws.onerror = () => {
                             clearTimeout(timeout);
@@ -40,7 +40,7 @@
                         };
 
                         ws.onopen = () => {
-                            ws.send(JSON.stringify({ event: 'auth', args: ['{{ $wsToken }}'] }));
+                            ws.send(JSON.stringify({ event: 'auth', args: [@js($wsToken)] }));
                         };
 
                         ws.onmessage = (event) => {

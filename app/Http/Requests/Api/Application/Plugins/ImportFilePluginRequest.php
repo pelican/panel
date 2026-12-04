@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Api\Application\Plugins;
 
-class ImportFilePluginRequest extends WritePluginRequest
+class ImportFilePluginRequest extends ImportPluginRequest
 {
     public function rules(): array
     {

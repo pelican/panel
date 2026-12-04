@@ -4,6 +4,7 @@ use App\Enums\RolePermissionModels;
 use App\Filament\Admin\Resources\Eggs\Pages\EditEgg;
 use App\Filament\Admin\Resources\Eggs\Pages\ListEggs;
 use App\Filament\Admin\Resources\Eggs\Pages\ViewEgg;
+use App\Filament\Admin\Resources\Eggs\RelationManagers\ServersRelationManager;
 use App\Models\Egg;
 use App\Models\Role;
 use Filament\Actions\Testing\TestAction;
@@ -118,4 +119,26 @@ it('shows the view row action only when the user cannot edit', function () {
     $this->actingAs($editor);
     livewire(ListEggs::class)
         ->assertActionHidden(TestAction::make('view')->table($egg));
+});
+
+it('hides servers on nodes a restricted admin cannot access', function () {
+    $visible = createServerModel();
+    $hidden = createServerModel();
+
+    $role = eggRole('Node Admin', [
+        RolePermissionModels::Egg->viewAny(),
+        RolePermissionModels::Egg->view(),
+        RolePermissionModels::Server->viewAny(),
+        RolePermissionModels::Server->view(),
+    ]);
+    $role->nodes()->sync([$visible->node_id]);
+    [$admin] = generateTestAccount();
+    $admin->syncRoles($role);
+
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+    $this->actingAs($admin->fresh());
+    livewire(ServersRelationManager::class, ['ownerRecord' => $visible->egg, 'pageClass' => ViewEgg::class])
+        ->assertCanSeeTableRecords([$visible])
+        ->assertCanNotSeeTableRecords([$hidden]);
 });

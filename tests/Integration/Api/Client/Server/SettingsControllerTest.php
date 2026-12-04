@@ -43,6 +43,35 @@ class SettingsControllerTest extends ClientApiIntegrationTestCase
     }
 
     /**
+     * Test that a name or description that is not valid UTF-8, which only a form body can
+     * carry, is refused instead of being stored where no JSON response could include it.
+     */
+    public function test_server_name_and_description_must_be_valid_utf8(): void
+    {
+        config()->set('panel.editable_server_descriptions', true);
+
+        /** @var Server $server */
+        [$user, $server] = $this->generateTestAccount();
+        $original = $server->only(['name', 'description']);
+
+        $this->actingAs($user)
+            ->post("/api/client/servers/$server->uuid/settings/rename", ['name' => "Bad\xFFName"], ['Accept' => 'application/json'])
+            ->assertStatus(Response::HTTP_BAD_REQUEST);
+
+        $this->actingAs($user)
+            ->post("/api/client/servers/$server->uuid/settings/description", ['description' => "Bad\xFFDescription"], ['Accept' => 'application/json'])
+            ->assertStatus(Response::HTTP_BAD_REQUEST);
+
+        $this->assertSame($original, $server->refresh()->only(['name', 'description']));
+
+        $this->actingAs($user)
+            ->post("/api/client/servers/$server->uuid/settings/rename", ['name' => 'Café'], ['Accept' => 'application/json'])
+            ->assertStatus(Response::HTTP_NO_CONTENT);
+
+        $this->assertSame('Café', $server->refresh()->name);
+    }
+
+    /**
      * Test that a subuser receives a permissions error if they do not have the required permission
      * and attempt to change the name.
      */

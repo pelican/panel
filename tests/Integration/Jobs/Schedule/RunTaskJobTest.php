@@ -6,6 +6,7 @@ use App\Enums\ServerState;
 use App\Jobs\Schedule\RunTaskJob;
 use App\Models\Schedule;
 use App\Models\Server;
+use App\Models\ServerTransfer;
 use App\Models\Task;
 use App\Repositories\Daemon\DaemonServerRepository;
 use App\Tests\Integration\IntegrationTestCase;
@@ -157,6 +158,62 @@ class RunTaskJobTest extends IntegrationTestCase
         ]);
 
         Bus::dispatchSync(new RunTaskJob($task));
+
+        $task->refresh();
+        $schedule->refresh();
+
+        $this->assertFalse($task->is_queued);
+        $this->assertFalse($schedule->is_processing);
+        $this->assertTrue(Carbon::now()->isSameAs(\DateTimeInterface::ATOM, $schedule->last_run_at));
+    }
+
+    /**
+     * Test that a schedule is not executed if the node of the server is under maintenance.
+     */
+    #[DataProvider('isManualRunDataProvider')]
+    public function test_task_is_not_run_if_node_is_under_maintenance(bool $isManualRun): void
+    {
+        $server = $this->createServerModel();
+        $server->node->update(['maintenance_mode' => true]);
+
+        $this->assertTaskIsNotRun($server, $isManualRun);
+    }
+
+    /**
+     * Test that a schedule is not executed if the server is being transferred.
+     */
+    #[DataProvider('isManualRunDataProvider')]
+    public function test_task_is_not_run_if_server_is_transferring(bool $isManualRun): void
+    {
+        $server = $this->createServerModel();
+
+        ServerTransfer::factory()->for($server)->create([
+            'old_node' => $server->node_id,
+            'new_node' => $server->node_id,
+        ]);
+
+        $this->assertTaskIsNotRun($server, $isManualRun);
+    }
+
+    private function assertTaskIsNotRun(Server $server, bool $isManualRun): void
+    {
+        $schedule = Schedule::factory()->for($server)->create([
+            'is_processing' => true,
+            'last_run_at' => Carbon::now()->subHour(),
+        ]);
+
+        $task = Task::factory()->for($schedule)->create([
+            'action' => 'power',
+            'payload' => 'start',
+            'is_queued' => true,
+        ]);
+
+        $mock = \Mockery::mock(DaemonServerRepository::class);
+        $this->instance(DaemonServerRepository::class, $mock);
+
+        $mock->shouldNotReceive('setServer');
+
+        Bus::dispatchSync(new RunTaskJob($task, $isManualRun));
 
         $task->refresh();
         $schedule->refresh();
