@@ -8,6 +8,7 @@ use App\Filament\Admin\Resources\Servers\Pages\EditServer;
 use App\Filament\Components\Tables\Columns\BytesColumn;
 use App\Filament\Components\Tables\Columns\DateTimeColumn;
 use App\Models\Backup;
+use App\Traits\Filament\AuthorizesOwnerRecord;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -15,6 +16,8 @@ use Filament\Tables\Table;
 
 class BackupsRelationManager extends RelationManager
 {
+    use AuthorizesOwnerRecord;
+
     protected static string $relationship = 'backups';
 
     public function table(Table $table): Table

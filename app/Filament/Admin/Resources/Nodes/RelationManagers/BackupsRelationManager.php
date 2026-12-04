@@ -14,6 +14,7 @@ use App\Models\BackupHost;
 use App\Models\Node;
 use App\Services\Backups\DeleteBackupService;
 use App\Services\Backups\DownloadLinkService;
+use App\Traits\Filament\AuthorizesOwnerRecord;
 use BackedEnum;
 use Exception;
 use Filament\Actions\Action;
@@ -35,6 +36,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class BackupsRelationManager extends RelationManager
 {
+    use AuthorizesOwnerRecord;
+
     protected static string $relationship = 'backups';
 
     protected static string|BackedEnum|null $icon = TablerIcon::FileZip;

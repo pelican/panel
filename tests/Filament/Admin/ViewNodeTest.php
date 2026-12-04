@@ -70,6 +70,25 @@ it('forbids the edit page for a view-only user', function () {
         ->assertForbidden();
 });
 
+it('forbids the relation managers of the edit page for a view-only user', function () {
+    $node = Node::factory()->create();
+
+    [$user] = generateTestAccount([]);
+    $user->syncRoles(nodeRole('Node Viewer', [
+        RolePermissionModels::Node->viewAny(),
+        RolePermissionModels::Node->view(),
+        RolePermissionModels::Allocation->viewAny(),
+    ]));
+
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+    $this->actingAs($user);
+
+    livewire(AllocationsRelationManager::class, ['ownerRecord' => $node, 'pageClass' => ViewNode::class])
+        ->assertSuccessful();
+    livewire(AllocationsRelationManager::class, ['ownerRecord' => $node, 'pageClass' => EditNode::class])
+        ->assertForbidden();
+});
+
 it('hides the reset-token action on the view page but keeps it on edit', function () {
     $node = Node::factory()->create();
 

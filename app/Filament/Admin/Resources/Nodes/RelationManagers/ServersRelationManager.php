@@ -9,6 +9,7 @@ use App\Filament\Admin\Resources\Servers\Pages\EditServer;
 use App\Filament\Admin\Resources\Users\Pages\EditUser;
 use App\Filament\Components\Actions\ViewConsoleAction;
 use App\Models\Server;
+use App\Traits\Filament\AuthorizesOwnerRecord;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -19,6 +20,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class ServersRelationManager extends RelationManager
 {
+    use AuthorizesOwnerRecord;
+
     protected static string $relationship = 'servers';
 
     protected static string|BackedEnum|null $icon = TablerIcon::BrandDocker;

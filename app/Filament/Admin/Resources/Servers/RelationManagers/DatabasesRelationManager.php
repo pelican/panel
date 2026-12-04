@@ -11,6 +11,7 @@ use App\Models\DatabaseHost;
 use App\Models\Server;
 use App\Services\Databases\DatabaseManagementService;
 use App\Services\Servers\RandomWordService;
+use App\Traits\Filament\AuthorizesOwnerRecord;
 use BackedEnum;
 use Exception;
 use Filament\Actions\CreateAction;
@@ -31,6 +32,8 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class DatabasesRelationManager extends RelationManager
 {
+    use AuthorizesOwnerRecord;
+
     protected static string $relationship = 'databases';
 
     protected static string|BackedEnum|null $icon = TablerIcon::Database;
