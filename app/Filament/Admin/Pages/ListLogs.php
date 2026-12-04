@@ -137,6 +137,7 @@ class ListLogs extends BaseListLogs
                         }
                     }),
                 DeleteAction::make()
+                    ->authorize(fn () => user()?->can('delete panelLog'))
                     ->icon(TablerIcon::Trash)->iconButton(),
             ]);
     }
@@ -174,6 +175,7 @@ class ListLogs extends BaseListLogs
     private static function exclude_deleteBulkAction(): DeleteBulkAction
     {
         return DeleteBulkAction::make('exclude_delete')
+            ->authorize(fn () => user()?->can('delete panelLog'))
             ->modalHeading(trans('filament-log-viewer::log.table.actions.delete.bulk.label'))
             ->action(function (DeleteBulkAction $action) {
                 $action->process(function (Collection $records): void {

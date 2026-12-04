@@ -11,6 +11,7 @@ use App\Filament\Admin\Resources\Nodes\Pages\EditNode;
 use App\Filament\Admin\Resources\Nodes\Pages\ViewNode;
 use App\Filament\Admin\Resources\Nodes\RelationManagers\BackupsRelationManager as NodeBackupsRelationManager;
 use App\Filament\Admin\Resources\Servers\Pages\CreateServer;
+use App\Filament\Admin\Resources\Servers\Pages\ListServers;
 use App\Filament\Admin\Resources\Servers\ServerResource;
 use App\Models\Allocation;
 use App\Models\Backup;
@@ -229,6 +230,32 @@ it('shows kept backups to administrators who can create servers', function () {
     livewire(ListBackups::class)->assertForbidden();
 });
 
+it('does not offer backups and backup hosts to administrators who cannot create servers', function () {
+    $backup = keptBackup(Node::factory()->create(), Egg::factory()->create(), 25596);
+    $host = BackupHost::factory()->create(['schema' => 's3']);
+
+    // The action cannot be mounted without the permission, but the component can be told that it is.
+    $offered = fn (string $type, string $select) => array_column(
+        livewire(ListServers::class)
+            ->set('mountedActions', [['name' => 'create_from_backup', 'arguments' => [], 'context' => ['table' => true], 'data' => ['type' => $type]]])
+            ->call('callSchemaComponentMethod', "mountedActionSchema0.$select", 'getOptionsForJs')
+            ->effects['returns'][0] ?? [],
+        'value',
+    );
+
+    expect($offered(RestoreSource::TYPE_BACKUP, 'backup_id'))->toEqual([$backup->id])
+        ->and($offered(RestoreSource::TYPE_S3, 'backup_host_id'))->toContainEqual($host->id);
+
+    $role = Role::query()->create(['name' => 'Viewer', 'guard_name' => 'web']);
+    $role->givePermissionTo(Permission::findOrCreate(RolePermissionModels::Server->viewAny(), 'web'));
+    [$viewer] = generateTestAccount();
+    $viewer->syncRoles($role);
+    $this->actingAs($viewer);
+
+    expect($offered(RestoreSource::TYPE_BACKUP, 'backup_id'))->toBeEmpty()
+        ->and($offered(RestoreSource::TYPE_S3, 'backup_host_id'))->toBeEmpty();
+});
+
 it('lets administrators unlock a locked backup of a deleted server', function () {
     $backup = keptBackup(Node::factory()->create(), Egg::factory()->create(), 25598);
     $backup->update(['is_locked' => true]);
@@ -270,11 +297,16 @@ it('only offers admins the nodes and backup hosts they can access in the backup 
     $hiddenHost = BackupHost::factory()->create(['name' => 'filter-hidden-host']);
     $hiddenHost->nodes()->sync([$hiddenNode->id]);
 
-    $this->actingAs(restrictedBackupAdmin($visibleNode));
+    $admin = restrictedBackupAdmin($visibleNode);
+    $this->actingAs($admin);
 
     livewire(ListBackups::class)
         ->assertSee(['filter-visible-node', 'filter-visible-host'])
         ->assertDontSee(['filter-hidden-node', 'filter-hidden-host']);
+
+    // The node's backups tab is shown on its view page, which needs the node view permission.
+    $admin->roles->first()->givePermissionTo(Permission::findOrCreate(RolePermissionModels::Node->view(), 'web'));
+    $this->actingAs($admin->fresh());
 
     livewire(NodeBackupsRelationManager::class, ['ownerRecord' => $visibleNode, 'pageClass' => ViewNode::class])
         ->assertSee('filter-visible-host')
@@ -508,6 +540,25 @@ it('keeps the node backups read-only on the view page', function () {
         ->assertActionHidden(TestAction::make('delete')->table($kept))
         ->assertActionHidden(TestAction::make('unlock')->table($kept))
         ->assertActionHidden(TestAction::make('create_from_backup')->table($kept));
+});
+
+it('closes an open node backups tab once the node is taken away from the admin', function () {
+    $node = Node::factory()->create();
+    $otherNode = Node::factory()->create();
+    $kept = keptBackup($node, Egg::factory()->create(), 25586);
+
+    $nodeAdmin = restrictedBackupAdmin($node);
+    $role = $nodeAdmin->roles->first();
+    $role->givePermissionTo(Permission::findOrCreate(RolePermissionModels::Node->view(), 'web'));
+    $this->actingAs($nodeAdmin->fresh());
+
+    $tab = livewire(NodeBackupsRelationManager::class, ['ownerRecord' => $node, 'pageClass' => ViewNode::class])
+        ->assertCanSeeTableRecords([$kept]);
+
+    $role->nodes()->sync([$otherNode->id]);
+    $this->actingAs($nodeAdmin->fresh());
+
+    $tab->call('$refresh')->assertForbidden();
 });
 
 it('shows kept backups on the backup host page without linking to their deleted server', function () {

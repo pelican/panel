@@ -14,6 +14,7 @@ use App\Repositories\Daemon\DaemonBackupRepository;
 use App\Services\Backups\DeleteBackupService;
 use App\Services\Backups\DownloadLinkService;
 use App\Services\Backups\ServerRestoreService;
+use App\Traits\Filament\AuthorizesOwnerRecord;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
@@ -31,6 +32,8 @@ use Illuminate\Http\Client\ConnectionException;
  */
 class BackupsRelationManager extends RelationManager
 {
+    use AuthorizesOwnerRecord;
+
     protected static string $relationship = 'backups';
 
     protected static string|BackedEnum|null $icon = TablerIcon::FileZip;

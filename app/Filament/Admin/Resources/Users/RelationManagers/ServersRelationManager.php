@@ -11,6 +11,7 @@ use App\Filament\Components\Actions\ViewConsoleAction;
 use App\Models\Server;
 use App\Models\User;
 use App\Services\Servers\SuspensionService;
+use App\Traits\Filament\AuthorizesOwnerRecord;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -21,6 +22,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class ServersRelationManager extends RelationManager
 {
+    use AuthorizesOwnerRecord;
+
     protected static string $relationship = 'servers';
 
     public function table(Table $table): Table

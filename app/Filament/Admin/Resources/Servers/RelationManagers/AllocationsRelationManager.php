@@ -7,6 +7,7 @@ use App\Filament\Admin\Resources\Servers\Pages\CreateServer;
 use App\Models\Allocation;
 use App\Models\Server;
 use App\Services\Allocations\AssignmentService;
+use App\Traits\Filament\AuthorizesOwnerRecord;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\AssociateAction;
@@ -33,6 +34,8 @@ use Illuminate\Database\Eloquent\Collection;
  */
 class AllocationsRelationManager extends RelationManager
 {
+    use AuthorizesOwnerRecord;
+
     protected static string $relationship = 'allocations';
 
     protected static string|BackedEnum|null $icon = TablerIcon::Network;

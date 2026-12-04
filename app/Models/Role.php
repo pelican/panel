@@ -71,6 +71,7 @@ class Role extends BaseRole
         ],
         'panelLog' => [
             'view',
+            'delete',
         ],
         'plugin' => [
             'viewList',

@@ -8,6 +8,7 @@ use App\Enums\TablerIcon;
 use App\Models\ServerTransferBatch;
 use App\Models\ServerTransferBatchItem;
 use App\Services\Servers\ServerTransferBatchService;
+use App\Traits\Filament\AuthorizesOwnerRecord;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -21,6 +22,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class ServerTransferBatchesRelationManager extends RelationManager
 {
+    use AuthorizesOwnerRecord;
+
     protected static string $relationship = 'transferBatches';
 
     protected static string|BackedEnum|null $icon = TablerIcon::ArrowsExchange;
@@ -32,7 +35,7 @@ class ServerTransferBatchesRelationManager extends RelationManager
 
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
     {
-        return user()?->can('update server') ?? false;
+        return static::canAccessOwnerRecord($ownerRecord, $pageClass) && user()?->can('update server');
     }
 
     public function table(Table $table): Table
