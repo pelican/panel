@@ -4,6 +4,7 @@ namespace App\Filament\Server\Resources\Schedules\RelationManagers;
 
 use App\Extensions\Tasks\TaskService;
 use App\Facades\Activity;
+use App\Filament\Server\Resources\Schedules\ScheduleResource;
 use App\Models\Schedule;
 use App\Models\Task;
 use Exception;
@@ -23,10 +24,20 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class TasksRelationManager extends RelationManager
 {
     protected static string $relationship = 'tasks';
+
+    /**
+     * The tasks table is its own Livewire component, so its requests do not pass the access checks of the
+     * schedule page it is shown on. Filament calls this on every request of the table instead.
+     */
+    public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
+    {
+        return parent::canViewForRecord($ownerRecord, $pageClass) && ScheduleResource::canAccess();
+    }
 
     /**
      * @return Component[]
