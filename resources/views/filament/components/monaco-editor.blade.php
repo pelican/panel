@@ -49,15 +49,6 @@
         },
 
     }" x-init="
-        $el.style.height = '650px';
-        $watch('fullScreenModeEnabled', value => {
-            if (value) {
-                $el.style.height = '100vh';
-            } else {
-                $el.style.height = '650px';
-            }
-        });
-
         if(typeof _amdLoaderGlobal == 'undefined'){
             monacoEditorAddLoaderScriptToHead();
         }
@@ -90,7 +81,6 @@
                         wrappingIndent: 'same',
                         readOnly: {{ $isDisabled() ? 'true' : 'false' }},
                     });
-                    $el.style.zIndex = '1';
                     monacoEditor(document.getElementById(monacoId).editor);
                 });
 
@@ -98,6 +88,8 @@
                 monacoLoader = false;
             }
         }, 5); " :id="monacoId"
+         {{-- Bound with Alpine so a Livewire re-render (e.g. after saving) does not drop the height --}}
+         :style="{ height: fullScreenModeEnabled ? '100vh' : '650px', zIndex: 1 }"
          class="fme-wrapper"
          :class="{ 'fme-full-screen': fullScreenModeEnabled }" x-cloak>
         {{--        <div class="fme-control-section">--}}
