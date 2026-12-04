@@ -24,6 +24,7 @@ use BackedEnum;
 use Closure;
 use Cron\CronExpression;
 use Cron\FieldFactory;
+use DateTime;
 use Exception;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -126,22 +127,18 @@ class ScheduleResource extends Resource
                         ])
                             ->hidden(fn (Get $get) => static::frequency($get) === ScheduleFrequency::Custom)
                             ->schema([
-                                static::frequencyField(TextInput::make('interval_minutes'), ScheduleFrequency::Minutes)
+                                static::frequencyField(Select::make('interval_minutes'), ScheduleFrequency::Minutes)
                                     ->label(trans('server/schedule.interval'))
                                     ->prefix(trans('server/schedule.time.every'))
                                     ->suffix(trans('server/schedule.time.minutes'))
-                                    ->numeric()
-                                    ->integer()
-                                    ->minValue(1)
-                                    ->maxValue(59),
-                                static::frequencyField(TextInput::make('interval_hours'), ScheduleFrequency::Hourly)
+                                    ->options(array_combine(ScheduleFrequency::MINUTE_INTERVALS, array_map(strval(...), ScheduleFrequency::MINUTE_INTERVALS)))
+                                    ->selectablePlaceholder(false),
+                                static::frequencyField(Select::make('interval_hours'), ScheduleFrequency::Hourly)
                                     ->label(trans('server/schedule.interval'))
                                     ->prefix(trans('server/schedule.time.every'))
                                     ->suffix(trans('server/schedule.time.hours'))
-                                    ->numeric()
-                                    ->integer()
-                                    ->minValue(1)
-                                    ->maxValue(23),
+                                    ->options(array_combine(ScheduleFrequency::HOUR_INTERVALS, array_map(strval(...), ScheduleFrequency::HOUR_INTERVALS)))
+                                    ->selectablePlaceholder(false),
                                 static::frequencyField(TextInput::make('at_minute'), ScheduleFrequency::Hourly)
                                     ->label(trans('server/schedule.at_minute'))
                                     ->suffix(trans('server/schedule.past_the_hour'))
@@ -357,10 +354,16 @@ class ScheduleResource extends Resource
     {
         $state = static::frequencyState($get);
         $frequency = static::frequency($get);
+        $runs = static::upcomingRuns($get);
 
         // A friendly mode can briefly hold an expression it can't describe (an empty day list, a value out of range).
-        if (!CronExpression::isValidExpression(implode(' ', static::cron($get))) || ($frequency !== ScheduleFrequency::Custom && $state['frequency'] !== $frequency)) {
+        if ($runs === null || ($frequency !== ScheduleFrequency::Custom && $state['frequency'] !== $frequency)) {
             return trans('server/schedule.summary.invalid');
+        }
+
+        // A valid expression can still name a date that never comes, like the 31st of February.
+        if ($runs === []) {
+            return trans('server/schedule.summary.never');
         }
 
         $time = fn () => Carbon::createFromFormat('H:i', $state['time'])->locale(App::getLocale())->isoFormat('LT');
@@ -383,13 +386,27 @@ class ScheduleResource extends Resource
         };
     }
 
-    protected static function nextRuns(Get $get): ?HtmlString
+    /**
+     * The next three runs in the user's timezone, an empty list when the schedule never runs, or null when it is invalid.
+     *
+     * @return list<DateTime>|null
+     */
+    protected static function upcomingRuns(Get $get): ?array
     {
         $timezone = user()->timezone ?? 'UTC';
 
         try {
-            $runs = (new CronExpression(implode(' ', static::cron($get))))->getMultipleRunDates(3, now($timezone), timeZone: $timezone);
+            return array_values((new CronExpression(implode(' ', static::cron($get))))->getMultipleRunDates(3, now($timezone), timeZone: $timezone));
         } catch (Exception) {
+            return null;
+        }
+    }
+
+    protected static function nextRuns(Get $get): ?HtmlString
+    {
+        $runs = static::upcomingRuns($get);
+
+        if (!$runs) {
             return null;
         }
 

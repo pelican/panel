@@ -87,24 +87,35 @@ it('opens an existing schedule in the matching frequency', function (string $cro
     'backwards range' => ['0 9 * * 5-1', ['frequency' => ScheduleFrequency::Custom]],
     'every 6 hours on weekends' => ['0 */6 * * 0,6', ['frequency' => ScheduleFrequency::Custom]],
     'minute list' => ['0,30 * * * *', ['frequency' => ScheduleFrequency::Custom]],
+    'uneven minute step' => ['*/45 * * * *', ['frequency' => ScheduleFrequency::Custom, 'cron_minute' => '*/45']],
+    'uneven hour step' => ['0 */7 * * *', ['frequency' => ScheduleFrequency::Custom, 'cron_hour' => '*/7']],
+    'range ending on Sunday as 0' => ['0 9 * * 5-0', ['frequency' => ScheduleFrequency::Weekly, 'days' => ['5', '6', '0'], 'time' => '09:00']],
+    'Sunday to Sunday range is every day' => ['0 9 * * 0-0', ['frequency' => ScheduleFrequency::Weekly, 'days' => ['0', '1', '2', '3', '4', '5', '6'], 'time' => '09:00']],
 ]);
 
-it('does not change the stored cron when an existing schedule is saved untouched', function () {
+it('does not change the stored cron when an existing schedule is saved untouched', function (string $cron) {
+    [$minute, $hour, $dayOfMonth, $month, $dayOfWeek] = explode(' ', $cron);
+
     $schedule = Schedule::factory()->create([
         'server_id' => $this->server->id,
-        'cron_minute' => '0',
-        'cron_hour' => '*/6',
-        'cron_day_of_month' => '*',
-        'cron_month' => '*',
-        'cron_day_of_week' => '0,6',
+        'cron_minute' => $minute,
+        'cron_hour' => $hour,
+        'cron_day_of_month' => $dayOfMonth,
+        'cron_month' => $month,
+        'cron_day_of_week' => $dayOfWeek,
     ]);
 
     livewire(EditSchedule::class, ['record' => $schedule->getRouteKey()])
         ->call('save')
         ->assertHasNoFormErrors();
 
-    expect(scheduleCron($schedule->refresh()))->toBe('0 */6 * * 0,6');
-});
+    expect(scheduleCron($schedule->refresh()))->toBe($cron);
+})->with([
+    'custom' => '0 */6 * * 0,6',
+    'uneven minute step' => '*/45 * * * *',
+    'uneven hour step' => '0 */7 * * *',
+    'weekday range' => '0 9 * * 1-5',
+]);
 
 it('rewrites the cron when an existing schedule switches frequency', function () {
     $schedule = Schedule::factory()->create([
@@ -161,6 +172,8 @@ it('rejects invalid friendly fields', function (array $form, string $field) {
 })->with([
     'zero minutes' => [['frequency' => ScheduleFrequency::Minutes, 'interval_minutes' => 0], 'interval_minutes'],
     'too many hours' => [['frequency' => ScheduleFrequency::Hourly, 'interval_hours' => 24], 'interval_hours'],
+    'uneven minutes' => [['frequency' => ScheduleFrequency::Minutes, 'interval_minutes' => 45], 'interval_minutes'],
+    'uneven hours' => [['frequency' => ScheduleFrequency::Hourly, 'interval_hours' => 7], 'interval_hours'],
     'no days' => [['frequency' => ScheduleFrequency::Weekly, 'days' => []], 'days'],
 ]);
 
@@ -170,7 +183,9 @@ it('describes the schedule in plain words', function (array $form, string $summa
         ->assertSee($summary);
 })->with([
     'minutes' => [['frequency' => ScheduleFrequency::Minutes, 'interval_minutes' => 10], 'Runs every 10 minutes.'],
-    'hourly' => [['frequency' => ScheduleFrequency::Hourly, 'interval_hours' => 1, 'at_minute' => 5], 'Runs every hour at 5 minutes past the hour.'],
+    'hourly' => [['frequency' => ScheduleFrequency::Hourly, 'interval_hours' => 1, 'at_minute' => 5], 'Runs every hour at minute 5.'],
+    'hourly at minute 1' => [['frequency' => ScheduleFrequency::Hourly, 'interval_hours' => 2, 'at_minute' => 1], 'Runs every 2 hours at minute 1.'],
+    'never runs' => [['frequency' => ScheduleFrequency::Custom, 'cron_minute' => '0', 'cron_hour' => '0', 'cron_day_of_month' => '31', 'cron_month' => '2'], 'This schedule never runs. Check the fields above.'],
     'every 6 hours on the hour' => [['frequency' => ScheduleFrequency::Hourly, 'interval_hours' => 6, 'at_minute' => 0], 'Runs every 6 hours, on the hour.'],
     'invalid custom' => [['frequency' => ScheduleFrequency::Custom, 'cron_hour' => '25'], 'This schedule is not valid yet. Check the fields above.'],
     'weekly' => [['frequency' => ScheduleFrequency::Weekly, 'days' => ['0', '1'], 'time' => '06:00'], 'Runs every week on Monday, Sunday at 6:00 AM.'],

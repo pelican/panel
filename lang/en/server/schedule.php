@@ -59,13 +59,14 @@ return [
     'cron_field_invalid' => 'This is not a valid value for this field.',
     'summary' => [
         'minutes' => 'Runs every minute.|Runs every :count minutes.',
-        'hourly' => 'Runs every hour at :minute minutes past the hour.|Runs every :count hours at :minute minutes past the hour.',
+        'hourly' => 'Runs every hour at minute :minute.|Runs every :count hours at minute :minute.',
         'hourly_on_the_hour' => 'Runs every hour, on the hour.|Runs every :count hours, on the hour.',
         'daily' => 'Runs every day at :time.',
         'weekly' => 'Runs every week on :days at :time.',
         'monthly' => 'Runs on day :day of every month at :time.',
         'custom' => 'Runs on a custom cron schedule: :cron',
         'invalid' => 'This schedule is not valid yet. Check the fields above.',
+        'never' => 'This schedule never runs. Check the fields above.',
     ],
     'next_runs' => 'Next runs:',
 

@@ -19,6 +19,12 @@ enum ScheduleFrequency: string implements HasLabel
     case Monthly = 'monthly';
     case Custom = 'custom';
 
+    /** Minute steps that divide an hour evenly. Cron restarts a step at the top of every hour, so other steps leave an uneven gap. */
+    public const MINUTE_INTERVALS = [1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30];
+
+    /** Hour steps that divide a day evenly. Cron restarts a step at midnight, so other steps leave an uneven gap. */
+    public const HOUR_INTERVALS = [1, 2, 3, 4, 6, 8, 12];
+
     public function getLabel(): string
     {
         return trans('server/schedule.frequency.' . $this->value);
@@ -53,12 +59,15 @@ enum ScheduleFrequency: string implements HasLabel
         $isHour = self::isNumberIn($hour, 0, 23);
         $everyDay = $dayOfMonth === '*' && $dayOfWeek === '*';
 
-        if ($everyDay && $hour === '*' && ($minute === '*' || self::isStepIn($minute, 1, 59))) {
-            return ['frequency' => self::Minutes, 'interval_minutes' => $minute === '*' ? 1 : self::step($minute)] + $state;
+        $minuteInterval = self::interval($minute, self::MINUTE_INTERVALS);
+        $hourInterval = self::interval($hour, self::HOUR_INTERVALS);
+
+        if ($everyDay && $hour === '*' && $minuteInterval !== null) {
+            return ['frequency' => self::Minutes, 'interval_minutes' => $minuteInterval] + $state;
         }
 
-        if ($everyDay && $isMinute && ($hour === '*' || self::isStepIn($hour, 1, 23))) {
-            return ['frequency' => self::Hourly, 'interval_hours' => $hour === '*' ? 1 : self::step($hour), 'at_minute' => (int) $minute] + $state;
+        if ($everyDay && $isMinute && $hourInterval !== null) {
+            return ['frequency' => self::Hourly, 'interval_hours' => $hourInterval, 'at_minute' => (int) $minute] + $state;
         }
 
         if (!$isMinute || !$isHour) {
@@ -76,6 +85,11 @@ enum ScheduleFrequency: string implements HasLabel
 
             foreach (explode(',', $dayOfWeek) as $part) {
                 [$from, $to] = array_pad(explode('-', $part), 2, $part);
+
+                // Like the cron parser, a range that ends on 0 runs through Sunday as 7 (so 0-0 is every day).
+                if (str_contains($part, '-') && $to === '0') {
+                    $to = '7';
+                }
 
                 if ((int) $from > (int) $to) {
                     return $state;
@@ -144,13 +158,19 @@ enum ScheduleFrequency: string implements HasLabel
         return ctype_digit($value) && (int) $value >= $min && (int) $value <= $max;
     }
 
-    private static function isStepIn(string $value, int $min, int $max): bool
+    /**
+     * Reads `*` or `*\/N` as an interval, but only one of the given even splits.
+     *
+     * @param  list<int>  $allowed
+     */
+    private static function interval(string $value, array $allowed): ?int
     {
-        return preg_match('/^\*\/(\d+)$/', $value, $matches) === 1 && (int) $matches[1] >= $min && (int) $matches[1] <= $max;
-    }
+        $interval = match (true) {
+            $value === '*' => 1,
+            preg_match('/^\*\/(\d+)$/', $value, $matches) === 1 => (int) $matches[1],
+            default => null,
+        };
 
-    private static function step(string $value): int
-    {
-        return (int) substr($value, 2);
+        return in_array($interval, $allowed, true) ? $interval : null;
     }
 }
