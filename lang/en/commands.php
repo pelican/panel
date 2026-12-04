@@ -10,6 +10,7 @@ return [
         'failed' => 'Failed',
         'preflight_passed' => 'All requested preflight checks passed.',
         'preflight_failed' => 'Preflight failed. Resolve the checks above before continuing.',
+        'preflight_warning' => 'Some preflight checks failed. Setup will continue, but resolve them before using the Panel.',
         'health_passed' => 'The Panel installation is healthy.',
         'health_failed' => 'The Panel installation has failing health checks.',
     ],

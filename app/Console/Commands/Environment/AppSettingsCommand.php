@@ -7,6 +7,7 @@ use App\Traits\Commands\DisplaysHealthResults;
 use App\Traits\EnvironmentWriterTrait;
 use Exception;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\App;
 
 class AppSettingsCommand extends Command
 {
@@ -16,30 +17,25 @@ class AppSettingsCommand extends Command
     protected $description = 'Configure basic environment settings for the Panel.';
 
     protected $signature = 'p:environment:setup
-                        {--url= : The URL that this Panel is running on.}
-                        {--skip-preflight : Skip server requirement checks before setup.}';
+                        {--url= : The URL that this Panel is running on.}';
 
     /**
-     * Configure the application after enforcing the installer preflight checks.
+     * Configure the application, warning about (but not stopping on) failed preflight checks.
      */
     public function handle(InstallationHealthService $health): int
     {
-        if (!$this->option('skip-preflight')) {
-            $results = $health->systemRequirements();
-            $this->displayHealthResults($results);
+        $results = $health->systemRequirements();
+        $this->displayHealthResults($results);
 
-            if ($health->hasFailures($results)) {
-                $this->error(trans('commands.environment_check.preflight_failed'));
-
-                return self::FAILURE;
-            }
+        if ($health->hasFailures($results)) {
+            $this->warn(trans('commands.environment_check.preflight_warning'));
         }
 
-        $path = base_path('.env');
+        $path = App::environmentFilePath();
         if (!file_exists($path)) {
             $this->comment('Copying example .env file');
 
-            if (!copy($path . '.example', $path)) {
+            if (!copy(base_path('.env.example'), $path)) {
                 return 1;
             }
         }

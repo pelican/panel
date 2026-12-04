@@ -11,6 +11,9 @@ use App\Livewire\Installer\PanelInstaller;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Environment\InstallationHealthService;
+use Illuminate\Foundation\Console\ClosureCommand;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
 use Spatie\Health\Checks\Result;
 use Spatie\Health\Enums\Status;
@@ -121,42 +124,50 @@ it('reports unwritable installer paths', function () {
         ->and($result->getNotificationMessage())->toContain('pelican-path-that-does-not-exist');
 });
 
-it('only bypasses failed setup preflight checks when explicitly requested', function () {
-    $failedResult = app(InstallationHealthService::class)->runCheck(
-        PhpVersionCheck::new()
-            ->minimumVersion('999.0.0')
-            ->label('PHP Version'),
-    );
+describe('p:environment:setup', function () {
+    beforeEach(function () {
+        // Point setup at a throwaway .env and stub the commands that touch the real checkout.
+        $this->environmentPath = sys_get_temp_dir() . '/pelican-setup-' . uniqid();
+        mkdir($this->environmentPath);
+        $this->app->useEnvironmentPath($this->environmentPath);
 
-    $health = Mockery::mock(InstallationHealthService::class);
-    $health->shouldReceive('systemRequirements')->once()->andReturn(collect([$failedResult]));
-    $health->shouldReceive('hasFailures')->once()->andReturnTrue();
-    $this->app->instance(InstallationHealthService::class, $health);
+        foreach (['config:clear', 'storage:link', 'filament:optimize'] as $name) {
+            Artisan::registerCommand(new ClosureCommand($name, fn () => 0));
+        }
+    });
 
-    $this->artisan('p:environment:setup')
-        ->expectsOutputToContain(trans('commands.environment_check.preflight_failed'))
-        ->assertFailed();
+    afterEach(fn () => File::deleteDirectory($this->environmentPath));
 
-    $this->artisan('p:environment:setup', [
-        '--url' => config('app.url'),
-        '--skip-preflight' => true,
-    ])
-        ->expectsOutputToContain('Creating storage link')
-        ->assertSuccessful();
+    it('warns about failed preflight checks and continues setup', function () {
+        $failedResult = app(InstallationHealthService::class)->runCheck(
+            PhpVersionCheck::new()
+                ->minimumVersion('999.0.0')
+                ->label('PHP Version'),
+        );
+
+        $health = Mockery::mock(InstallationHealthService::class);
+        $health->shouldReceive('systemRequirements')->once()->andReturn(collect([$failedResult]));
+        $health->shouldReceive('hasFailures')->once()->andReturnTrue();
+        $this->app->instance(InstallationHealthService::class, $health);
+
+        $this->artisan('p:environment:setup', ['--url' => 'https://panel.example.com'])
+            ->expectsOutputToContain(trans('commands.environment_check.preflight_warning'))
+            ->expectsOutputToContain('Creating storage link')
+            ->assertSuccessful();
+
+        expect(file_get_contents($this->environmentPath . '/.env'))->toContain('APP_URL="https://panel.example.com"');
+    });
+
+    it('rejects malformed application URLs', function (string $url) {
+        $this->artisan('p:environment:setup', ['--url' => $url])
+            ->expectsOutput('Application URL must be a valid HTTP or HTTPS URL.')
+            ->assertFailed();
+    })->with([
+        'scheme without host' => 'https://',
+        'query without host' => 'http://?host=value',
+        'unsupported scheme' => 'ftp://example.com',
+    ]);
 });
-
-it('rejects malformed application URLs during setup', function (string $url) {
-    $this->artisan('p:environment:setup', [
-        '--url' => $url,
-        '--skip-preflight' => true,
-    ])
-        ->expectsOutput('Application URL must be a valid HTTP or HTTPS URL.')
-        ->assertFailed();
-})->with([
-    'scheme without host' => 'https://',
-    'query without host' => 'http://?host=value',
-    'unsupported scheme' => 'ftp://example.com',
-]);
 
 it('runs the shared preflight from the command line', function () {
     $this->artisan('p:environment:preflight', ['--with-database' => true])
@@ -184,6 +195,7 @@ it('keeps completed installer requests safely blocked on retries', function () {
 
 it('can repeat installer migrations and egg dispatch without crashing', function () {
     Queue::fake();
+    config()->set('app.installed', false);
 
     $installer = app(PanelInstaller::class);
     $installer->data = [
