@@ -4,6 +4,7 @@ namespace App\Tests\Integration\Api\Client\Server\Schedule;
 
 use App\Enums\SubuserPermission;
 use App\Models\Schedule;
+use App\Models\Subuser;
 use App\Tests\Integration\Api\Client\ClientApiIntegrationTestCase;
 use Illuminate\Http\Response;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -88,6 +89,29 @@ class CreateServerScheduleTest extends ClientApiIntegrationTestCase
         $this->actingAs($user)
             ->postJson("/api/client/servers/$server->uuid/schedules", [])
             ->assertForbidden();
+    }
+
+    /**
+     * Test that the requests of a subuser that is not allowed to create schedules do not
+     * use up the creation limit that everyone else on the server shares.
+     */
+    public function test_subuser_without_permissions_cannot_use_up_the_shared_limit(): void
+    {
+        config()->set('http.rate_limit.default', 2);
+
+        [$user, $server] = $this->generateTestAccount([SubuserPermission::ScheduleRead]);
+
+        $this->actingAs($user)->postJson("/api/client/servers/$server->uuid/schedules", [])->assertForbidden();
+        $this->actingAs($user)->postJson("/api/client/servers/$server->uuid/schedules", [])->assertForbidden();
+        $this->actingAs($user)->postJson("/api/client/servers/$server->uuid/schedules", [])->assertTooManyRequests();
+
+        // Everyone that is allowed to create schedules still shares one limit for the server.
+        [$other] = $this->generateTestAccount();
+        Subuser::factory()->create(['server_id' => $server->id, 'user_id' => $other->id, 'permissions' => [SubuserPermission::ScheduleCreate->value]]);
+
+        $this->actingAs($server->user)->postJson("/api/client/servers/$server->uuid/schedules", [])->assertUnprocessable();
+        $this->actingAs($other)->postJson("/api/client/servers/$server->uuid/schedules", [])->assertUnprocessable();
+        $this->actingAs($server->user)->postJson("/api/client/servers/$server->uuid/schedules", [])->assertTooManyRequests();
     }
 
     public static function permissionsDataProvider(): array

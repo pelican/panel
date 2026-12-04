@@ -33,7 +33,8 @@ enum ResourceLimit: string
     /**
      * Returns a middleware that will throttle the specific resource by server. This
      * throttle applies to any user making changes to that resource on the specific
-     * server, it is NOT per-user.
+     * server, it is NOT per-user. Users that lack the permission for the resource
+     * are the exception, see "boot" below.
      */
     public function middleware(): string
     {
@@ -52,11 +53,36 @@ enum ResourceLimit: string
         };
     }
 
+    /**
+     * The permission a user needs on the server to use the resource, this has to
+     * match what the request class (or controller) of the throttled route checks.
+     */
+    public function permission(): SubuserPermission
+    {
+        return match ($this) {
+            self::Websocket => SubuserPermission::WebsocketConnect,
+            self::AllocationCreate => SubuserPermission::AllocationCreate,
+            self::BackupRestore => SubuserPermission::BackupRestore,
+            self::DatabaseCreate => SubuserPermission::DatabaseCreate,
+            self::ScheduleCreate => SubuserPermission::ScheduleCreate,
+            self::SubuserCreate => SubuserPermission::UserCreate,
+            self::FilePull => SubuserPermission::FileCreate,
+        };
+    }
+
     public static function boot(): void
     {
         foreach (self::cases() as $case) {
             RateLimiter::for($case->throttleKey(), function (Request $request) use ($case) {
                 Assert::isInstanceOf($server = $request->route()->parameter('server'), Server::class);
+
+                // The throttle runs before the request is authorized. A user that is going to be
+                // rejected for lacking the permission must not use up the limit that is shared by
+                // everyone on the server, so those users are throttled on their own instead.
+                $user = $request->user();
+                if (!$user?->can($case->permission(), $server)) {
+                    return $case->limit()->by($server->uuid . ':' . ($user?->uuid ?: $request->ip()));
+                }
 
                 return $case->limit()->by($server->uuid);
             });
