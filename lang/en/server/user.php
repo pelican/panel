@@ -94,7 +94,7 @@ return [
         'schedule_create' => 'Allows a user to create a new schedule for the server.',
         'schedule_read' => 'Allows a user permission to view schedules for a server.',
         'schedule_update' => 'Allows a user permission to make modifications to an existing server schedule.',
-        'schedule_delete' => 'Allows a user to delete a schedule for the server.',
+        'schedule_delete' => 'Allows a user to delete a schedule or its tasks for the server.',
 
         'backup_create' => 'Allows a user to create new backups for this server.',
         'backup_read' => 'Allows a user to view all backups that exist for this server.',
