@@ -149,6 +149,7 @@ class ScheduleResource extends Resource
                                     $set('cron_day_of_week', '*');
                                 }),
                             CronPresetAction::make('exclude_every_x_hours')
+                                ->label(trans('server/schedule.time.every_hour'))
                                 ->color(fn (Get $get) => $get('cron_minute') == '0'
                                                     && str($get('cron_hour'))->startsWith('*/')
                                                     && $get('cron_day_of_month') == '*'
@@ -171,6 +172,7 @@ class ScheduleResource extends Resource
                                     $set('cron_day_of_week', '*');
                                 }),
                             CronPresetAction::make('exclude_every_x_days')
+                                ->label(trans('server/schedule.time.every_day'))
                                 ->color(fn (Get $get) => $get('cron_minute') == '0'
                                                     && $get('cron_hour') == '0'
                                                     && str($get('cron_day_of_month'))->startsWith('*/')
@@ -193,6 +195,7 @@ class ScheduleResource extends Resource
                                     $set('cron_day_of_week', '*');
                                 }),
                             CronPresetAction::make('exclude_every_x_months')
+                                ->label(trans('server/schedule.time.every_month'))
                                 ->color(fn (Get $get) => $get('cron_minute') == '0'
                                                     && $get('cron_hour') == '0'
                                                     && $get('cron_day_of_month') == '1'
@@ -215,6 +218,7 @@ class ScheduleResource extends Resource
                                     $set('cron_day_of_week', '*');
                                 }),
                             CronPresetAction::make('exclude_every_x_day_of_week')
+                                ->label(trans('server/schedule.time.every_day_of_week'))
                                 ->color(fn (Get $get) => $get('cron_minute') == '0'
                                                     && $get('cron_hour') == '0'
                                                     && $get('cron_day_of_month') == '*'
