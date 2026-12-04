@@ -140,10 +140,12 @@ class ServerCreationServiceTest extends IntegrationTestCase
         $this->assertSame(0, $response->allocation_limit);
         $this->assertSame(0, $response->backup_limit);
 
-        $this->assertCount(2, $response->allocations);
-        $this->assertSame($response->allocation_id, $response->allocations[0]->id);
-        $this->assertSame($allocations[0]->id, $response->allocations[0]->id);
-        $this->assertSame($allocations[4]->id, $response->allocations[1]->id);
+        // The relation has no order, and PostgreSQL may return the rows in any order.
+        $serverAllocations = $response->allocations()->orderBy('id')->get();
+        $this->assertCount(2, $serverAllocations);
+        $this->assertSame($response->allocation_id, $serverAllocations[0]->id);
+        $this->assertSame($allocations[0]->id, $serverAllocations[0]->id);
+        $this->assertSame($allocations[4]->id, $serverAllocations[1]->id);
     }
 
     /**
