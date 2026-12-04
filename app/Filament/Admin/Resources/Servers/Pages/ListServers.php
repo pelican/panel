@@ -12,6 +12,7 @@ use App\Filament\Components\Actions\ViewConsoleAction;
 use App\Models\Server;
 use App\Traits\Filament\CanCustomizeHeaderActions;
 use App\Traits\Filament\CanCustomizeHeaderWidgets;
+use App\Traits\Filament\PreloadsServerDaemonDetails;
 use Filament\Actions\CreateAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
@@ -26,6 +27,7 @@ class ListServers extends ListRecords
 {
     use CanCustomizeHeaderActions;
     use CanCustomizeHeaderWidgets;
+    use PreloadsServerDaemonDetails;
 
     protected static string $resource = ServerResource::class;
 
