@@ -3,6 +3,8 @@
 use App\Enums\CustomizationKey;
 use App\Enums\SubuserPermission;
 use App\Filament\App\Resources\Servers\Pages\ListServers;
+use App\Livewire\ServerEntry;
+use App\Models\Subuser;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -118,6 +120,56 @@ it('keeps separate session per-page values for grid and list layouts', function 
 
     livewire(ListServers::class)
         ->assertSet('tableRecordsPerPage', 20);
+});
+
+it('empties a server card once the viewer is removed from the server', function (bool $lazy) {
+    Http::fake(['*' => Http::response(['state' => 'running', 'utilization' => []])]);
+
+    [$user, $server] = generateTestAccount([SubuserPermission::WebsocketConnect]);
+
+    $this->actingAs($user);
+
+    // The dashboard embeds the card lazily, so the browser first holds a placeholder and then the card itself.
+    $card = livewire(ServerEntry::class, ['server' => $server, 'lazy' => $lazy])
+        ->assertSuccessful()
+        ->assertSee($server->name);
+
+    Subuser::query()->where('user_id', $user->id)->where('server_id', $server->id)->delete();
+    $server->update(['name' => 'renamed after removal']);
+
+    $card->call('$refresh')
+        ->assertSuccessful()
+        ->assertDontSee('renamed after removal')
+        ->assertDontSeeHtml('wire:poll');
+})->with([false, true]);
+
+it('keeps refreshing a server card while the viewer has access to the server', function () {
+    Http::fake(['*' => Http::response(['state' => 'running', 'utilization' => []])]);
+
+    [$user, $server] = generateTestAccount([SubuserPermission::WebsocketConnect]);
+
+    $this->actingAs($user);
+
+    $card = livewire(ServerEntry::class, ['server' => $server]);
+
+    $server->update(['name' => 'renamed by the owner']);
+
+    $card->call('$refresh')
+        ->assertSee('renamed by the owner')
+        ->assertSeeHtml('wire:poll');
+});
+
+it('does not show a server card for a server the user has no access to', function () {
+    Http::fake(['*' => Http::response(['state' => 'running', 'utilization' => []])]);
+
+    [$user] = generateTestAccount();
+    $server = createServerModel();
+
+    $this->actingAs($user);
+
+    livewire(ServerEntry::class, ['server' => $server])
+        ->assertSuccessful()
+        ->assertDontSee($server->name);
 });
 
 function powerRequest(string $uuid, string $action): Closure
