@@ -64,9 +64,15 @@
                 require(['vs/editor/editor.main'], () => {
 
                     monaco.editor.defineTheme('custom', {{ $editorTheme() }});
+
+                    // Follow the panel's dark mode, which Filament applies as the dark class on the html element.
+                    const editorThemeName = () => document.documentElement.classList.contains('dark') ? 'custom' : 'iPlastic';
+                    new MutationObserver(() => monaco.editor.setTheme(editorThemeName()))
+                        .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
                     document.getElementById(monacoId).editor = monaco.editor.create($refs.monacoEditorElement, {
                         value: monacoContent,
-                        theme: localStorage.getItem('theme') === 'light' ? 'iPlastic' : 'custom',
+                        theme: editorThemeName(),
                         fontSize: monacoFontSize,
                         lineNumbersMinChars: lineNumbersMinChars,
                         automaticLayout: automaticLayout,
