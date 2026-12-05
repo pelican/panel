@@ -279,6 +279,30 @@ it('only accepts mounts allowed for the node and egg of the edited server', func
     expect($server->mounts()->pluck('mounts.id')->all())->toBe([$allowed->id]);
 });
 
+it('keeps offering a mount that is attached but no longer allowed for the node', function () {
+    $server = Server::factory()->withNode()->create(['allocation_limit' => 0, 'database_limit' => 0]);
+
+    $mount = serverMount('moved');
+    $server->mounts()->sync([$mount->id]);
+    $mount->nodes()->sync([Node::factory()->create()->id]);
+
+    livewire(EditServer::class, ['record' => $server->getKey()])
+        ->assertFormFieldExists('mounts', fn (CheckboxList $field) => array_keys($field->getOptions()) === [$mount->id])
+        ->fillForm(['description' => 'changed'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($server->refresh()->description)->toBe('changed')
+        ->and($server->mounts()->pluck('mounts.id')->all())->toBe([$mount->id]);
+
+    livewire(EditServer::class, ['record' => $server->getKey()])
+        ->fillForm(['mounts' => []])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($server->mounts()->count())->toBe(0);
+});
+
 // Filament adds the array rule to fields that validate each item against their options.
 it('rejects mounts that are not sent as a list', function () {
     $server = Server::factory()->withNode()->create(['allocation_limit' => 0, 'database_limit' => 0]);
