@@ -803,7 +803,6 @@ class CreateServer extends CreateRecord
                             if ($state !== 'custom') {
                                 $set('startup', $state);
                             }
-                            $set('previewing', false);
                         })
                         ->selectablePlaceholder(false)
                         ->columnSpanFull(),
