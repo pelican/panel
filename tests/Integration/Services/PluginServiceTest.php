@@ -627,7 +627,7 @@ class PluginServiceTest extends IntegrationTestCase
 
     public function test_hub_key_is_only_sent_to_the_hub_over_https(): void
     {
-        config()->set('panel.plugin.hub_url', 'https://hub.pelican.dev');
+        config()->set('panel.plugin.hub_url', 'https://pelican.dev');
         config()->set('panel.plugin.hub_api_key', 'pnl_secret');
 
         $zips = [];
@@ -637,18 +637,18 @@ class PluginServiceTest extends IntegrationTestCase
         }
 
         Http::fake([
-            'https://hub.pelican.dev/*' => Http::response($zips['test-hub-a']),
+            'https://pelican.dev/*' => Http::response($zips['test-hub-a']),
             'https://example.test/*' => Http::response($zips['test-hub-b']),
-            'http://hub.pelican.dev/*' => Http::response($zips['test-hub-c']),
+            'http://pelican.dev/*' => Http::response($zips['test-hub-c']),
         ]);
 
-        $this->service->downloadPluginFromUrl('https://hub.pelican.dev/plugins/test-hub-a/download/1/test-hub-a.zip');
+        $this->service->downloadPluginFromUrl('https://pelican.dev/plugins/test-hub-a/download/1/test-hub-a.zip');
         $this->service->downloadPluginFromUrl('https://example.test/test-hub-b.zip');
-        $this->service->downloadPluginFromUrl('http://hub.pelican.dev/test-hub-c.zip');
+        $this->service->downloadPluginFromUrl('http://pelican.dev/test-hub-c.zip');
 
-        Http::assertSent(fn ($request) => str_starts_with($request->url(), 'https://hub.pelican.dev/') && $request->header('X-Panel-Api-Key') === ['pnl_secret']);
+        Http::assertSent(fn ($request) => str_starts_with($request->url(), 'https://pelican.dev/') && $request->header('X-Panel-Api-Key') === ['pnl_secret']);
         Http::assertSent(fn ($request) => str_starts_with($request->url(), 'https://example.test/') && !$request->hasHeader('X-Panel-Api-Key'));
-        Http::assertSent(fn ($request) => str_starts_with($request->url(), 'http://hub.pelican.dev/') && !$request->hasHeader('X-Panel-Api-Key'));
+        Http::assertSent(fn ($request) => str_starts_with($request->url(), 'http://pelican.dev/') && !$request->hasHeader('X-Panel-Api-Key'));
     }
 
     public function test_hub_key_matches_scheme_case_insensitively_and_requires_the_hub_port(): void
@@ -660,24 +660,31 @@ class PluginServiceTest extends IntegrationTestCase
         $this->assertSame([], HubCredentials::headersFor('https://hub.example:9443/plugins/x/update.json'));
         $this->assertSame([], HubCredentials::headersFor('https://hub.example/plugins/x/update.json'));
 
+        config()->set('panel.plugin.hub_url', 'https://pelican.dev');
+
+        $this->assertSame(['X-Panel-Api-Key' => 'pnl_secret'], HubCredentials::headersFor('https://pelican.dev:443/plugins/x/update.json'));
+        $this->assertSame([], HubCredentials::headersFor('https://pelican.dev:8443/plugins/x/update.json'));
+        $this->assertSame(['X-Panel-Api-Key' => 'pnl_secret'], HubCredentials::headersFor('https://hub.pelican.dev/plugins/x/update.json'));
+        $this->assertTrue(HubCredentials::isHub('https://hub.pelican.dev/panel-keys/callback'));
+        $this->assertSame([], HubCredentials::headersFor('http://hub.pelican.dev/plugins/x/update.json'));
+
         config()->set('panel.plugin.hub_url', 'https://hub.pelican.dev');
 
-        $this->assertSame(['X-Panel-Api-Key' => 'pnl_secret'], HubCredentials::headersFor('https://hub.pelican.dev:443/plugins/x/update.json'));
-        $this->assertSame([], HubCredentials::headersFor('https://hub.pelican.dev:8443/plugins/x/update.json'));
+        $this->assertSame(['X-Panel-Api-Key' => 'pnl_secret'], HubCredentials::headersFor('https://pelican.dev/plugins/x/update.json'));
     }
 
     public function test_hub_key_is_never_carried_across_a_redirect(): void
     {
-        config()->set('panel.plugin.hub_url', 'https://hub.pelican.dev');
+        config()->set('panel.plugin.hub_url', 'https://pelican.dev');
         config()->set('panel.plugin.hub_api_key', 'pnl_secret');
 
         Http::fake([
-            'https://hub.pelican.dev/*' => Http::response('', 302, ['Location' => 'https://attacker.example/steal.zip']),
+            'https://pelican.dev/*' => Http::response('', 302, ['Location' => 'https://attacker.example/steal.zip']),
             'https://attacker.example/*' => Http::response('stolen'),
         ]);
 
         try {
-            $this->service->downloadPluginFromUrl('https://hub.pelican.dev/plugins/x/download/1/x.zip');
+            $this->service->downloadPluginFromUrl('https://pelican.dev/plugins/x/download/1/x.zip');
         } catch (Exception) {
             // The redirect body is not a zip; all that matters is where the key went.
         }
@@ -697,7 +704,7 @@ class PluginServiceTest extends IntegrationTestCase
 
         Http::fake(['*' => Http::response($bytes)]);
 
-        $this->service->downloadPluginFromUrl('https://hub.pelican.dev/plugins/test-hub-plugin/download/1/test-hub-plugin.zip');
+        $this->service->downloadPluginFromUrl('https://pelican.dev/plugins/test-hub-plugin/download/1/test-hub-plugin.zip');
 
         Http::assertSent(fn ($request) => !$request->hasHeader('X-Panel-Api-Key'));
     }
