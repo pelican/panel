@@ -8,9 +8,10 @@ use Filament\Widgets\WidgetConfiguration;
 
 trait CanCustomizeHeaderWidgets
 {
-    /** @var array<class-string<Widget>|WidgetConfiguration> */
+    /** @var array<string, array<class-string<Widget>|WidgetConfiguration>> */
     protected static array $customHeaderWidgets = [];
 
+    /** @param class-string<Widget>|WidgetConfiguration ...$customHeaderWidgets */
     public static function registerCustomHeaderWidgets(HeaderWidgetPosition $position, string|WidgetConfiguration ...$customHeaderWidgets): void
     {
         static::$customHeaderWidgets[$position->value] = array_merge(static::$customHeaderWidgets[$position->value] ?? [], $customHeaderWidgets);
