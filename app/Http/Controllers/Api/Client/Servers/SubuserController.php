@@ -7,7 +7,6 @@ use App\Enums\SubuserPermission;
 use App\Exceptions\Model\DataValidationException;
 use App\Exceptions\Service\Subuser\ServerSubuserExistsException;
 use App\Exceptions\Service\Subuser\UserIsServerOwnerException;
-use App\Facades\Activity;
 use App\Http\Controllers\Api\Client\ClientApiController;
 use App\Http\Requests\Api\Client\Servers\Subusers\DeleteSubuserRequest;
 use App\Http\Requests\Api\Client\Servers\Subusers\GetSubuserRequest;
@@ -86,11 +85,6 @@ class SubuserController extends ClientApiController
         $permissions = $this->getCleanedPermissions($request);
 
         $subuser = $this->creationService->handle($server, $email, $permissions);
-
-        Activity::event('server:subuser.create')
-            ->subject($subuser->user)
-            ->property(['email' => $email, 'permissions' => $subuser->permissions])
-            ->log();
 
         return $this->response->item($subuser)
             ->transformWith(SubuserData::class)
