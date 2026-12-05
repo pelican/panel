@@ -67,7 +67,17 @@ it('waits for the deferred table load to list the directory on the node', functi
 
     $page->loadTable();
 
-    Http::assertSent(fn (Request $request) => str($request->url())->contains("/api/servers/$server->uuid/files/list-directory"));
+    // Only the requests the deferred load sent, not the leftover listing of /other.
+    $listed = Http::recorded()->slice($sentBefore)
+        ->map(fn (array $pair) => $pair[0])
+        ->filter(fn (Request $request) => str($request->url())->contains("/api/servers/$server->uuid/files/list-directory"))
+        ->map(function (Request $request) {
+            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+
+            return $query['directory'] ?? null;
+        });
+
+    expect($listed->values()->all())->toBe(['/']);
 });
 
 it('does not let a subuser without file.create unarchive files', function () {
