@@ -708,8 +708,13 @@ class CreateServer extends CreateRecord
                         ->live()
                         ->afterStateUpdated(function ($state, Set $set, Get $get, $old) {
                             $egg = Egg::query()->find($state);
-                            $set('startup', '');
-                            $set('image', '');
+                            $startup = Arr::first($egg->startup_commands ?? []);
+                            $set('startup', $startup ?? '');
+                            $set('select_startup', $startup ?? 'custom');
+
+                            $image = Arr::first($egg->docker_images ?? []);
+                            $set('image', $image ?? '');
+                            $set('select_image', $image ?? 'ghcr.io/custom-image');
 
                             $variables = $egg->variables ?? [];
                             $serverVariables = collect();
@@ -789,19 +794,15 @@ class CreateServer extends CreateRecord
                         ->hidden(fn (Get $get) => $get('egg_id') === null)
                         ->required()
                         ->live()
-                        ->afterStateUpdated(fn (Set $set, $state) => $set('startup', $state))
-                        ->options(function ($state, Get $get, Set $set) {
+                        ->options(function (Get $get) {
                             $egg = Egg::query()->find($get('egg_id'));
-                            $startups = $egg->startup_commands ?? [];
 
-                            $currentStartup = $get('startup');
-                            if (!$currentStartup && $startups) {
-                                $currentStartup = collect($startups)->first();
-                                $set('startup', $currentStartup);
-                                $set('select_startup', $currentStartup);
+                            return array_flip($egg->startup_commands ?? []) + ['custom' => 'Custom Startup'];
+                        })
+                        ->afterStateUpdated(function (Set $set, string $state) {
+                            if ($state !== 'custom') {
+                                $set('startup', $state);
                             }
-
-                            return array_flip($startups) + ['custom' => 'Custom Startup'];
                         })
                         ->selectablePlaceholder(false)
                         ->columnSpanFull(),
@@ -1140,20 +1141,17 @@ class CreateServer extends CreateRecord
                         ->schema(fn (Get $get) => [
                             Select::make('select_image')
                                 ->label(trans('admin/server.image_name'))
+                                ->required()
                                 ->live()
-                                ->afterStateUpdated(fn (Set $set, $state) => $set('image', $state))
-                                ->options(function ($state, Get $get, Set $set) {
-                                    $egg = Egg::query()->find($get('egg_id'));
-                                    $images = $egg->docker_images ?? [];
-
-                                    $currentImage = $get('image');
-                                    if (!$currentImage && $images) {
-                                        $defaultImage = collect($images)->first();
-                                        $set('image', $defaultImage);
-                                        $set('select_image', $defaultImage);
+                                ->afterStateUpdated(function (Set $set, string $state) {
+                                    if ($state !== 'ghcr.io/custom-image') {
+                                        $set('image', $state);
                                     }
+                                })
+                                ->options(function (Get $get) {
+                                    $egg = Egg::query()->find($get('egg_id'));
 
-                                    return array_flip($images) + ['ghcr.io/custom-image' => 'Custom Image'];
+                                    return array_flip($egg->docker_images ?? []) + ['ghcr.io/custom-image' => 'Custom Image'];
                                 })
                                 ->selectablePlaceholder(false)
                                 ->columnSpan([
@@ -1165,6 +1163,7 @@ class CreateServer extends CreateRecord
 
                             TextInput::make('image')
                                 ->label(trans('admin/server.image'))
+                                ->live()
                                 ->required()
                                 ->afterStateUpdated(function ($state, Get $get, Set $set) {
                                     $egg = Egg::query()->find($get('egg_id'));

@@ -616,20 +616,18 @@ class ServerResource extends Resource
                         ->schema([
                             Select::make('select_image')
                                 ->label(trans('admin/server.image_name'))
+                                ->required()
                                 ->live()
-                                ->afterStateUpdated(fn (Set $set, $state) => $set('image', $state))
-                                ->options(function ($state, Get $get, Set $set) {
-                                    $egg = Egg::query()->find($get('egg_id'));
-                                    $images = $egg->docker_images ?? [];
-
-                                    $currentImage = $get('image');
-                                    if (!$currentImage && $images) {
-                                        $defaultImage = collect($images)->first();
-                                        $set('image', $defaultImage);
-                                        $set('select_image', $defaultImage);
+                                ->formatStateUsing(fn (Server $server) => in_array($server->image, $server->egg->docker_images ?? []) ? $server->image : 'ghcr.io/custom-image')
+                                ->afterStateUpdated(function (Set $set, string $state) {
+                                    if ($state !== 'ghcr.io/custom-image') {
+                                        $set('image', $state);
                                     }
+                                })
+                                ->options(function (Get $get) {
+                                    $egg = Egg::query()->find($get('egg_id'));
 
-                                    return array_flip($images) + ['ghcr.io/custom-image' => 'Custom Image'];
+                                    return array_flip($egg->docker_images ?? []) + ['ghcr.io/custom-image' => 'Custom Image'];
                                 })
                                 ->selectablePlaceholder(false)
                                 ->columnSpan([
@@ -641,6 +639,7 @@ class ServerResource extends Resource
 
                             TextInput::make('image')
                                 ->label(trans('admin/server.image'))
+                                ->live()
                                 ->required()
                                 ->afterStateUpdated(function ($state, Get $get, Set $set) {
                                     $egg = Egg::query()->find($get('egg_id'));
