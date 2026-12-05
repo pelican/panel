@@ -7,11 +7,10 @@ use Exception;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
-use Filament\Actions\DeleteAction;
 
 trait CanCustomizeHeaderActions
 {
-    /** @var array<Action|ActionGroup|CreateAction|DeleteAction> */
+    /** @var array<string, array<Action|ActionGroup>> */
     protected static array $customHeaderActions = [];
 
     public static function registerCustomHeaderActions(HeaderActionPosition $position, Action|ActionGroup ...$customHeaderActions): void

@@ -9,6 +9,7 @@ trait CanCustomizeRelations
     /** @var array<class-string<RelationManager>> */
     protected static array $customRelations = [];
 
+    /** @param class-string<RelationManager> ...$customRelations */
     public static function registerCustomRelations(string ...$customRelations): void
     {
         static::$customRelations = array_merge(static::$customRelations, $customRelations);

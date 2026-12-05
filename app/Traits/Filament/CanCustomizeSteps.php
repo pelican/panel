@@ -7,7 +7,7 @@ use Filament\Schemas\Components\Wizard\Step;
 
 trait CanCustomizeSteps
 {
-    /** @var Step[] */
+    /** @var array<string, Step[]> */
     protected static array $customSteps = [];
 
     public static function registerCustomSteps(StepPosition $position, Step ...$customSteps): void
