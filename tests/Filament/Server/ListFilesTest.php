@@ -48,6 +48,24 @@ function listFilesWithArchive(array $permissions): array
     return [$page, $page->instance()->getTableRecords()->first(), $server];
 }
 
+it('waits for the deferred table load to list the directory on the node', function () {
+    [$user, $server] = generateTestAccount([SubuserPermission::FileRead]);
+
+    Http::fake(fn () => Http::response([]));
+
+    File::clearBootedModels();
+    $this->actingAs($user);
+    Filament::setTenant($server);
+
+    $page = livewire(ListFiles::class)->assertOk();
+
+    Http::assertNothingSent();
+
+    $page->loadTable();
+
+    Http::assertSent(fn (Request $request) => str($request->url())->contains("/api/servers/$server->uuid/files/list-directory"));
+});
+
 it('does not let a subuser without file.create unarchive files', function () {
     [$page, $archive] = listFilesWithArchive([SubuserPermission::FileRead, SubuserPermission::FileArchive]);
 

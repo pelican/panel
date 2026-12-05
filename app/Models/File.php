@@ -72,6 +72,8 @@ class File extends Model
 
     protected static ?string $searchTerm;
 
+    protected static ?string $loadedFor = null;
+
     /** @var array<string, array<string, string|Closure|null>> */
     protected static array $customSpecialFiles = [];
 
@@ -103,6 +105,13 @@ class File extends Model
         self::$server = $server;
         self::$path = $path;
         self::$searchTerm = $searchTerm;
+
+        // Sushi loads the rows once, when the model boots. Boot it again when the listing it holds is for something else.
+        $key = implode('|', [$server->id, $path, $searchTerm ?? '']);
+        if (self::$loadedFor !== $key) {
+            unset(static::$booted[static::class], static::$bootedCallbacks[static::class], static::$globalScopes[static::class]);
+            self::$loadedFor = $key;
+        }
 
         return self::query();
     }
