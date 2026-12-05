@@ -7,6 +7,7 @@ use App\Filament\Components\Actions\RotateDatabasePasswordAction;
 use App\Filament\Components\Tables\Columns\DateTimeColumn;
 use App\Models\Database;
 use App\Services\Databases\DatabaseManagementService;
+use App\Traits\Filament\AuthorizesOwnerRecord;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\TextInput;
@@ -18,6 +19,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class DatabasesRelationManager extends RelationManager
 {
+    use AuthorizesOwnerRecord;
+
     protected static string $relationship = 'databases';
 
     public function form(Schema $schema): Schema

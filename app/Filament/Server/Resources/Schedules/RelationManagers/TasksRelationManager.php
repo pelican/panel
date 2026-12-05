@@ -4,6 +4,7 @@ namespace App\Filament\Server\Resources\Schedules\RelationManagers;
 
 use App\Extensions\Tasks\TaskService;
 use App\Facades\Activity;
+use App\Filament\Server\Resources\Schedules\ScheduleResource;
 use App\Models\Schedule;
 use App\Models\Task;
 use Exception;
@@ -11,6 +12,7 @@ use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -23,10 +25,24 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class TasksRelationManager extends RelationManager
 {
     protected static string $relationship = 'tasks';
+
+    /**
+     * The tasks table is its own Livewire component, so its requests do not pass the access checks of the
+     * schedule page it is shown on. Filament calls this on every request of the table instead. Access is
+     * checked for the server of the route, so the schedule has to belong to that server.
+     */
+    public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
+    {
+        return $ownerRecord instanceof Schedule
+            && $ownerRecord->server()->is(Filament::getTenant())
+            && parent::canViewForRecord($ownerRecord, $pageClass)
+            && ScheduleResource::canAccess();
+    }
 
     /**
      * @return Component[]

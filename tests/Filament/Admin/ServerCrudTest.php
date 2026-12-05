@@ -7,6 +7,7 @@ use App\Filament\Admin\Resources\Servers\Pages\EditServer;
 use App\Filament\Admin\Resources\Servers\RelationManagers\AllocationsRelationManager;
 use App\Models\Allocation;
 use App\Models\Egg;
+use App\Models\EggVariable;
 use App\Models\Mount;
 use App\Models\Node;
 use App\Models\Role;
@@ -86,6 +87,25 @@ it('can edit a server', function () {
 
     $this->assertDatabaseHas('servers', ['id' => $server->id, 'name' => 'renamed-server']);
 });
+
+it('validates a text startup variable as the string that is stored', function (mixed $value, array $rules) {
+    $server = Server::factory()->withNode()->create();
+    $variable = EggVariable::factory()->create(['egg_id' => $server->egg_id, 'env_variable' => 'SLOTS', 'default_value' => '10', 'rules' => $rules, 'user_viewable' => true, 'user_editable' => true]);
+    $server->ensureVariablesExist();
+
+    $page = livewire(EditServer::class, ['record' => $server->getKey()])->fillForm(['allocation_limit' => 0, 'database_limit' => 0]);
+    $key = collect($page->get('data.server_variables'))->search(fn (array $item) => $item['variable_id'] === $variable->id);
+
+    // The form state belongs to the client, which can set it to any type.
+    $page->set("data.server_variables.$key.variable_value", $value)
+        ->call('save')
+        ->assertHasFormErrors(["server_variables.$key.variable_value" => 'string']);
+
+    expect($server->serverVariables()->where('variable_id', $variable->id)->value('variable_value'))->toBe('10');
+})->with([
+    'a boolean' => [false, ['required', 'not_in:0']],
+    'a list' => [[str_repeat('x', 30)], ['required', 'max:20']],
+]);
 
 it('can delete a server', function () {
     $daemon = Mockery::mock(DaemonServerRepository::class);

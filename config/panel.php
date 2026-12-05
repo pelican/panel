@@ -2,8 +2,14 @@
 
 return [
 
+    // Public demo instance: read-only accounts, no API access or keys, no settings page.
+    // Never enable this on a real panel.
+    'demo' => env('PANEL_DEMO', false),
+
     'auth' => [
         '2fa_required' => env('APP_2FA_REQUIRED', 0),
+        // Signed-in devices that haven't been used for this many days are signed out. 0 (the default) disables it.
+        'session_inactivity_days' => env('APP_SESSION_INACTIVITY_DAYS', 0),
         '2fa' => [
             'bytes' => 32,
             'window' => env('APP_2FA_WINDOW', 4),

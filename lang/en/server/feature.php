@@ -16,7 +16,7 @@ return [
         'heading' => 'Invalid GSL token',
         'description' => 'It seems like your Gameserver Login Token (GSL token) is invalid or has expired.',
         'submit' => 'Update GSL Token',
-        'info' => 'You can either <x-filament::link href="https://steamcommunity.com/dev/managegameservers" target="_blank">generate a new one</x-filament::link> and enter it below or leave the field blank to remove it completely.',
+        'info' => 'You can either <x-filament::link href="https://steamcommunity.com/dev/managegameservers" target="_blank">generate a new one</x-filament::link> and enter it below, or leave the field blank to remove it if the server does not require one.',
         'updated' => 'GSL Token updated',
         'failed' => 'Could not update GSL Token',
     ],

@@ -4,6 +4,7 @@ namespace App\Filament\Server\Widgets;
 
 use App\Filament\Server\Components\SmallStatBlock;
 use App\Models\Server;
+use Filament\Facades\Filament;
 use Filament\Widgets\StatsOverviewWidget;
 use Illuminate\Support\HtmlString;
 
@@ -14,6 +15,13 @@ class ServerOverview extends StatsOverviewWidget
     protected ?string $pollingInterval = null;
 
     public ?Server $server = null;
+
+    // Access is only checked for the tenant of the route stored in the snapshot, and a lazy load can
+    // take that route from another server's mount parameters, so this has to hold on every request.
+    public function booted(): void
+    {
+        abort_unless($this->server?->is(Filament::getTenant()), 404);
+    }
 
     protected function getStats(): array
     {

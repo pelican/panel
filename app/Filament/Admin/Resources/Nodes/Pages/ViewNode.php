@@ -4,6 +4,7 @@ namespace App\Filament\Admin\Resources\Nodes\Pages;
 
 use App\Filament\Admin\Resources\Nodes\NodeResource;
 use App\Models\Node;
+use App\Traits\Filament\CanCustomizeFormComponents;
 use App\Traits\Filament\CanCustomizeHeaderActions;
 use App\Traits\Filament\CanCustomizeHeaderWidgets;
 use App\Traits\Filament\CanCustomizeTabs;
@@ -17,6 +18,7 @@ use Filament\Schemas\Schema;
 
 class ViewNode extends ViewRecord
 {
+    use CanCustomizeFormComponents;
     use CanCustomizeHeaderActions;
     use CanCustomizeHeaderWidgets;
     use CanCustomizeTabs;
@@ -25,7 +27,7 @@ class ViewNode extends ViewRecord
 
     public function form(Schema $schema): Schema
     {
-        return $schema->components([
+        return static::applyCustomFormComponents($schema->components([
             Tabs::make('Tabs')
                 ->columns([
                     'default' => 2,
@@ -36,7 +38,7 @@ class ViewNode extends ViewRecord
                 ->persistTabInQueryString()
                 ->columnSpanFull()
                 ->tabs($this->getTabs()),
-        ]);
+        ]));
     }
 
     /** @return Tab[] */

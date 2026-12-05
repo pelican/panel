@@ -9,6 +9,7 @@ use Illuminate\Contracts\Filesystem\FileNotFoundException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
+use Psr\Http\Message\ResponseInterface;
 
 class DaemonFileRepository extends DaemonRepository
 {
@@ -23,10 +24,33 @@ class DaemonFileRepository extends DaemonRepository
      */
     public function getContent(string $path, ?int $notLargerThan = null): string
     {
+        $tooLarge = false;
+        $abortIfTooLarge = function (int $length) use ($notLargerThan, &$tooLarge): void {
+            if ($notLargerThan && $length > $notLargerThan) {
+                $tooLarge = true;
+
+                throw new FileSizeTooLargeException();
+            }
+        };
+
         try {
-            $response = $this->getHttpClient()->get("/api/servers/{$this->server->uuid}/files/contents",
-                ['file' => $path]
-            );
+            // Stop the transfer as soon as the file is known to be too large, by the size the
+            // node announces or else by what has arrived, instead of downloading all of it first.
+            $response = $this->getHttpClient()
+                ->withOptions([
+                    'on_headers' => function (ResponseInterface $response) use ($abortIfTooLarge) {
+                        $abortIfTooLarge((int) $response->getHeaderLine('Content-Length'));
+                    },
+                    'progress' => function ($total, int $downloaded) use ($abortIfTooLarge) {
+                        $abortIfTooLarge($downloaded);
+                    },
+                ])
+                ->get("/api/servers/{$this->server->uuid}/files/contents", ['file' => $path]);
+        } catch (ConnectionException $exception) {
+            // An exception thrown by the callbacks above ends the request with a connection error.
+            throw_if($tooLarge, new FileSizeTooLargeException());
+
+            throw $exception;
         } catch (RequestException $exception) {
             $status = $exception->response->status();
 

@@ -101,6 +101,11 @@ class Settings extends Page implements HasSchemas
 
     public static function canAccess(): bool
     {
+        // The settings page shows configured secrets (mail, OAuth, captcha) to anyone who can view it.
+        if (config('panel.demo')) {
+            return false;
+        }
+
         return user()?->can('view settings') ?? false;
     }
 

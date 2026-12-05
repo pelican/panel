@@ -3,9 +3,14 @@
 use App\Enums\CustomizationKey;
 use App\Enums\SubuserPermission;
 use App\Filament\App\Resources\Servers\Pages\ListServers;
+use App\Livewire\ServerEntry;
+use App\Models\Node;
+use App\Models\Subuser;
 use Filament\Facades\Filament;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Livewire\Livewire;
 
 use function Pest\Livewire\livewire;
 
@@ -26,9 +31,50 @@ it('asks an unreachable node only once while rendering the server list', functio
     // The list layout shows each server's condition and CPU, memory and disk usage.
     livewire(ListServers::class)->assertSuccessful();
 
-    // One request for all three servers. The node's system information is fetched once per node anyway.
-    $serverRequests = Http::recorded(fn ($request) => str_contains($request->url(), '/api/servers/'));
+    // One request for all three servers instead of one per server.
+    $serverRequests = Http::recorded(fn ($request) => str_ends_with($request->url(), '/api/servers'));
     expect($serverRequests)->toHaveCount(1);
+    expect(Http::recorded(fn ($request) => preg_match('#/api/servers/[^/]+$#', $request->url())))->toHaveCount(0);
+});
+
+it('renders the grid without waiting on the daemon', function () {
+    Http::fake();
+    [$user] = generateTestAccount();
+    createServerModel(['owner_id' => $user->id]);
+
+    $this->actingAs($user);
+
+    // Each card loads its own usage afterwards, the placeholders shown until then must not.
+    livewire(ListServers::class)->assertSuccessful();
+
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), '/api/servers'));
+});
+
+it('loads the grid cards with one daemon request per node', function () {
+    [$user, $first] = generateTestAccount();
+    $nodes = [$first->node, Node::factory()->create()];
+    foreach ($nodes as $node) {
+        while ($node->servers()->count() < 3) {
+            createServerModel(['owner_id' => $user->id, 'node_id' => $node->id]);
+        }
+    }
+    // A node with just one server on the page asks about that server only, like the list layout.
+    $lone = createServerModel(['owner_id' => $user->id, 'node_id' => Node::factory()->create()->id]);
+    Http::fake(['*' => Http::response([])]);
+
+    $this->actingAs($user);
+
+    // Renders every card in this request, like the browser's one bundled request for all lazy cards.
+    // Each card loads its own relations there, here they share the page's collection, so allow lazy loading.
+    Livewire::withoutLazyLoading();
+    Model::preventLazyLoading(false);
+    livewire(ListServers::class)->assertSuccessful();
+
+    $askedAbout = Http::recorded(fn ($request) => preg_match('#/api/servers/[^/]+$#', $request->url()))
+        ->map(fn ($pair) => basename($pair[0]->url()))->unique()->values()->all();
+
+    expect(Http::recorded(fn ($request) => str_ends_with($request->url(), '/api/servers')))->toHaveCount(2)
+        ->and($askedAbout)->toBe([$lone->uuid]);
 });
 
 it('persists a valid per-page selection to the user customization', function () {
@@ -106,6 +152,59 @@ it('keeps separate session per-page values for grid and list layouts', function 
         ->assertSet('tableRecordsPerPage', 20);
 });
 
+it('empties a server card once the viewer is removed from the server', function (bool $lazy) {
+    Http::fake(['*' => Http::response(['state' => 'running', 'utilization' => []])]);
+
+    [$user, $server] = generateTestAccount([SubuserPermission::WebsocketConnect]);
+
+    $this->actingAs($user);
+
+    // The dashboard embeds the card lazily, so the browser first holds a placeholder and then the card itself.
+    $card = livewire(ServerEntry::class, ['server' => $server, 'lazy' => $lazy])
+        ->assertSuccessful()
+        ->assertSee($server->name);
+
+    Subuser::query()->where('user_id', $user->id)->where('server_id', $server->id)->delete();
+    $server->update(['name' => 'renamed after removal']);
+
+    $card->call('$refresh')
+        ->assertSuccessful()
+        ->assertDontSee('renamed after removal')
+        ->assertDontSeeHtml('wire:poll')
+        // The dashboard grid hides the card's cell by this attribute.
+        ->assertSeeHtml('data-inaccessible-server');
+})->with([false, true]);
+
+it('keeps refreshing a server card while the viewer has access to the server', function () {
+    Http::fake(['*' => Http::response(['state' => 'running', 'utilization' => []])]);
+
+    [$user, $server] = generateTestAccount([SubuserPermission::WebsocketConnect]);
+
+    $this->actingAs($user);
+
+    $card = livewire(ServerEntry::class, ['server' => $server]);
+
+    $server->update(['name' => 'renamed by the owner']);
+
+    $card->call('$refresh')
+        ->assertSee('renamed by the owner')
+        ->assertSeeHtml('wire:poll')
+        ->assertDontSeeHtml('data-inaccessible-server');
+});
+
+it('does not show a server card for a server the user has no access to', function () {
+    Http::fake(['*' => Http::response(['state' => 'running', 'utilization' => []])]);
+
+    [$user] = generateTestAccount();
+    $server = createServerModel();
+
+    $this->actingAs($user);
+
+    livewire(ServerEntry::class, ['server' => $server])
+        ->assertSuccessful()
+        ->assertDontSee($server->name);
+});
+
 function powerRequest(string $uuid, string $action): Closure
 {
     return fn ($request) => str_ends_with($request->url(), "/api/servers/$uuid/power") && $request['action'] === $action;
@@ -166,6 +265,23 @@ it('sends power actions for a server the user owns', function () {
         ->assertSuccessful();
 
     Http::assertSent(powerRequest($server->uuid, 'start'));
+});
+
+it('only puts the server id into the power buttons', function () {
+    Http::fake(['*' => Http::response(['state' => 'offline', 'utilization' => []])]);
+
+    [$user, $server] = generateTestAccount();
+    $user->setCustomization(CustomizationKey::DashboardLayout, 'table');
+    $server->egg->update(['script_install' => 'echo install-script-marker']);
+    $server->node->update(['description' => 'node-description-marker']);
+
+    $this->actingAs($user);
+
+    livewire(ListServers::class)
+        ->assertSuccessful()
+        ->assertSee('powerAction')
+        ->assertDontSee('install-script-marker')
+        ->assertDontSee('node-description-marker');
 });
 
 it('logs power activity so server webhooks fire', function () {

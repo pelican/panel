@@ -2,6 +2,7 @@
 
 namespace App\Filament\Server\Resources\Databases;
 
+use App\Enums\ResourceLimit;
 use App\Enums\SubuserPermission;
 use App\Enums\TablerIcon;
 use App\Filament\Components\Actions\RotateDatabasePasswordAction;
@@ -17,6 +18,7 @@ use App\Traits\Filament\CanCustomizeRelations;
 use App\Traits\Filament\CanModifyForm;
 use App\Traits\Filament\CanModifyTable;
 use App\Traits\Filament\HasLimitBadge;
+use App\Traits\Filament\ThrottlesServerResources;
 use BackedEnum;
 use Exception;
 use Filament\Actions\CreateAction;
@@ -43,6 +45,7 @@ class DatabaseResource extends Resource
     use CanModifyForm;
     use CanModifyTable;
     use HasLimitBadge;
+    use ThrottlesServerResources;
 
     protected static ?string $model = Database::class;
 
@@ -200,6 +203,8 @@ class DatabaseResource extends Resource
                             ]),
                     ])
                     ->action(function ($data, DatabaseManagementService $service) use ($server) {
+                        static::throttle(ResourceLimit::DatabaseCreate, $server);
+
                         $data['database'] ??= Str::random(12);
                         $data['database'] = $service->generateUniqueDatabaseName($data['database'], $server->id);
 

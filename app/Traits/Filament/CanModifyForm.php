@@ -7,6 +7,8 @@ use Filament\Schemas\Schema;
 
 trait CanModifyForm
 {
+    use CanCustomizeFormComponents;
+
     /** @var array<Closure> */
     protected static array $customFormModifications = [];
 
@@ -22,7 +24,7 @@ trait CanModifyForm
 
     public static function form(Schema $schema): Schema
     {
-        $schema = static::defaultForm($schema);
+        $schema = static::applyCustomFormComponents(static::defaultForm($schema));
 
         foreach (static::$customFormModifications as $closure) {
             $schema = $closure($schema);

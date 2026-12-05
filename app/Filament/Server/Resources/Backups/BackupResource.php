@@ -3,6 +3,7 @@
 namespace App\Filament\Server\Resources\Backups;
 
 use App\Enums\BackupStatus;
+use App\Enums\ResourceLimit;
 use App\Enums\ServerState;
 use App\Enums\SubuserPermission;
 use App\Enums\TablerIcon;
@@ -24,6 +25,7 @@ use App\Traits\Filament\CanCustomizeRelations;
 use App\Traits\Filament\CanModifyForm;
 use App\Traits\Filament\CanModifyTable;
 use App\Traits\Filament\HasLimitBadge;
+use App\Traits\Filament\ThrottlesServerResources;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -55,6 +57,7 @@ class BackupResource extends Resource
     use CanModifyForm;
     use CanModifyTable;
     use HasLimitBadge;
+    use ThrottlesServerResources;
 
     protected static ?string $model = Backup::class;
 
@@ -192,6 +195,8 @@ class BackupResource extends Resource
                                 ->label(trans('server/backup.actions.restore.delete_all')),
                         ])
                         ->action(function (Backup $backup, $data, DaemonBackupRepository $daemonRepository, DownloadLinkService $downloadLinkService, ServerRestoreService $restoreService) use ($server) {
+                            static::throttle(ResourceLimit::BackupRestore, $server);
+
                             if (!is_null($server->status)) {
                                 return Notification::make()
                                     ->title(trans('server/backup.actions.restore.notification_fail'))

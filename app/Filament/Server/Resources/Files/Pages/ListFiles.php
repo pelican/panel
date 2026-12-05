@@ -4,6 +4,7 @@ namespace App\Filament\Server\Resources\Files\Pages;
 
 use App\Enums\CustomizationKey;
 use App\Enums\EditorLanguages;
+use App\Enums\ResourceLimit;
 use App\Enums\SubuserPermission;
 use App\Enums\TablerIcon;
 use App\Exceptions\Repository\FileExistsException;
@@ -19,6 +20,7 @@ use App\Models\Server;
 use App\Repositories\Daemon\DaemonFileRepository;
 use App\Traits\Filament\CanCustomizeHeaderActions;
 use App\Traits\Filament\CanCustomizeHeaderWidgets;
+use App\Traits\Filament\ThrottlesServerResources;
 use Exception;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -54,6 +56,7 @@ class ListFiles extends ListRecords
 {
     use CanCustomizeHeaderActions;
     use CanCustomizeHeaderWidgets;
+    use ThrottlesServerResources;
 
     protected static string $resource = FileResource::class;
 
@@ -134,6 +137,8 @@ class ListFiles extends ListRecords
                 Action::make('view')
                     ->authorize(fn () => user()?->can(SubuserPermission::FileRead, $server))
                     ->label(trans('server/file.actions.open'))
+                    ->hiddenLabel()
+                    ->tooltip(trans('server/file.actions.open'))
                     ->icon(TablerIcon::Eye)
                     ->visible(fn (File $file) => $file->is_directory)
                     ->url(fn (File $file) => self::getUrl(['path' => join_paths($this->path, $file->name)])),
@@ -553,7 +558,9 @@ class ListFiles extends ListRecords
                     ->tooltip(trans('server/file.actions.upload.from_url'))
                     ->modalHeading(trans('server/file.actions.upload.from_url'))
                     ->color('success')
-                    ->action(function ($data) {
+                    ->action(function ($data) use ($server) {
+                        static::throttle(ResourceLimit::FilePull, $server);
+
                         $this->getDaemonFileRepository()->pull($data['url'], $this->path);
 
                         Activity::event('server:file.pull')
@@ -571,6 +578,7 @@ class ListFiles extends ListRecords
                     ]),
                 Action::make('search')
                     ->authorize(fn () => user()?->can(SubuserPermission::FileRead, $server))
+                    ->label(trans('server/file.actions.nested_search.title'))
                     ->hiddenLabel()
                     ->tooltip(trans('server/file.actions.nested_search.title'))
                     ->color('primary')
@@ -590,6 +598,7 @@ class ListFiles extends ListRecords
                         'path' => $this->path,
                     ]))),
                 ConnectSftpAction::make()
+                    ->label(trans('server/file.actions.connect_sftp'))
                     ->hiddenLabel()
                     ->tooltip(trans('server/file.actions.connect_sftp'))
                     ->directory($this->path),

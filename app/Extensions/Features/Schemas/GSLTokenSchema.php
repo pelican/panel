@@ -66,6 +66,8 @@ class GSLTokenSchema implements FeatureSchemaInterface
                     ->label(new HtmlString(Blade::render(trans('server/feature.gsl_token.info')))),
                 TextInput::make('gsltoken')
                     ->label('GSL Token')
+                    // The value is stored as a string, so the egg's rules must not be checked against another type from the (client controlled) form state.
+                    ->string()
                     ->rules([
                         fn (): Closure => function (string $attribute, $value, Closure $fail) use ($serverVariable) {
                             $validator = Validator::make(['validatorkey' => $value], [
@@ -84,11 +86,26 @@ class GSLTokenSchema implements FeatureSchemaInterface
                     ->prefix(fn () => '{{' . $serverVariable->variable->env_variable . '}}')
                     ->helperText(fn () => empty($serverVariable->variable->description) ? '—' : $serverVariable->variable->description),
             ])
-            ->action(function (array $data, DaemonServerRepository $serverRepository) use ($serverVariable) {
+            ->action(function (Action $action, array $data, DaemonServerRepository $serverRepository) use ($serverVariable) {
                 /** @var Server $server */
                 $server = Filament::getTenant();
+
+                // The field's rules are skipped for a blank value, so check it against the egg's rules here, as null like the client api does.
+                $token = blank($data['gsltoken'] ?? null) ? null : $data['gsltoken'];
+                $validator = Validator::make(['validatorkey' => $token], ['validatorkey' => $serverVariable->variable->rules]);
+
+                if ($validator->fails()) {
+                    Notification::make()
+                        ->title(trans('server/feature.gsl_token.failed'))
+                        ->body(str($validator->errors()->first())->replace('validatorkey', $serverVariable->variable->name))
+                        ->danger()
+                        ->send();
+
+                    $action->halt();
+                }
+
                 try {
-                    $new = $data['gsltoken'] ?? '';
+                    $new = $token ?? '';
                     $original = $serverVariable->variable_value;
 
                     $serverVariable->update([

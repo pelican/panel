@@ -124,7 +124,7 @@ class ActivityLogService
     public function withRequestMetadata(): self
     {
         return $this->property([
-            'ip' => Request::getClientIp(),
+            'ip' => config('panel.demo') ? '132.132.132.132' : Request::getClientIp(),
             'useragent' => Request::userAgent(),
         ]);
     }
@@ -202,7 +202,7 @@ class ActivityLogService
         }
 
         $this->activity = new ActivityLog([
-            'ip' => Request::ip(),
+            'ip' => config('panel.demo') ? '132.132.132.132' : Request::ip(),
             'properties' => Collection::make([]),
             'api_key_id' => $this->targetable->apiKeyId(),
         ]);

@@ -5,6 +5,7 @@ namespace App\Filament\Admin\Resources\Nodes\Pages;
 use App\Enums\TablerIcon;
 use App\Filament\Admin\Resources\Nodes\NodeResource;
 use App\Models\Node;
+use App\Traits\Filament\CanCustomizeFormComponents;
 use App\Traits\Filament\CanCustomizeHeaderActions;
 use App\Traits\Filament\CanCustomizeHeaderWidgets;
 use App\Traits\Filament\CanCustomizeSteps;
@@ -26,6 +27,7 @@ use Illuminate\Support\HtmlString;
 
 class CreateNode extends CreateRecord
 {
+    use CanCustomizeFormComponents;
     use CanCustomizeHeaderActions;
     use CanCustomizeHeaderWidgets;
     use CanCustomizeSteps;
@@ -36,7 +38,7 @@ class CreateNode extends CreateRecord
 
     public function form(Schema $schema): Schema
     {
-        return $schema
+        return static::applyCustomFormComponents($schema
             ->components([
                 Wizard::make($this->getSteps())
                     ->columnSpanFull()
@@ -52,7 +54,7 @@ class CreateNode extends CreateRecord
                             {{ trans('admin/node.create') }}
                         </x-filament::icon-button>
                     BLADE))),
-            ]);
+            ]));
     }
 
     /** @return Step[] */

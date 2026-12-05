@@ -142,6 +142,36 @@ class VariableValidatorServiceTest extends IntegrationTestCase
         $this->assertSame('', $response->get(0)->value);
     }
 
+    public function test_environment_variables_are_validated_as_the_string_that_is_stored(): void
+    {
+        $egg = $this->cloneEggAndVariables($this->egg);
+        $egg->variables()->firstWhere('env_variable', 'BUNGEE_VERSION')->update(['rules' => ['required', 'not_in:0']]);
+        $egg->variables()->firstWhere('env_variable', 'SERVER_JARFILE')->update(['rules' => ['required', 'max:20']]);
+
+        $invalid = [
+            ['BUNGEE_VERSION' => false, 'SERVER_JARFILE' => [str_repeat('x', 21)]],
+            ['BUNGEE_VERSION' => 0, 'SERVER_JARFILE' => ['a' => 'b']],
+            ['BUNGEE_VERSION' => ['0'], 'SERVER_JARFILE' => []],
+        ];
+
+        foreach ($invalid as $fields) {
+            try {
+                $this->getService()->handle($egg->id, $fields);
+
+                $this->fail('This statement should not be reached.');
+            } catch (ValidationException $exception) {
+                $this->assertCount(2, $exception->errors());
+                $this->assertArrayHasKey('environment.BUNGEE_VERSION', $exception->errors());
+                $this->assertArrayHasKey('environment.SERVER_JARFILE', $exception->errors());
+            }
+        }
+
+        $response = $this->getService()->handle($egg->id, ['BUNGEE_VERSION' => true, 'SERVER_JARFILE' => 123]);
+
+        $this->assertSame('1', $response->firstWhere('key', 'BUNGEE_VERSION')->value);
+        $this->assertSame('123', $response->firstWhere('key', 'SERVER_JARFILE')->value);
+    }
+
     private function getService(): VariableValidatorService
     {
         return $this->app->make(VariableValidatorService::class);

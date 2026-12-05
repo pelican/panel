@@ -34,6 +34,9 @@ class NodeClientConnectivity extends Component
 
     public function render(): View
     {
+        // Checked on every render, as the snapshot only holds the node id and access can be taken away while the list is open.
+        abort_unless(user()?->can('viewAny', Node::class) && user()->accessibleNodes()->whereKey($this->node->id)->exists(), 404);
+
         $httpUrl = $this->node->getConnectionAddress();
 
         $wsUrl = null;

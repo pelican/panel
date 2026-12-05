@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Client;
 use App\Data\Api\Client\ActivityLogData;
 use App\Http\Requests\Api\Client\ClientApiRequest;
 use App\Models\Filters\LimitedPartialFilter;
+use Illuminate\Database\Eloquent\Builder;
 use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\QueryBuilder;
 
@@ -19,7 +20,11 @@ class ActivityLogController extends ClientApiController
      */
     public function __invoke(ClientApiRequest $request): array
     {
-        $activity = QueryBuilder::for($request->user()->activity()->visibleEvents())
+        $query = $request->user()->activity()
+            ->visibleEvents()
+            ->when(config('activity.hide_admin_activity'), fn (Builder $builder) => $builder->hideAdminActivityOnServers());
+
+        $activity = QueryBuilder::for($query)
             ->allowedFilters(AllowedFilter::custom('event', new LimitedPartialFilter()))
             ->allowedSorts('timestamp')
             ->with('actor')

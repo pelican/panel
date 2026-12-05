@@ -20,6 +20,9 @@ class NodeSystemInformation extends Component
 
     public function render(SoftwareVersionService $versionService): string
     {
+        // Checked on every render, as the snapshot only holds the node id and access can be taken away while the list is open.
+        abort_unless(user()?->can('viewAny', Node::class) && user()->accessibleNodes()->whereKey($this->node->id)->exists(), 404);
+
         $systemInformation = $this->node->systemInformation();
         $exception = $systemInformation['exception'] ?? null;
         $version = $systemInformation['version'] ?? null;

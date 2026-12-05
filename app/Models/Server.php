@@ -594,6 +594,94 @@ class Server extends Model implements HasAvatar, Validatable
         });
     }
 
+    /**
+     * Fills the status and resource caches for a page of servers from one daemon request per node,
+     * so rendering a list doesn't wait for a request per row.
+     *
+     * @param  iterable<Server>  $servers
+     */
+    public static function preloadDaemonDetails(iterable $servers): void
+    {
+        /** @var array<int, array{Node, list<string>}> $byNode */
+        $byNode = [];
+
+        foreach ($servers as $server) {
+            $byNode[$server->node_id] ??= [$server->node, []];
+            $byNode[$server->node_id][1][] = $server->uuid;
+        }
+
+        foreach ($byNode as [$node, $uuids]) {
+            // Asking about a single server is cheaper than fetching its whole node.
+            if (count($uuids) === 1 && !cache()->has("nodes.$node->id.server_details")) {
+                continue;
+            }
+
+            static::preloadNodeDaemonDetails($node, $uuids);
+        }
+    }
+
+    /**
+     * Fills the status and resource caches for these servers on one node from the node's server list,
+     * asking the daemon only when that list isn't cached yet.
+     *
+     * @param  list<string>  $uuids
+     */
+    public static function preloadNodeDaemonDetails(Node $node, array $uuids): void
+    {
+        if ($node->isUnderMaintenance() || $node->isUnreachable()) {
+            return;
+        }
+
+        $key = "nodes.$node->id.server_details";
+
+        // Taken before the request, so a slow response doesn't extend how long its data lives.
+        $expiresAt = now()->addSeconds(15);
+
+        /** @var array{expires_at: int, servers: array<string, array{state: ContainerStatus, utilization: array<string, mixed>}>}|null $snapshot */
+        $snapshot = cache()->remember($key, $expiresAt, function () use ($node, $expiresAt) {
+            // A short connect timeout, like single server lookups, so a dead node doesn't hold up the page.
+            // @phpstan-ignore myCustomRules.forbiddenGlobalFunctions
+            $servers = app(DaemonServerRepository::class)->setNode($node)->getAllDetails(connectTimeout: 1);
+
+            return $servers === null ? null : [
+                'expires_at' => $expiresAt->getTimestamp(),
+                'servers' => $servers,
+            ];
+        });
+
+        if ($snapshot === null) {
+            $node->markUnreachable();
+
+            return;
+        }
+
+        // Per server entries expire together with the snapshot they came from. A point in time rather
+        // than a number of seconds, so each write gets what is left, and none happens after it.
+        $expiry = Carbon::createFromTimestamp($snapshot['expires_at']);
+
+        foreach ($uuids as $uuid) {
+            $detail = $snapshot['servers'][$uuid] ?? ['state' => ContainerStatus::Missing, 'utilization' => []];
+
+            // Only seed missing entries: a status pushed by the console or the daemon can be
+            // newer than this snapshot, and must not be replaced by it.
+            cache()->add("servers.$uuid.resources", $detail['utilization'], $expiry);
+
+            cache()->add("servers.$uuid.status", $detail['state'], $expiry);
+        }
+    }
+
+    /**
+     * Drops the cached status and usage, e.g. after a power action, so the next lookup asks the daemon again.
+     */
+    public function forgetStatus(): void
+    {
+        // A preload already holding older node details could put an old status back for a moment, but
+        // the daemon pushes every state change (see ServerContainersController), which replaces it.
+        cache()->forget("servers.$this->uuid.status");
+        cache()->forget("servers.$this->uuid.resources");
+        cache()->forget("nodes.$this->node_id.server_details");
+    }
+
     public function formatResource(ServerResourceType $resourceType, int $precision = 2): string
     {
         $resourceAmount = $resourceType->getResourceAmount($this);

@@ -7,6 +7,7 @@ use App\Filament\Admin\Resources\Servers\Pages\CreateServer;
 use App\Models\Allocation;
 use App\Models\Server;
 use App\Services\Allocations\AssignmentService;
+use App\Traits\Filament\AuthorizesOwnerRecord;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\AssociateAction;
@@ -33,6 +34,8 @@ use Illuminate\Database\Eloquent\Collection;
  */
 class AllocationsRelationManager extends RelationManager
 {
+    use AuthorizesOwnerRecord;
+
     protected static string $relationship = 'allocations';
 
     protected static string|BackedEnum|null $icon = TablerIcon::Network;
@@ -96,18 +99,24 @@ class AllocationsRelationManager extends RelationManager
             ->recordActions([
                 Action::make('make-primary')
                     ->authorize(fn (Allocation $allocation) => user()?->can('update', $allocation))
+                    ->label(trans('admin/server.make_primary'))
+                    ->hiddenLabel()
                     ->tooltip(trans('admin/server.make_primary'))
                     ->icon(TablerIcon::Star)
                     ->action(fn (Allocation $allocation) => $this->getOwnerRecord()->update(['allocation_id' => $allocation->id]) && $this->deselectAllTableRecords())
                     ->hidden(fn (Allocation $allocation) => $this->isReadOnly() || $allocation->id === $this->getOwnerRecord()->allocation_id),
                 Action::make('lock')
                     ->authorize(fn (Allocation $allocation) => user()?->can('update', $allocation))
+                    ->label(trans('admin/server.lock'))
+                    ->hiddenLabel()
                     ->tooltip(trans('admin/server.lock'))
                     ->icon(TablerIcon::Lock)
                     ->action(fn (Allocation $allocation) => $allocation->update(['is_locked' => true]) && $this->deselectAllTableRecords())
                     ->hidden(fn (Allocation $allocation) => $this->isReadOnly() || $allocation->is_locked),
                 Action::make('unlock')
                     ->authorize(fn (Allocation $allocation) => user()?->can('update', $allocation))
+                    ->label(trans('admin/server.unlock'))
+                    ->hiddenLabel()
                     ->tooltip(trans('admin/server.unlock'))
                     ->icon(TablerIcon::LockOpen)
                     ->action(fn (Allocation $allocation) => $allocation->update(['is_locked' => false]) && $this->deselectAllTableRecords())
@@ -130,6 +139,7 @@ class AllocationsRelationManager extends RelationManager
                     }),
                 CreateAction::make()
                     ->hidden(fn () => $this->isReadOnly())
+                    ->label(trans('admin/server.create_allocation'))
                     ->hiddenLabel()
                     ->tooltip(trans('admin/server.create_allocation'))
                     ->icon(TablerIcon::WorldPlus)

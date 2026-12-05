@@ -263,7 +263,18 @@ class Settings extends ServerFormPage
 
     protected function fillForm(): void
     {
-        $data = $this->getRecord()->attributesToArray();
+        $data = $this->getRecord()->only([
+            'name',
+            'description',
+            'uuid',
+            'uuid_short',
+            'cpu',
+            'memory',
+            'disk',
+            'backup_limit',
+            'database_limit',
+            'allocation_limit',
+        ]);
 
         foreach (ServerUserSettingKey::cases() as $key) {
             $data[$key->value] = (bool) user()?->getServerSetting($this->getRecord(), $key);
