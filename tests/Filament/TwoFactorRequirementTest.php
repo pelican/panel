@@ -21,6 +21,13 @@ it('redirects panel requests to 2fa setup', function (string $panel) {
         ->assertRedirect(Filament::getSetUpRequiredMultiFactorAuthenticationUrl());
 })->with(['app', 'admin', 'server']);
 
+it('shows the 2fa setup page without redirecting', function (string $panel) {
+    $this->actingAs($this->admin)
+        ->get(Filament::getPanel($panel)->getSetUpRequiredMultiFactorAuthenticationUrl())
+        ->assertOk()
+        ->assertSee(trans('auth.2fa_must_be_enabled'));
+})->with(['app', 'admin', 'server']);
+
 it('keeps logout available without 2fa', function (string $panel) {
     $this->actingAs($this->admin)
         ->post(route("filament.$panel.auth.logout"))

@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Enums\CustomizationKey;
 use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Pages\Auth\Login;
+use App\Filament\Pages\Auth\SetUpRequiredMultiFactorAuthentication;
 use App\Http\Controllers\UpdateThemeController;
 use App\Http\Middleware\LanguageMiddleware;
 use App\Http\Middleware\PreventRequestForgery;
@@ -84,7 +85,7 @@ abstract class PanelProvider extends BasePanelProvider
             ->multiFactorAuthentication([
                 AppAuthentication::make()->recoverable(),
                 EmailAuthentication::make(),
-            ])
+            ], SetUpRequiredMultiFactorAuthentication::class)
             ->requiresMultiFactorAuthentication()
             ->multiFactorAuthenticationRequiredMiddlewareName(RequireTwoFactorAuthentication::class)
             ->middleware([
