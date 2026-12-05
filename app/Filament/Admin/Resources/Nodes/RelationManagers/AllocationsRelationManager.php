@@ -2,6 +2,7 @@
 
 namespace App\Filament\Admin\Resources\Nodes\RelationManagers;
 
+use App\Enums\AllocationProtocol;
 use App\Enums\TablerIcon;
 use App\Filament\Admin\Resources\Servers\Pages\CreateServer;
 use App\Filament\Admin\Resources\Servers\Pages\EditServer;
@@ -87,6 +88,12 @@ class AllocationsRelationManager extends RelationManager
                     ->searchable()
                     ->sortable()
                     ->label(trans('admin/node.port')),
+                SelectColumn::make('protocol')
+                    ->label(trans('admin/node.protocol'))
+                    ->options(AllocationProtocol::class)
+                    ->selectablePlaceholder(false)
+                    ->sortable()
+                    ->disabled(fn (Allocation $allocation) => $this->isReadOnly() || !user()?->can('update', $allocation)),
                 TextInputColumn::make('ip_alias')
                     ->searchable()
                     ->sortable()
@@ -153,6 +160,14 @@ class AllocationsRelationManager extends RelationManager
                             ->inlineLabel()
                             ->default(null)
                             ->helperText(trans('admin/node.alias_help')),
+                        Select::make('protocol')
+                            ->label(trans('admin/node.protocol'))
+                            ->inlineLabel()
+                            ->options(AllocationProtocol::class)
+                            ->default(AllocationProtocol::Both->value)
+                            ->selectablePlaceholder(false)
+                            ->helperText(trans('admin/node.protocol_help'))
+                            ->required(),
                         TagsInput::make('allocation_ports')
                             ->placeholder('27015, 27017-27019')
                             ->label(trans('admin/node.ports'))
