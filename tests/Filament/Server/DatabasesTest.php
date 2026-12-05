@@ -1,13 +1,16 @@
 <?php
 
 use App\Enums\SubuserPermission;
+use App\Exceptions\Service\Database\DatabaseHostFullException;
 use App\Filament\Server\Resources\Databases\Pages\ListDatabases;
 use App\Models\Database;
 use App\Models\DatabaseHost;
 use App\Models\Server;
+use App\Services\Databases\DatabaseManagementService;
 use Filament\Actions\Exceptions\ActionNotResolvableException;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -198,4 +201,36 @@ it('creates a database from the server panel', function () {
     expect($database->database)->toBe("s{$server->id}_my-db")
         ->and($database->remote)->toBe('10.0.0.%')
         ->and($statements->getArrayCopy())->toContain("CREATE DATABASE IF NOT EXISTS `s{$server->id}_my-db`");
+});
+
+it('tells the user why the database could not be created', function () {
+    [$server, $host] = actingAsDatabaseCreator();
+    $host->update(['max_databases' => 1]);
+    Database::factory()->create(['server_id' => $server->id, 'database_host_id' => $host->id]);
+    $statements = captureDatabaseHostStatements();
+
+    livewire(ListDatabases::class)
+        ->callAction(TestAction::make('new')->table(), ['database_host_id' => $host->id, 'database' => 'full', 'remote' => '%'])
+        ->assertHasNoActionErrors()
+        ->assertNotified(Notification::make()
+            ->title(trans('server/database.create_notification_fail', ['database' => "s{$server->id}_full"]))
+            ->body((new DatabaseHostFullException())->getMessage())
+            ->danger());
+
+    expect($statements)->toHaveCount(0)
+        ->and($server->databases()->count())->toBe(1);
+});
+
+it('does not show unexpected errors to the user', function () {
+    [$server, $host] = actingAsDatabaseCreator();
+    $this->mock(DatabaseManagementService::class, function ($mock) {
+        $mock->shouldReceive('generateUniqueDatabaseName')->andReturnUsing(fn (string $name, int $id) => "s{$id}_{$name}");
+        $mock->shouldReceive('create')->andThrow(new RuntimeException('SQLSTATE[HY000] internal details'));
+    });
+
+    livewire(ListDatabases::class)
+        ->callAction(TestAction::make('new')->table(), ['database_host_id' => $host->id, 'database' => 'broken', 'remote' => '%'])
+        ->assertNotified(Notification::make()
+            ->title(trans('server/database.create_notification_fail', ['database' => "s{$server->id}_broken"]))
+            ->danger());
 });
