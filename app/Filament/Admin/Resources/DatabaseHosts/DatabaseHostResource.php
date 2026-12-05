@@ -92,6 +92,11 @@ class DatabaseHostResource extends Resource
                     ->label(trans('admin/databasehost.databases')),
                 TextColumn::make('nodes.name')
                     ->label(trans('admin/databasehost.nodes'))
+                    ->state(function (DatabaseHost $databaseHost) {
+                        [$names, $others] = $databaseHost->linkedNodeNamesFor(user());
+
+                        return $others ? [...$names, trans_choice('admin/databasehost.other_nodes', $others)] : $names;
+                    })
                     ->badge()
                     ->placeholder(trans('admin/databasehost.no_nodes')),
             ])
@@ -174,6 +179,8 @@ class DatabaseHostResource extends Resource
                             ->preload()
                             ->helperText(trans('admin/databasehost.linked_nodes_help'))
                             ->label(trans('admin/databasehost.linked_nodes'))
+                            // The select only loads the user's nodes, say when the host serves others too.
+                            ->hint(fn (?DatabaseHost $record) => ($others = $record?->linkedNodeNamesFor(user())[1]) ? trans_choice('admin/databasehost.also_linked_to', $others) : null)
                             // Without nodes a host serves every node, which a node-restricted admin may not set up.
                             ->required(fn () => user()?->isNodeRestricted() ?? false)
                             // Selecting only non-json fields to prevent Postgres from choking on DISTINCT JSON columns

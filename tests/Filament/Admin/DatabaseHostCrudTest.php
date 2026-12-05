@@ -261,3 +261,26 @@ it('counts and lists only the databases of a node-restricted admin\'s servers on
     livewire(ListDatabaseHosts::class)
         ->assertTableColumnStateSet('databases_count', 1, $global);
 });
+
+it('tells a node-restricted admin a database host also serves nodes they cannot see, without naming them', function () {
+    config()->set('panel.client_features.databases.allow_random', true);
+
+    $node = Node::factory()->create(['name' => 'Visible Node']);
+    $hidden = Node::factory(2)->create(['name' => 'Hidden Node']);
+    $shared = DatabaseHost::factory()->create();
+    $shared->nodes()->sync([$node->id, ...$hidden->pluck('id')]);
+    $foreign = DatabaseHost::factory()->create();
+    $foreign->nodes()->sync([$hidden->first()->id]);
+
+    $this->actingAs(nodeRestrictedAdmin(RolePermissionModels::DatabaseHost, $node));
+
+    livewire(ViewDatabaseHost::class, ['record' => $shared->getKey()])
+        ->assertSee('Visible Node')
+        ->assertSee('Also linked to 2 other nodes')
+        ->assertDontSee('Hidden Node');
+
+    livewire(ListDatabaseHosts::class)
+        ->assertTableColumnStateSet('nodes.name', ['Visible Node', '2 other nodes'], $shared)
+        ->assertTableColumnStateSet('nodes.name', ['1 other node'], $foreign)
+        ->assertDontSee('Hidden Node');
+});

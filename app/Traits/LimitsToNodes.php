@@ -21,6 +21,21 @@ trait LimitsToNodes
     }
 
     /**
+     * Names of the linked nodes the user may see, plus how many others it is linked to,
+     * so a node-restricted user learns a record is shared without learning where.
+     *
+     * @return array{0: string[], 1: int}
+     */
+    public function linkedNodeNamesFor(?User $user): array
+    {
+        $visible = $user?->isNodeRestricted()
+            ? $this->nodes->whereIn('id', $user->accessibleNodes()->pluck('id'))
+            : $this->nodes;
+
+        return [$visible->pluck('name')->all(), $this->nodes->count() - $visible->count()];
+    }
+
+    /**
      * A global record serves every node, unless the model says otherwise.
      */
     public static function globalAppliesTo(User $user): bool
