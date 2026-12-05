@@ -2,13 +2,11 @@
 
 namespace App\Http\Middleware;
 
-use App\Exceptions\Http\TwoFactorAuthRequiredException;
 use App\Models\User;
 use Closure;
 use Filament\Auth\MultiFactor\MultiFactorChallenge;
 use Filament\Facades\Filament;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 class RequireTwoFactorAuthentication
 {
@@ -23,8 +21,6 @@ class RequireTwoFactorAuthentication
      * proceed or not. This checks if the Panel is configured to require 2FA on an account in
      * order to perform actions. If so, we check the level at which it is required (all users
      * or just admins) and then check if the user has enabled it for their account.
-     *
-     * @throws TwoFactorAuthRequiredException
      */
     public function handle(Request $request, Closure $next): mixed
     {
@@ -44,9 +40,6 @@ class RequireTwoFactorAuthentication
             // If the level is set as admin and the user is not an admin, pass them through as well.
             return $next($request);
         }
-
-        // For API calls return an exception which gets rendered nicely in the API response...
-        throw_if($request->isJson() || Str::startsWith($request->path(), '/api'), new TwoFactorAuthRequiredException());
 
         return redirect()->guest(Filament::getSetUpRequiredMultiFactorAuthenticationUrl());
     }
