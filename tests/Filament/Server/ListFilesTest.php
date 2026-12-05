@@ -53,13 +53,17 @@ it('waits for the deferred table load to list the directory on the node', functi
 
     Http::fake(fn () => Http::response([]));
 
+    // A listing left over from earlier in the process, as another request or test would leave it.
+    File::get($server, '/other')->get();
     File::clearBootedModels();
+    $sentBefore = Http::recorded()->count();
+
     $this->actingAs($user);
     Filament::setTenant($server);
 
     $page = livewire(ListFiles::class)->assertOk();
 
-    Http::assertNothingSent();
+    expect(Http::recorded())->toHaveCount($sentBefore);
 
     $page->loadTable();
 

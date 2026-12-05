@@ -66,7 +66,7 @@ class File extends Model
         'application/zip', // .zip
     ];
 
-    protected static Server $server;
+    protected static ?Server $server = null;
 
     protected static string $path;
 
@@ -106,8 +106,22 @@ class File extends Model
         self::$path = $path;
         self::$searchTerm = $searchTerm;
 
+        return self::listing(implode('|', [$server->id, $path, $searchTerm ?? '']));
+    }
+
+    /**
+     * An empty listing that never contacts a node, such as for a table that has not loaded yet.
+     */
+    public static function none(): Builder
+    {
+        self::$server = null;
+
+        return self::listing('none');
+    }
+
+    private static function listing(string $key): Builder
+    {
         // Sushi loads the rows once, when the model boots. Boot it again when the listing it holds is for something else.
-        $key = implode('|', [$server->id, $path, $searchTerm ?? '']);
         if (self::$loadedFor !== $key) {
             unset(static::$booted[static::class], static::$bootedCallbacks[static::class], static::$globalScopes[static::class]);
             self::$loadedFor = $key;
@@ -152,7 +166,7 @@ class File extends Model
         return $this->is_file && !in_array($this->mime_type, ['application/java-archive', 'application/octet-stream', 'inode/directory']);
     }
 
-    public function server(): Server
+    public function server(): ?Server
     {
         return self::$server;
     }
