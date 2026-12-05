@@ -85,6 +85,8 @@ abstract class PanelProvider extends BasePanelProvider
                 AppAuthentication::make()->recoverable(),
                 EmailAuthentication::make(),
             ])
+            ->requiresMultiFactorAuthentication()
+            ->multiFactorAuthenticationRequiredMiddlewareName(RequireTwoFactorAuthentication::class)
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
@@ -102,7 +104,6 @@ abstract class PanelProvider extends BasePanelProvider
             ->authMiddleware([
                 Authenticate::class,
                 TrackUserSession::class,
-                RequireTwoFactorAuthentication::class,
             ])
             // Also sign out revoked devices on Livewire update requests.
             ->persistentMiddleware([

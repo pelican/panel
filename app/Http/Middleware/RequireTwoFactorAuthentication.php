@@ -3,9 +3,10 @@
 namespace App\Http\Middleware;
 
 use App\Exceptions\Http\TwoFactorAuthRequiredException;
-use App\Filament\Pages\Auth\EditProfile;
-use App\Livewire\AlertBanner;
 use App\Models\User;
+use Closure;
+use Filament\Auth\MultiFactor\MultiFactorChallenge;
+use Filament\Facades\Filament;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -25,20 +26,15 @@ class RequireTwoFactorAuthentication
      *
      * @throws TwoFactorAuthRequiredException
      */
-    public function handle(Request $request, \Closure $next): mixed
+    public function handle(Request $request, Closure $next): mixed
     {
         /** @var ?User $user */
         $user = $request->user();
 
-        // Logging out and the app panel profile (where 2FA is set up) should always be available.
-        // The profile pages of the other panels render their full layout (navigation, global search) and are not exempt.
-        if (!$user || $request->routeIs('filament.app.auth.profile', 'filament.*.auth.logout')) {
-            return $next($request);
-        }
-
         $level = (int) config('panel.auth.2fa_required');
 
-        $has2fa = $user->hasEmailAuthentication() || filled($user->getAppAuthenticationSecret());
+        $has2fa = MultiFactorChallenge::make()->hasEnabledProviders($user);
+
         if ($level === self::LEVEL_NONE || $has2fa) {
             // If this setting is not configured, or the user is already using 2FA then we can just send them right through, nothing else needs to be checked.
             return $next($request);
@@ -52,12 +48,6 @@ class RequireTwoFactorAuthentication
         // For API calls return an exception which gets rendered nicely in the API response...
         throw_if($request->isJson() || Str::startsWith($request->path(), '/api'), new TwoFactorAuthRequiredException());
 
-        // ... otherwise display banner and redirect to profile
-        AlertBanner::make('2fa_must_be_enabled')
-            ->body(trans('auth.2fa_must_be_enabled'))
-            ->warning()
-            ->send();
-
-        return redirect(EditProfile::getUrl(['tab' => '2fa::data::tab'], panel: 'app'));
+        return redirect()->guest(Filament::getSetUpRequiredMultiFactorAuthenticationUrl());
     }
 }
