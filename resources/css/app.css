@@ -27,3 +27,8 @@
 @source '../../vendor/gboquizosanchez/filament-log-viewer/resources/views/**/*.blade.php';
 
 @custom-variant dark (.dark &);
+
+/* A dashboard card renders empty once its server is no longer accessible, so drop its grid cell as well. */
+.fi-ta-record:has([data-inaccessible-server]) {
+    display: none;
+}
