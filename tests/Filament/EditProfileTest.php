@@ -2,6 +2,7 @@
 
 use App\Facades\Activity;
 use App\Filament\Pages\Auth\EditProfile;
+use App\Models\ActivityLog;
 use App\Models\ApiKey;
 use App\Models\Role;
 use App\Models\User;
@@ -313,4 +314,43 @@ it('does not ask externally managed users for a password', function () {
 
     expect($user->refresh()->timezone)->toBe('Europe/Berlin')
         ->and($user->email)->not->toBe('new@example.com');
+});
+
+it('logs username, email and password changes like the client api', function (array $changes, string $event, array $properties) {
+    /** @var User $user */
+    $user = User::factory()->create(['username' => 'old_username', 'email' => 'old@example.com', 'password' => bcrypt('secret-password')]);
+
+    $this->actingAs($user);
+
+    livewire(EditProfile::class)
+        ->fillForm([...$changes, 'currentPassword' => 'secret-password'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $logs = ActivityLog::query()->where('event', 'like', 'user:account.%')->get();
+
+    expect($logs)->toHaveCount(1)
+        ->and($logs[0]->event)->toBe($event)
+        ->and($logs[0]->actor->is($user))->toBeTrue()
+        ->and($logs[0]->subjects()->where('subject_type', $user->getMorphClass())->where('subject_id', $user->id)->exists())->toBeTrue()
+        ->and($logs[0]->properties->all())->toBe($properties)
+        ->and(json_encode($logs[0]->properties))->not->toContain('new-password');
+})->with([
+    'username' => [['username' => 'new_username'], 'user:account.username-changed', ['old' => 'old_username', 'new' => 'new_username']],
+    'email' => [['email' => 'new@example.com'], 'user:account.email-changed', ['old' => 'old@example.com', 'new' => 'new@example.com']],
+    'password' => [['password' => 'new-password', 'passwordConfirmation' => 'new-password'], 'user:account.password-changed', []],
+]);
+
+it('does not log account changes when only other settings are saved', function () {
+    /** @var User $user */
+    $user = User::factory()->create();
+
+    $this->actingAs($user);
+
+    livewire(EditProfile::class)
+        ->fillForm(['timezone' => 'Europe/Berlin'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect(ActivityLog::query()->where('event', 'like', 'user:account.%')->exists())->toBeFalse();
 });

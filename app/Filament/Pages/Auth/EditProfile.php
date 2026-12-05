@@ -997,9 +997,23 @@ class EditProfile extends BaseEditProfile
     {
         $this->data['currentPassword'] = null;
 
+        $user = $this->getUser();
+
+        // Log the same events as the client API account endpoints.
+        foreach (['username', 'email'] as $field) {
+            if ($user->wasChanged($field)) {
+                Activity::event("user:account.$field-changed")
+                    ->actor($user)
+                    ->subject($user)
+                    ->property(['old' => $user->getPrevious()[$field], 'new' => $user->{$field}])
+                    ->log();
+            }
+        }
+
         if ($this->passwordChanged) {
+            Activity::event('user:account.password-changed')->actor($user)->subject($user)->log();
+
             // Sign out every other device; they need the new password to get back in.
-            $user = $this->getUser();
 
             if ($current = $this->sessionService->current($this->request, $user)) {
                 $this->sessionService->revokeOthers($user, $current);
