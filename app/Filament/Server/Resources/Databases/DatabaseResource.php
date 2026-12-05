@@ -5,6 +5,7 @@ namespace App\Filament\Server\Resources\Databases;
 use App\Enums\ResourceLimit;
 use App\Enums\SubuserPermission;
 use App\Enums\TablerIcon;
+use App\Exceptions\DisplayException;
 use App\Filament\Components\Actions\RotateDatabasePasswordAction;
 use App\Filament\Components\Tables\Columns\DateTimeColumn;
 use App\Filament\Server\Resources\Databases\Pages\ListDatabases;
@@ -218,6 +219,7 @@ class DatabaseResource extends Resource
                         } catch (Exception $exception) {
                             Notification::make()
                                 ->title(trans('server/database.create_notification_fail', ['database' => $data['database']]))
+                                ->body($exception instanceof DisplayException ? $exception->getMessage() : null)
                                 ->danger()
                                 ->send();
 
