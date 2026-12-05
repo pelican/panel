@@ -62,9 +62,8 @@ class ListLogs extends BaseListLogs
                 ViewLogAction::make()
                     ->icon(TablerIcon::FileDescription)->iconButton(),
                 DownloadAction::make()
-                    ->tooltip(function (array $record): string {
-                        return trans('filament-log-viewer::log.table.actions.download.label', ['log' => ParseDateUseCase::execute((string) ($record['date'] ?? ''))]);
-                    })
+                    ->label(fn (array $record) => self::logActionLabel('download', $record['date'] ?? null))
+                    ->tooltip(fn (array $record) => self::logActionLabel('download', $record['date'] ?? null))
                     ->icon(TablerIcon::FileDownload)->iconButton(),
                 Action::make('uploadLogs')
                     ->hiddenLabel()
@@ -137,9 +136,17 @@ class ListLogs extends BaseListLogs
                         }
                     }),
                 DeleteAction::make()
+                    ->label(fn (array $record) => self::logActionLabel('delete', $record['date'] ?? null))
+                    ->tooltip(fn (array $record) => self::logActionLabel('delete', $record['date'] ?? null))
                     ->authorize(fn () => user()?->can('delete panelLog'))
                     ->icon(TablerIcon::Trash)->iconButton(),
             ]);
+    }
+
+    /** The plugin's own labels keep a raw :log placeholder, and icon buttons use them for the tooltip and aria-label. */
+    public static function logActionLabel(string $action, ?string $date): string
+    {
+        return trans("filament-log-viewer::log.table.actions.$action.label", ['log' => ParseDateUseCase::execute($date)]);
     }
 
     private static function exclude_downloadBulkAction(): BulkAction

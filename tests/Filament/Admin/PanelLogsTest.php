@@ -132,3 +132,25 @@ it('user with delete panelLog can bulk delete logs', function () {
 
     expect(file_exists(panelLogPath()))->toBeFalse();
 });
+
+it('names the log in the delete and download labels on the list page', function () {
+    $this->actingAs(panelLogUser(['view panelLog', 'delete panelLog']));
+
+    $key = panelLogRecordKey();
+
+    livewire(ListLogs::class)
+        ->assertSuccessful()
+        ->assertActionHasLabel(TestAction::make('delete')->table($key), 'Delete log January 2, 2020')
+        ->assertActionHasLabel(TestAction::make('download')->table($key), 'Download log January 2, 2020')
+        ->assertDontSeeHtml(':log');
+});
+
+it('names the log in the delete and download labels on the view page', function () {
+    $this->actingAs(panelLogUser(['view panelLog', 'delete panelLog']));
+
+    livewire(ViewLogs::class, ['record' => '2020-01-02'])
+        ->assertSuccessful()
+        ->assertActionHasLabel('delete', 'Delete log January 2, 2020')
+        ->assertActionHasLabel('download', 'Download log January 2, 2020')
+        ->assertDontSeeHtml(':log');
+});

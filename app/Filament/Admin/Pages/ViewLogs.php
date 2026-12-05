@@ -28,10 +28,12 @@ class ViewLogs extends BaseViewLog
                 ->color('gray')
                 ->when($iconButton, fn ($action) => $action->iconButton()),
             DeleteAction::make(withTooltip: true)
+                ->label(fn () => ListLogs::logActionLabel('delete', $this->resolveRecordDate()))
                 ->authorize(fn () => user()?->can('delete panelLog'))
                 ->icon(TablerIcon::Trash)
                 ->when($iconButton, fn ($action) => $action->iconButton()),
             DownloadAction::make(withTooltip: true)
+                ->label(fn () => ListLogs::logActionLabel('download', $this->resolveRecordDate()))
                 ->icon(TablerIcon::FileDownload)
                 ->when($iconButton, fn ($action) => $action->iconButton()),
             Action::make('uploadLogs')
