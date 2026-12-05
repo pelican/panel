@@ -154,6 +154,40 @@ it('uses the egg defaults for a configuration without a startup command or image
         ->and($state['select_image'])->toBe(Arr::first($egg->docker_images));
 });
 
+it('keeps a startup command and image of 0 from the configuration', function () {
+    [$server] = serverWithVariables();
+    $config = json_decode(json_encode(app(ServerConfigExporterService::class)->handle($server)), true);
+    $config['startup'] = '0';
+    $config['image'] = '0';
+
+    $importer = app(ServerConfigImporterService::class);
+    $state = $importer->toFormState($importer->parse($config));
+
+    expect($state['startup'])->toBe('0')
+        ->and($state['select_startup'])->toBe('custom')
+        ->and($state['image'])->toBe('0')
+        ->and($state['select_image'])->toBe('ghcr.io/custom-image');
+});
+
+it('clears the startup command and image when neither the configuration nor the egg has one', function () {
+    [$server] = serverWithVariables();
+    $server->egg->update(['startup_commands' => [], 'docker_images' => []]);
+    $config = json_decode(json_encode(app(ServerConfigExporterService::class)->handle($server)), true);
+    unset($config['startup'], $config['image']);
+
+    $importer = app(ServerConfigImporterService::class);
+    // Merged over the form like installing the egg from the Hub does, after another egg was chosen.
+    $state = array_merge(
+        ['startup' => 'java -jar other.jar', 'select_startup' => 'java -jar other.jar', 'image' => 'ghcr.io/other', 'select_image' => 'ghcr.io/other'],
+        $importer->toFormState($importer->parse($config)),
+    );
+
+    expect($state['startup'])->toBe('')
+        ->and($state['select_startup'])->toBe('custom')
+        ->and($state['image'])->toBe('')
+        ->and($state['select_image'])->toBe('ghcr.io/custom-image');
+});
+
 it('rejects configurations it does not understand', function () {
     app(ServerConfigImporterService::class)->parse(['meta' => ['version' => 'PLCN_SRV_v999']]);
 })->throws(DisplayException::class);
