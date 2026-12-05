@@ -4,6 +4,7 @@ use App\Filament\Pages\Auth\EditProfile;
 use App\Http\Middleware\RequireTwoFactorAuthentication;
 use App\Models\Role;
 use App\Models\User;
+use Filament\Facades\Filament;
 
 beforeEach(function () {
     config()->set('panel.auth.2fa_required', RequireTwoFactorAuthentication::LEVEL_ADMIN);
@@ -12,17 +13,13 @@ beforeEach(function () {
     $this->admin->syncRoles(Role::getRootAdmin());
 });
 
-it('redirects the profile pages of other panels to 2fa setup', function (string $panel) {
+it('redirects panel requests to 2fa setup', function (string $panel) {
+    Filament::setCurrentPanel(Filament::getPanel($panel));
+
     $this->actingAs($this->admin)
         ->get(EditProfile::getUrl(panel: $panel))
-        ->assertRedirect(EditProfile::getUrl(['tab' => '2fa::data::tab'], panel: 'app'));
-})->with(['admin', 'server']);
-
-it('keeps the app panel profile available to set up 2fa', function () {
-    $this->actingAs($this->admin)
-        ->get(EditProfile::getUrl(panel: 'app'))
-        ->assertOk();
-});
+        ->assertRedirect(Filament::getSetUpRequiredMultiFactorAuthenticationUrl());
+})->with(['app', 'admin', 'server']);
 
 it('keeps logout available without 2fa', function (string $panel) {
     $this->actingAs($this->admin)
