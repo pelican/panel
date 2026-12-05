@@ -5,7 +5,6 @@ namespace App\Filament\Server\Resources\Subusers;
 use App\Enums\ResourceLimit;
 use App\Enums\SubuserPermission;
 use App\Enums\TablerIcon;
-use App\Facades\Activity;
 use App\Filament\Server\Resources\Subusers\Pages\ListSubusers;
 use App\Models\Server;
 use App\Models\Subuser;
@@ -286,14 +285,7 @@ class SubuserResource extends Resource
                             ->all();
 
                         try {
-                            $subuser = $service->handle($server, $email, $permissions);
-
-                            Activity::event('server:subuser.create')
-                                ->subject($subuser->user)
-                                ->property([
-                                    'email' => $data['email'],
-                                    'permissions' => $permissions,
-                                ]);
+                            $service->handle($server, $email, $permissions);
 
                             Notification::make()
                                 ->title(trans('server/user.notification_add'))
