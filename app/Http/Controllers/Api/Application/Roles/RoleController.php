@@ -84,8 +84,6 @@ class RoleController extends ApplicationApiController
      */
     public function update(UpdateRoleRequest $request, Role $role): array
     {
-        throw_if($role->isRootAdmin(), new PanelException('Can\'t update root admin role!'));
-
         $role->update($request->validated());
 
         return $this->response->item($role)
