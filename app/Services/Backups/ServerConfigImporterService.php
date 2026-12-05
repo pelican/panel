@@ -156,13 +156,15 @@ class ServerConfigImporterService
 
         $state['egg_id'] = $egg->id;
 
-        $startup = Arr::get($config, 'startup');
+        // Filling the form does not run the egg select's hook, so a configuration without a startup
+        // command or image gets the egg's first one here, as choosing the egg would give it.
+        $startup = Arr::get($config, 'startup') ?: Arr::first($egg->startup_commands ?? []);
         if ($startup) {
             $state['startup'] = $startup;
             $state['select_startup'] = in_array($startup, $egg->startup_commands ?? []) ? $startup : 'custom';
         }
 
-        $image = Arr::get($config, 'image');
+        $image = Arr::get($config, 'image') ?: Arr::first($egg->docker_images ?? []);
         if ($image) {
             $state['image'] = $image;
             $state['select_image'] = in_array($image, $egg->docker_images ?? []) ? $image : 'ghcr.io/custom-image';

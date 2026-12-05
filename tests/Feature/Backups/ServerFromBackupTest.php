@@ -23,6 +23,7 @@ use App\Services\Backups\ServerRestoreService;
 use App\Services\Servers\ServerDeletionService;
 use GuzzleHttp\Psr7\Response as PsrResponse;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -136,6 +137,21 @@ it('turns a configuration into the create server form state', function () {
         ->and($state['image'])->toBe($server->image)
         ->and($state['environment'])->toBe(['VISIBLE_VAR' => 'visible-value', 'HIDDEN_VAR' => 'hidden-default'])
         ->and($state)->not->toHaveKeys(['owner_id', 'node_id']);
+});
+
+it('uses the egg defaults for a configuration without a startup command or image', function () {
+    [$server] = serverWithVariables();
+    $config = json_decode(json_encode(app(ServerConfigExporterService::class)->handle($server)), true);
+    unset($config['startup'], $config['image']);
+
+    $importer = app(ServerConfigImporterService::class);
+    $state = $importer->toFormState($importer->parse($config));
+    $egg = $server->egg;
+
+    expect($state['startup'])->toBe(Arr::first($egg->startup_commands))
+        ->and($state['select_startup'])->toBe(Arr::first($egg->startup_commands))
+        ->and($state['image'])->toBe(Arr::first($egg->docker_images))
+        ->and($state['select_image'])->toBe(Arr::first($egg->docker_images));
 });
 
 it('rejects configurations it does not understand', function () {
