@@ -103,7 +103,8 @@ class ListFiles extends ListRecords
             ->defaultPaginationPageOption(50)
             ->deferLoading()
             ->searchable()
-            ->query(fn () => File::get($server, $this->path)->orderByDesc('is_directory'))
+            // Booting the Sushi model contacts the node, so wait until the deferred load to do it.
+            ->query(fn () => $this->isTableLoaded() ? File::get($server, $this->path)->orderByDesc('is_directory') : File::none())
             ->defaultSort('name')
             ->columns([
                 TextColumn::make('name')

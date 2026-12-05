@@ -48,6 +48,38 @@ function listFilesWithArchive(array $permissions): array
     return [$page, $page->instance()->getTableRecords()->first(), $server];
 }
 
+it('waits for the deferred table load to list the directory on the node', function () {
+    [$user, $server] = generateTestAccount([SubuserPermission::FileRead]);
+
+    Http::fake(fn () => Http::response([]));
+
+    // A listing left over from earlier in the process, as another request or test would leave it.
+    File::get($server, '/other')->get();
+    File::clearBootedModels();
+    $sentBefore = Http::recorded()->count();
+
+    $this->actingAs($user);
+    Filament::setTenant($server);
+
+    $page = livewire(ListFiles::class)->assertOk();
+
+    expect(Http::recorded())->toHaveCount($sentBefore);
+
+    $page->loadTable();
+
+    // Only the requests the deferred load sent, not the leftover listing of /other.
+    $listed = Http::recorded()->slice($sentBefore)
+        ->map(fn (array $pair) => $pair[0])
+        ->filter(fn (Request $request) => str($request->url())->contains("/api/servers/$server->uuid/files/list-directory"))
+        ->map(function (Request $request) {
+            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+
+            return $query['directory'] ?? null;
+        });
+
+    expect($listed->values()->all())->toBe(['/']);
+});
+
 it('does not let a subuser without file.create unarchive files', function () {
     [$page, $archive] = listFilesWithArchive([SubuserPermission::FileRead, SubuserPermission::FileArchive]);
 
