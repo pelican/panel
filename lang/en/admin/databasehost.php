@@ -37,6 +37,8 @@ return [
     'no_database_hosts' => 'No Database Hosts',
     'no_databases' => 'No Databases',
     'no_nodes' => 'No Nodes',
+    'other_nodes' => ':count other node|:count other nodes',
+    'also_linked_to' => 'Also linked to :count other node|Also linked to :count other nodes',
     'nodes' => 'Nodes',
     'delete_help' => 'Database Host Has Databases',
     'unlimited' => 'Unlimited',
