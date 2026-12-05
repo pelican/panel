@@ -2,11 +2,11 @@
 
 namespace App\Filament\Server\Resources\Schedules;
 
+use App\Enums\ScheduleFrequency;
 use App\Enums\ScheduleStatus;
 use App\Enums\TablerIcon;
 use App\Facades\Activity;
 use App\Filament\Components\Actions\ImportScheduleAction;
-use App\Filament\Components\Forms\Actions\CronPresetAction;
 use App\Filament\Components\Tables\Columns\DateTimeColumn;
 use App\Filament\Server\Resources\Schedules\Pages\CreateSchedule;
 use App\Filament\Server\Resources\Schedules\Pages\EditSchedule;
@@ -21,22 +21,30 @@ use App\Traits\Filament\CanCustomizeRelations;
 use App\Traits\Filament\CanModifyForm;
 use App\Traits\Filament\CanModifyTable;
 use BackedEnum;
+use Closure;
+use Cron\CronExpression;
+use Cron\FieldFactory;
+use DateTime;
 use Exception;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Resources\Resource;
-use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Callout;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -45,7 +53,9 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\HtmlString;
+use Livewire\Component;
 use Throwable;
 
 class ScheduleResource extends Resource
@@ -98,207 +108,85 @@ class ScheduleResource extends Resource
                     ->formatStateUsing(fn (?Schedule $schedule) => $schedule?->status->value ?? 'new')
                     ->options(fn (?Schedule $schedule) => [$schedule?->status->value ?? 'new' => $schedule?->status->getLabel() ?? trans('server/schedule.schedule_status.new')])
                     ->visibleOn('view'),
-                Section::make(trans('server/schedule.cron'))
-                    ->description(function (Get $get) {
-                        try {
-                            $nextRun = Utilities::getScheduleNextRunDate((string) $get('cron_minute'), (string) $get('cron_hour'), (string) $get('cron_day_of_month'), (string) $get('cron_month'), (string) $get('cron_day_of_week'), user()->timezone ?? 'UTC')->timezone(user()->timezone ?? 'UTC');
-                        } catch (Exception) {
-                            $nextRun = trans('server/schedule.invalid');
-                        }
-
-                        return new HtmlString(trans('server/schedule.cron_body') . '<br>' . trans('server/schedule.cron_timezone', ['timezone' => user()->timezone ?? 'UTC', 'next_run' => $nextRun]));
-                    })
+                Section::make(trans('server/schedule.when'))
+                    ->description(fn () => trans('server/schedule.timezone_note', ['timezone' => user()->timezone ?? 'UTC']))
                     ->schema([
-                        Actions::make([
-                            CronPresetAction::make('exclude_hourly')
-                                ->label(trans('server/schedule.time.hourly'))
-                                ->cron('0', '*', '*', '*', '*'),
-                            CronPresetAction::make('exclude_daily')
-                                ->label(trans('server/schedule.time.daily'))
-                                ->cron('0', '0', '*', '*', '*'),
-                            CronPresetAction::make('exclude_weekly_monday')
-                                ->label(trans('server/schedule.time.weekly_mon'))
-                                ->cron('0', '0', '*', '*', '1'),
-                            CronPresetAction::make('exclude_weekly_sunday')
-                                ->label(trans('server/schedule.time.weekly_sun'))
-                                ->cron('0', '0', '*', '*', '0'),
-                            CronPresetAction::make('exclude_monthly')
-                                ->label(trans('server/schedule.time.monthly'))
-                                ->cron('0', '0', '1', '*', '*'),
-                            CronPresetAction::make('exclude_every_x_minutes')
-                                ->label(trans('server/schedule.time.every_min'))
-                                ->color(fn (Get $get) => str($get('cron_minute'))->startsWith('*/')
-                                                    && $get('cron_hour') == '*'
-                                                    && $get('cron_day_of_month') == '*'
-                                                    && $get('cron_month') == '*'
-                                                    && $get('cron_day_of_week') == '*' ? 'success' : 'primary')
-                                ->schema([
-                                    TextInput::make('x')
-                                        ->hiddenLabel()
-                                        ->numeric()
-                                        ->minValue(1)
-                                        ->maxValue(60)
-                                        ->prefix(trans('server/schedule.time.every'))
-                                        ->suffix(trans('server/schedule.time.minutes')),
-                                ])
-                                ->action(function (Set $set, $data) {
-                                    $set('cron_minute', '*/' . $data['x']);
-                                    $set('cron_hour', '*');
-                                    $set('cron_day_of_month', '*');
-                                    $set('cron_month', '*');
-                                    $set('cron_day_of_week', '*');
-                                }),
-                            CronPresetAction::make('exclude_every_x_hours')
-                                ->label(trans('server/schedule.time.every_hour'))
-                                ->color(fn (Get $get) => $get('cron_minute') == '0'
-                                                    && str($get('cron_hour'))->startsWith('*/')
-                                                    && $get('cron_day_of_month') == '*'
-                                                    && $get('cron_month') == '*'
-                                                    && $get('cron_day_of_week') == '*' ? 'success' : 'primary')
-                                ->schema([
-                                    TextInput::make('x')
-                                        ->hiddenLabel()
-                                        ->numeric()
-                                        ->minValue(1)
-                                        ->maxValue(24)
-                                        ->prefix(trans('server/schedule.time.every'))
-                                        ->suffix(trans('server/schedule.time.hours')),
-                                ])
-                                ->action(function (Set $set, $data) {
-                                    $set('cron_minute', '0');
-                                    $set('cron_hour', '*/' . $data['x']);
-                                    $set('cron_day_of_month', '*');
-                                    $set('cron_month', '*');
-                                    $set('cron_day_of_week', '*');
-                                }),
-                            CronPresetAction::make('exclude_every_x_days')
-                                ->label(trans('server/schedule.time.every_day'))
-                                ->color(fn (Get $get) => $get('cron_minute') == '0'
-                                                    && $get('cron_hour') == '0'
-                                                    && str($get('cron_day_of_month'))->startsWith('*/')
-                                                    && $get('cron_month') == '*'
-                                                    && $get('cron_day_of_week') == '*' ? 'success' : 'primary')
-                                ->schema([
-                                    TextInput::make('x')
-                                        ->hiddenLabel()
-                                        ->numeric()
-                                        ->minValue(1)
-                                        ->maxValue(24)
-                                        ->prefix(trans('server/schedule.time.every'))
-                                        ->suffix(trans('server/schedule.time.days')),
-                                ])
-                                ->action(function (Set $set, $data) {
-                                    $set('cron_minute', '0');
-                                    $set('cron_hour', '0');
-                                    $set('cron_day_of_month', '*/' . $data['x']);
-                                    $set('cron_month', '*');
-                                    $set('cron_day_of_week', '*');
-                                }),
-                            CronPresetAction::make('exclude_every_x_months')
-                                ->label(trans('server/schedule.time.every_month'))
-                                ->color(fn (Get $get) => $get('cron_minute') == '0'
-                                                    && $get('cron_hour') == '0'
-                                                    && $get('cron_day_of_month') == '1'
-                                                    && str($get('cron_month'))->startsWith('*/')
-                                                    && $get('cron_day_of_week') == '*' ? 'success' : 'primary')
-                                ->schema([
-                                    TextInput::make('x')
-                                        ->hiddenLabel()
-                                        ->numeric()
-                                        ->minValue(1)
-                                        ->maxValue(24)
-                                        ->prefix(trans('server/schedule.time.every'))
-                                        ->suffix(trans('server/schedule.time.months')),
-                                ])
-                                ->action(function (Set $set, $data) {
-                                    $set('cron_minute', '0');
-                                    $set('cron_hour', '0');
-                                    $set('cron_day_of_month', '1');
-                                    $set('cron_month', '*/' . $data['x']);
-                                    $set('cron_day_of_week', '*');
-                                }),
-                            CronPresetAction::make('exclude_every_x_day_of_week')
-                                ->label(trans('server/schedule.time.every_day_of_week'))
-                                ->color(fn (Get $get) => $get('cron_minute') == '0'
-                                                    && $get('cron_hour') == '0'
-                                                    && $get('cron_day_of_month') == '*'
-                                                    && $get('cron_month') == '*'
-                                                    && $get('cron_day_of_week') != '*' ? 'success' : 'primary')
-                                ->schema([
-                                    Select::make('x')
-                                        ->hiddenLabel()
-                                        ->prefix(trans('server/schedule.time.every'))
-                                        ->options([
-                                            '1' => trans('server/schedule.time.monday'),
-                                            '2' => trans('server/schedule.time.tuesday'),
-                                            '3' => trans('server/schedule.time.wednesday'),
-                                            '4' => trans('server/schedule.time.thursday'),
-                                            '5' => trans('server/schedule.time.friday'),
-                                            '6' => trans('server/schedule.time.saturday'),
-                                            '0' => trans('server/schedule.time.sunday'),
-                                        ])
-                                        ->selectablePlaceholder(false),
-                                ])
-                                ->action(function (Set $set, $data) {
-                                    $set('cron_minute', '0');
-                                    $set('cron_hour', '0');
-                                    $set('cron_day_of_month', '*');
-                                    $set('cron_month', '*');
-                                    $set('cron_day_of_week', $data['x']);
-                                }),
+                        ToggleButtons::make('frequency')
+                            ->label(trans('server/schedule.frequency.label'))
+                            ->options(ScheduleFrequency::class)
+                            ->inline()
+                            ->required()
+                            ->live()
+                            ->dehydrated(false)
+                            ->afterStateHydrated(fn (ToggleButtons $component, Get $get) => $component->state(static::frequencyState($get)['frequency']->value))
+                            ->afterStateUpdated(fn (Get $get, Set $set) => static::syncCron($get, $set))
+                            ->columnSpanFull(),
+                        Grid::make([
+                            'default' => 1,
+                            'md' => 3,
                         ])
+                            ->hidden(fn (Get $get) => static::frequency($get) === ScheduleFrequency::Custom)
+                            ->schema([
+                                static::frequencyField(Select::make('interval_minutes'), ScheduleFrequency::Minutes)
+                                    ->label(trans('server/schedule.interval'))
+                                    ->prefix(trans('server/schedule.time.every'))
+                                    ->suffix(trans('server/schedule.time.minutes'))
+                                    ->options(array_combine(ScheduleFrequency::MINUTE_INTERVALS, array_map(strval(...), ScheduleFrequency::MINUTE_INTERVALS)))
+                                    ->selectablePlaceholder(false),
+                                static::frequencyField(Select::make('interval_hours'), ScheduleFrequency::Hourly)
+                                    ->label(trans('server/schedule.interval'))
+                                    ->prefix(trans('server/schedule.time.every'))
+                                    ->suffix(trans('server/schedule.time.hours'))
+                                    ->options(array_combine(ScheduleFrequency::HOUR_INTERVALS, array_map(strval(...), ScheduleFrequency::HOUR_INTERVALS)))
+                                    ->selectablePlaceholder(false),
+                                static::frequencyField(TextInput::make('at_minute'), ScheduleFrequency::Hourly)
+                                    ->label(trans('server/schedule.at_minute'))
+                                    ->suffix(trans('server/schedule.past_the_hour'))
+                                    ->numeric()
+                                    ->integer()
+                                    ->minValue(0)
+                                    ->maxValue(59),
+                                static::frequencyField(ToggleButtons::make('days'), ScheduleFrequency::Weekly)
+                                    ->label(trans('server/schedule.days'))
+                                    ->multiple()
+                                    ->inline()
+                                    ->options([
+                                        '1' => trans('server/schedule.time.monday'),
+                                        '2' => trans('server/schedule.time.tuesday'),
+                                        '3' => trans('server/schedule.time.wednesday'),
+                                        '4' => trans('server/schedule.time.thursday'),
+                                        '5' => trans('server/schedule.time.friday'),
+                                        '6' => trans('server/schedule.time.saturday'),
+                                        '0' => trans('server/schedule.time.sunday'),
+                                    ])
+                                    ->columnSpan(['md' => 2]),
+                                static::frequencyField(Select::make('day_of_month'), ScheduleFrequency::Monthly)
+                                    ->label(trans('server/schedule.day_of_month'))
+                                    ->options(array_combine(range(1, 31), array_map(strval(...), range(1, 31))))
+                                    ->selectablePlaceholder(false)
+                                    ->helperText(fn (Get $get) => (int) $get('day_of_month') > 28 ? trans('server/schedule.day_of_month_hint') : null),
+                                static::frequencyField(TimePicker::make('time'), ScheduleFrequency::Daily, ScheduleFrequency::Weekly, ScheduleFrequency::Monthly)
+                                    ->label(trans('server/schedule.time_of_day'))
+                                    ->seconds(false),
+                            ]),
+                        Text::make(trans('server/schedule.cron_syntax'))
+                            ->visible(fn (Get $get) => static::frequency($get) === ScheduleFrequency::Custom)
                             ->hiddenOn('view'),
                         Group::make([
-                            TextInput::make('cron_minute')
-                                ->label(trans('server/schedule.time.minute'))
-                                ->columnSpan([
-                                    'default' => 2,
-                                    'lg' => 1,
-                                ])
-                                ->default('*/5')
-                                ->required()
-                                ->live(),
-                            TextInput::make('cron_hour')
-                                ->label(trans('server/schedule.time.hour'))
-                                ->columnSpan([
-                                    'default' => 2,
-                                    'lg' => 1,
-                                ])
-                                ->default('*')
-                                ->required()
-                                ->live(),
-                            TextInput::make('cron_day_of_month')
-                                ->label(trans('server/schedule.time.day_of_month'))
-                                ->columnSpan([
-                                    'default' => 2,
-                                    'lg' => 1,
-                                ])
-                                ->default('*')
-                                ->required()
-                                ->live(),
-                            TextInput::make('cron_month')
-                                ->label(trans('server/schedule.time.month'))
-                                ->columnSpan([
-                                    'default' => 2,
-                                    'lg' => 1,
-                                ])
-                                ->default('*')
-                                ->required()
-                                ->live(),
-                            TextInput::make('cron_day_of_week')
-                                ->label(trans('server/schedule.time.day_of_week'))
-                                ->columnSpan([
-                                    'default' => 2,
-                                    'lg' => 1,
-                                ])
-                                ->default('*')
-                                ->required()
-                                ->live(),
+                            static::cronField('cron_minute', 0, 'minute', '*/5'),
+                            static::cronField('cron_hour', 1, 'hour'),
+                            static::cronField('cron_day_of_month', 2, 'day_of_month'),
+                            static::cronField('cron_month', 3, 'month'),
+                            static::cronField('cron_day_of_week', 4, 'day_of_week'),
                         ])
                             ->columns([
-                                'default' => 4,
+                                'default' => 2,
                                 'lg' => 5,
                             ]),
+                        Callout::make(fn (Get $get) => static::summary($get))
+                            ->description(fn (Get $get) => static::nextRuns($get))
+                            ->icon(TablerIcon::CalendarRepeat)
+                            ->color('gray'),
                     ])
                     ->columnSpanFull(),
             ]);
@@ -382,6 +270,149 @@ class ScheduleResource extends Resource
             'view' => ViewSchedule::route('/{record}'),
             'edit' => EditSchedule::route('/{record}/edit'),
         ];
+    }
+
+    /**
+     * Shows a friendly field only for the given frequencies and keeps the cron fields in sync with it.
+     *
+     * @template TField of Field
+     *
+     * @param  TField  $field
+     * @return TField
+     */
+    protected static function frequencyField(Field $field, ScheduleFrequency ...$frequencies): Field
+    {
+        return $field
+            ->visible(fn (Get $get) => in_array(static::frequency($get), $frequencies, true))
+            ->required()
+            ->live(onBlur: $field instanceof TextInput)
+            ->dehydrated(false)
+            ->afterStateHydrated(fn (Field $component, Get $get) => $component->state(static::frequencyState($get)[$component->getName()]))
+            ->afterStateUpdated(fn (Get $get, Set $set) => static::syncCron($get, $set));
+    }
+
+    protected static function cronField(string $name, int $position, string $key, string $default = '*'): TextInput
+    {
+        return TextInput::make($name)
+            ->label(trans('server/schedule.time.' . $key))
+            ->helperText(trans('server/schedule.cron_help.' . $key))
+            ->default($default)
+            ->required()
+            ->live(onBlur: true)
+            ->visible(fn (Get $get) => static::frequency($get) === ScheduleFrequency::Custom)
+            ->dehydratedWhenHidden()
+            ->afterStateUpdated(fn (Component $livewire, TextInput $component) => $livewire->validateOnly($component->getStatePath()))
+            ->rule(fn () => function (string $attribute, mixed $value, Closure $fail) use ($position) {
+                if (!is_string($value) || !(new FieldFactory())->getField($position)->validate(trim($value))) {
+                    $fail(trans('server/schedule.cron_field_invalid'));
+                }
+            });
+    }
+
+    protected static function frequency(Get $get): ScheduleFrequency
+    {
+        $frequency = $get('frequency');
+
+        return $frequency instanceof ScheduleFrequency ? $frequency : ScheduleFrequency::tryFrom((string) $frequency) ?? ScheduleFrequency::Custom;
+    }
+
+    /** @return array<string, string> */
+    protected static function cron(Get $get): array
+    {
+        return [
+            'cron_minute' => (string) ($get('cron_minute') ?? '*/5'),
+            'cron_hour' => (string) ($get('cron_hour') ?? '*'),
+            'cron_day_of_month' => (string) ($get('cron_day_of_month') ?? '*'),
+            'cron_month' => (string) ($get('cron_month') ?? '*'),
+            'cron_day_of_week' => (string) ($get('cron_day_of_week') ?? '*'),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    protected static function frequencyState(Get $get): array
+    {
+        return ScheduleFrequency::fromCron(...array_values(static::cron($get)));
+    }
+
+    protected static function syncCron(Get $get, Set $set): void
+    {
+        $cron = static::frequency($get)->toCron([
+            'interval_minutes' => $get('interval_minutes'),
+            'interval_hours' => $get('interval_hours'),
+            'at_minute' => $get('at_minute'),
+            'time' => $get('time'),
+            'days' => $get('days'),
+            'day_of_month' => $get('day_of_month'),
+        ]);
+
+        foreach ($cron ?? [] as $field => $value) {
+            $set($field, $value);
+        }
+    }
+
+    protected static function summary(Get $get): string
+    {
+        $state = static::frequencyState($get);
+        $frequency = static::frequency($get);
+        $runs = static::upcomingRuns($get);
+
+        // A friendly mode can briefly hold an expression it can't describe (an empty day list, a value out of range).
+        if ($runs === null || ($frequency !== ScheduleFrequency::Custom && $state['frequency'] !== $frequency)) {
+            return trans('server/schedule.summary.invalid');
+        }
+
+        // A valid expression can still name a date that never comes, like the 31st of February.
+        if ($runs === []) {
+            return trans('server/schedule.summary.never');
+        }
+
+        $time = fn () => Carbon::createFromFormat('H:i', $state['time'])->locale(App::getLocale())->isoFormat('LT');
+
+        return match ($frequency) {
+            ScheduleFrequency::Minutes => trans_choice('server/schedule.summary.minutes', $state['interval_minutes']),
+            ScheduleFrequency::Hourly => $state['at_minute'] === 0
+                ? trans_choice('server/schedule.summary.hourly_on_the_hour', $state['interval_hours'])
+                : trans_choice('server/schedule.summary.hourly', $state['interval_hours'], ['minute' => $state['at_minute']]),
+            ScheduleFrequency::Daily => trans('server/schedule.summary.daily', ['time' => $time()]),
+            ScheduleFrequency::Weekly => trans('server/schedule.summary.weekly', [
+                'days' => collect(['1' => 'monday', '2' => 'tuesday', '3' => 'wednesday', '4' => 'thursday', '5' => 'friday', '6' => 'saturday', '0' => 'sunday'])
+                    ->only($state['days'])
+                    ->map(fn (string $day) => trans('server/schedule.time.' . $day))
+                    ->join(', '),
+                'time' => $time(),
+            ]),
+            ScheduleFrequency::Monthly => trans('server/schedule.summary.monthly', ['day' => $state['day_of_month'], 'time' => $time()]),
+            ScheduleFrequency::Custom => trans('server/schedule.summary.custom', ['cron' => implode(' ', static::cron($get))]),
+        };
+    }
+
+    /**
+     * The next three runs in the user's timezone, an empty list when the schedule never runs, or null when it is invalid.
+     *
+     * @return list<DateTime>|null
+     */
+    protected static function upcomingRuns(Get $get): ?array
+    {
+        $timezone = user()->timezone ?? 'UTC';
+
+        try {
+            return array_values((new CronExpression(implode(' ', static::cron($get))))->getMultipleRunDates(3, now($timezone), timeZone: $timezone));
+        } catch (Exception) {
+            return null;
+        }
+    }
+
+    protected static function nextRuns(Get $get): ?HtmlString
+    {
+        $runs = static::upcomingRuns($get);
+
+        if (!$runs) {
+            return null;
+        }
+
+        return new HtmlString(e(trans('server/schedule.next_runs')) . '<br>' . collect($runs)
+            ->map(fn ($run) => e(Carbon::instance($run)->locale(App::getLocale())->isoFormat('llll')))
+            ->join('<br>'));
     }
 
     public static function getNextRun(string $minute, string $hour, string $dayOfMonth, string $month, string $dayOfWeek, string $timezone = 'UTC'): Carbon
