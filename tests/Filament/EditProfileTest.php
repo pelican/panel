@@ -261,6 +261,25 @@ it('requires the current password to change the username, email or password', fu
     'password' => [['password' => 'new-password', 'passwordConfirmation' => 'new-password']],
 ]);
 
+it('tells OAuth users how to set a password when the current password is required', function (array $oauth, bool $hintShown) {
+    /** @var User $user */
+    $user = User::factory()->create(['oauth' => $oauth]);
+
+    $this->actingAs($user);
+
+    $page = livewire(EditProfile::class)
+        ->fillForm(['email' => 'new@example.com'])
+        ->call('save')
+        ->assertHasFormErrors(['currentPassword' => 'The current password field is required.']);
+
+    $hintShown
+        ? $page->assertSee(trans('profile.current_password_oauth_help'))
+        : $page->assertDontSee(trans('profile.current_password_oauth_help'));
+})->with([
+    'oauth user' => [['github' => '12345'], true],
+    'password user' => [[], false],
+]);
+
 it('changes the username, email and password with the current password', function () {
     /** @var User $user */
     $user = User::factory()->create(['password' => bcrypt('secret-password')]);

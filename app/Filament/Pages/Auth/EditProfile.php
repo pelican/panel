@@ -162,6 +162,7 @@ class EditProfile extends BaseEditProfile
                         ->same('passwordConfirmation'),
                     TextInput::make('passwordConfirmation')
                         ->label(trans('profile.password_confirmation'))
+                        ->validationAttribute(trans('profile.password_confirmation_attribute'))
                         ->password()
                         ->prefixIcon(TablerIcon::PasswordFingerprint)
                         ->revealable(filament()->arePasswordsRevealable())
@@ -170,6 +171,9 @@ class EditProfile extends BaseEditProfile
                         ->dehydrated(false),
                     TextInput::make('currentPassword')
                         ->label(trans('profile.current_password'))
+                        ->validationAttribute(trans('profile.current_password_attribute'))
+                        // OAuth sign-ups get a random password they never saw, so point them to the reset flow.
+                        ->helperText(fn (User $user) => filled($user->oauth) && !config('auth.disable_password_login', false) ? trans('profile.current_password_oauth_help') : null)
                         ->password()
                         ->prefixIcon(TablerIcon::Lock)
                         ->revealable(filament()->arePasswordsRevealable())
