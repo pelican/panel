@@ -246,6 +246,7 @@ class FilamentServiceProvider extends ServiceProvider
                 $excludeActions = [
                     'profile',
                     'logout',
+                    'continue', // 2fa setup page
                     'start',
                     'stop',
                     'restart',
