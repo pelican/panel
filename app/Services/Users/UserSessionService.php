@@ -60,6 +60,24 @@ class UserSessionService
         return $this->store($request)->has(self::SESSION_KEY);
     }
 
+    /**
+     * Whether a remember-me login without a device row comes from a browser that was remembered
+     * before device tracking existed, and may be registered as a new device.
+     *
+     * A revoked browser carries a device cookie (or a session key) that no longer matches a row,
+     * so it never qualifies. A revoked browser that drops its device cookie looks like a legacy one,
+     * which is why this also requires the user's legacy flag: it is only set for users who had a
+     * remember token at upgrade time, and is cleared by every revocation. With inactivity sign-out
+     * on, a legacy browser's idle time is unknown, so it has to sign in again.
+     */
+    public function isLegacyRememberLogin(Request $request, User $user): bool
+    {
+        return $user->legacy_remember
+            && UserSession::inactivityDays() === null
+            && !$this->store($request)->has(self::SESSION_KEY)
+            && !$request->cookies->has(self::cookieName());
+    }
+
     public function register(Request $request, User $user, bool $remember): UserSession
     {
         $token = Str::random(64);
@@ -127,6 +145,8 @@ class UserSessionService
         $session->destroyUnderlyingSession();
         $session->delete();
 
+        $this->endLegacyRemember($user);
+
         Activity::event('user:session.revoke')
             ->actor($user)
             ->subject($user)
@@ -151,6 +171,8 @@ class UserSessionService
             $session->delete();
         }
 
+        $this->endLegacyRemember($user);
+
         if ($log && $sessions->isNotEmpty()) {
             Activity::event('user:session.revoke-all')
                 ->actor($user)
@@ -160,6 +182,17 @@ class UserSessionService
         }
 
         return $sessions->count();
+    }
+
+    /**
+     * After a revocation, a remember-me login without a device cookie could be the revoked browser,
+     * so it is no longer adopted as a legacy device.
+     */
+    private function endLegacyRemember(User $user): void
+    {
+        if ($user->legacy_remember) {
+            $user->forceFill(['legacy_remember' => false])->saveQuietly();
+        }
     }
 
     /**

@@ -2,6 +2,7 @@
 
 use App\Filament\Pages\Auth\EditProfile;
 use App\Helpers\UserAgent;
+use App\Models\Role;
 use App\Models\User;
 use App\Models\UserSession;
 use App\Services\Users\UserSessionService;
@@ -9,6 +10,7 @@ use App\Services\Users\UserUpdateService;
 use Filament\Facades\Filament;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Testing\TestResponse;
 
 beforeEach(function () {
     Filament::setCurrentPanel('app');
@@ -140,6 +142,96 @@ it('rejects a remember-me login from a revoked device on routes without device t
         ->withCookie(UserSessionService::cookieName(), 'revoked-device-token')
         ->getJson(route('update.status'))
         ->assertUnauthorized();
+
+    $this->assertGuest('web');
+    expect($this->user->sessions()->count())->toBe(0);
+});
+
+/**
+ * Sends a remember-me login (session gone, remember cookie still there) to $uri, optionally with a device cookie.
+ */
+function sendLegacyRememberLogin(User $user, string $uri, ?string $deviceToken = null): TestResponse
+{
+    $user->forceFill(['remember_token' => 'remember-token'])->save();
+
+    /** @var SessionGuard $guard */
+    $guard = Auth::guard('web');
+    $recaller = $user->id . '|remember-token|' . $guard->hashPasswordForCookie($user->password);
+
+    Auth::forgetGuards();
+
+    $test = test()->withCredentials()
+        ->withCookie(config('session.cookie'), 'session')
+        ->withCookie($guard->getRecallerName(), $recaller);
+
+    if ($deviceToken !== null) {
+        $test->withCookie(UserSessionService::cookieName(), $deviceToken);
+    }
+
+    return $test->getJson($uri);
+}
+
+it('registers a browser remembered before device tracking as a new device', function () {
+    $this->user->forceFill(['legacy_remember' => true])->save();
+    $this->user->syncRoles(Role::getRootAdmin());
+
+    // update/status (root admins only) has no TrackUserSession middleware, so the Login listener registers the device.
+    sendLegacyRememberLogin($this->user, route('update.status'))
+        ->assertOk()
+        ->assertCookie(UserSessionService::cookieName());
+
+    $this->assertAuthenticatedAs($this->user, 'web');
+
+    $session = $this->user->sessions()->sole();
+    expect($session->remember)->toBeTrue()
+        ->and(session(UserSessionService::SESSION_KEY))->toBe($session->id);
+});
+
+it('still rejects a revoked device that sends its device cookie, even for a legacy user', function () {
+    $this->user->forceFill(['legacy_remember' => true])->save();
+
+    sendLegacyRememberLogin($this->user, route('update.status'), 'revoked-device-token')->assertUnauthorized();
+
+    $this->assertGuest('web');
+    expect($this->user->sessions()->count())->toBe(0);
+});
+
+it('rejects a revoked device that drops its device cookie', function (string $route) {
+    $this->user->forceFill(['legacy_remember' => true])->save();
+
+    $current = UserSession::factory()->create(['user_id' => $this->user->id]);
+    $other = UserSession::factory()->create(['user_id' => $this->user->id]);
+
+    app(UserSessionService::class)->revoke($this->user, $other, $current);
+
+    expect($this->user->fresh()->legacy_remember)->toBeFalse();
+
+    sendLegacyRememberLogin($this->user->fresh(), route($route))->assertUnauthorized();
+
+    $this->assertGuest('web');
+    expect($this->user->sessions()->pluck('id')->all())->toBe([$current->id]);
+})->with(['api:client.account', 'update.status']);
+
+it('ends the legacy grace when signing out all other devices', function () {
+    $this->user->forceFill(['legacy_remember' => true])->save();
+
+    app(UserSessionService::class)->revokeOthers($this->user);
+
+    expect($this->user->fresh()->legacy_remember)->toBeFalse();
+});
+
+it('rejects a remember-me login without a device cookie for users without the legacy flag', function () {
+    sendLegacyRememberLogin($this->user, route('update.status'))->assertUnauthorized();
+
+    $this->assertGuest('web');
+    expect($this->user->sessions()->count())->toBe(0);
+});
+
+it('rejects a legacy remember-me login when inactivity sign-out is on', function () {
+    config()->set('panel.auth.session_inactivity_days', 14);
+    $this->user->forceFill(['legacy_remember' => true])->save();
+
+    sendLegacyRememberLogin($this->user, route('update.status'))->assertUnauthorized();
 
     $this->assertGuest('web');
     expect($this->user->sessions()->count())->toBe(0);

@@ -59,6 +59,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string $email
  * @property string $password
  * @property string|null $remember_token
+ * @property bool $legacy_remember
  * @property string $language
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -164,7 +165,7 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
     /**
      * The attributes excluded from the model's JSON form.
      */
-    protected $hidden = ['password', 'remember_token', 'mfa_app_secret', 'mfa_app_recovery_codes', 'oauth'];
+    protected $hidden = ['password', 'remember_token', 'legacy_remember', 'mfa_app_secret', 'mfa_app_recovery_codes', 'oauth'];
 
     /** @var array<string, int[]|null> */
     protected array $restrictedNodeIdsCache = [];
@@ -214,6 +215,7 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
     {
         return [
             'is_managed_externally' => 'boolean',
+            'legacy_remember' => 'boolean',
             'mfa_app_secret' => 'encrypted',
             'mfa_app_recovery_codes' => 'encrypted:array',
             'mfa_email_enabled' => 'boolean',
