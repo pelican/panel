@@ -86,8 +86,11 @@ enum ScheduleFrequency: string implements HasLabel
             foreach (explode(',', $dayOfWeek) as $part) {
                 [$from, $to] = array_pad(explode('-', $part), 2, $part);
 
-                // Like the cron parser, a range that ends on 0 runs through Sunday as 7 (so 0-0 is every day).
-                if (str_contains($part, '-') && $to === '0') {
+                // Mirror the cron parser: a range starting on 7 starts on Sunday as 0 (so 7-7 is every day),
+                // otherwise a range ending on 0 runs through Sunday as 7 (so 0-0 is every day too).
+                if (str_contains($part, '-') && $from === '7') {
+                    $from = '0';
+                } elseif (str_contains($part, '-') && $to === '0') {
                     $to = '7';
                 }
 
