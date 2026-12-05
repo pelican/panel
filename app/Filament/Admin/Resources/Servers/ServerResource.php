@@ -122,7 +122,9 @@ class ServerResource extends Resource
         $allowedMounts = Mount::query()
             ->where(fn (Builder $query) => $query->whereDoesntHave('nodes')->orWhereHas('nodes', fn (Builder $query) => $query->where('nodes.id', $node)))
             ->where(fn (Builder $query) => $query->whereDoesntHave('eggs')->orWhereHas('eggs', fn (Builder $query) => $query->where('eggs.id', $egg)))
-            ->get();
+            ->get()
+            // Mounts already attached stay offered even when they no longer match, so saving keeps them and they can still be unticked
+            ->merge($server->mounts ?? []);
 
         return CheckboxList::make('mounts')
             ->hiddenLabel()
