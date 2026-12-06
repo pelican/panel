@@ -569,9 +569,9 @@ class ListFiles extends ListRecords
                         try {
                             $this->getDaemonFileRepository()->pull($data['url'], $this->path);
                         } catch (RequestException|ConnectionException $exception) {
-                            // A refusal is about the link the user gave, only a node that can't be reached is worth logging.
+                            // A refusal is about the link the user gave, only a node that can't be reached or doesn't match its token is worth logging.
                             if ($exception instanceof ConnectionException) {
-                                Log::error('Could not reach the node to pull a file.', [
+                                Log::error('The node did not accept the file pull request.', [
                                     'server' => $server->uuid,
                                     'node' => $server->node_id,
                                     'exception' => $exception,
