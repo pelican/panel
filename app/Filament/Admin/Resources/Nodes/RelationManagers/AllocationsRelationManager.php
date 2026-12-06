@@ -105,6 +105,7 @@ class AllocationsRelationManager extends RelationManager
                     ->url(fn (Allocation $allocation) => $allocation->server && user()?->can('update', $allocation->server) ? EditServer::getUrl(['record' => $allocation->server]) : null),
             ])
             ->emptyStateHeading(trans('admin/node.no_allocations'))
+            ->emptyStateDescription('')
             ->recordActions([
                 DeleteAction::make()
                     ->visible(fn (Allocation $allocation) => $allocation->server_id === null),

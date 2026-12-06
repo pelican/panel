@@ -284,3 +284,13 @@ it('tells a node-restricted admin a database host also serves nodes they cannot 
         ->assertTableColumnStateSet('nodes.name', ['1 other node'], $foreign)
         ->assertDontSee('Hidden Node');
 });
+
+it('sets the panel address back to localhost when the database is on the same server again', function () {
+    config()->set('app.url', 'http://127.0.0.2:8080');
+
+    livewire(CreateDatabaseHost::class)
+        ->set('data.different_server', true)
+        ->assertSet('data.panel_ip', '127.0.0.2')
+        ->set('data.different_server', false)
+        ->assertSet('data.panel_ip', '127.0.0.1');
+});

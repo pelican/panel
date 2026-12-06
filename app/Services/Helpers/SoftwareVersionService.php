@@ -86,12 +86,12 @@ class SoftwareVersionService
     {
         $latest = $this->latestWingsVersion();
 
-        return $version === 'develop' || $latest === null || version_compare($version, $latest, '>=');
+        return $this->isDevelopmentWings($version) || $latest === null || version_compare($version, $latest, '>=');
     }
 
     public function isCompatibleWings(string $version): bool
     {
-        if ($version === 'develop') {
+        if ($this->isDevelopmentWings($version)) {
             return true;
         }
 
@@ -103,6 +103,15 @@ class SoftwareVersionService
         }
 
         return version_compare($version, $min, '>=');
+    }
+
+    /**
+     * Wings built from source without a release tag reports "develop" or another name
+     * instead of a version, such builds can't be compared and are taken as current.
+     */
+    private function isDevelopmentWings(string $version): bool
+    {
+        return preg_match('/^\d+\.\d+/', $version) !== 1;
     }
 
     /**

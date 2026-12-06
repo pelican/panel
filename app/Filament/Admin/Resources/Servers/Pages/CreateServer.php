@@ -694,7 +694,7 @@ class CreateServer extends CreateRecord
                 ])
                 ->schema([
                     Select::make('egg_id')
-                        ->label(trans('admin/server.name'))
+                        ->label(trans('admin/server.egg'))
                         ->prefixIcon(TablerIcon::Egg)
                         ->relationship('egg', 'name')
                         ->columnSpan([
@@ -706,7 +706,10 @@ class CreateServer extends CreateRecord
                         ->searchable()
                         ->preload()
                         ->live()
-                        ->afterStateUpdated(function ($state, Set $set, Get $get, $old) {
+                        ->afterStateUpdated(function ($state, Set $set, Get $get, $old, Select $component) {
+                            // An error from an earlier attempt without an egg no longer applies.
+                            $this->resetErrorBag($component->getStatePath());
+
                             $egg = Egg::query()->find($state);
                             $startup = Arr::first($egg->startup_commands ?? []);
                             $set('startup', $startup ?? '');

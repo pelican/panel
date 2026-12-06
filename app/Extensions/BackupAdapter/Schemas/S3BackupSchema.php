@@ -210,9 +210,15 @@ final class S3BackupSchema extends BackupAdapterSchema
                 ->required(),
             TextInput::make('configuration.key')
                 ->label(trans('admin/setting.backup.s3.access_key'))
+                ->password()
+                ->revealable()
+                ->autocomplete(false)
                 ->required(),
             TextInput::make('configuration.secret')
                 ->label(trans('admin/setting.backup.s3.secret_key'))
+                ->password()
+                ->revealable()
+                ->autocomplete(false)
                 ->required(),
             TextInput::make('configuration.bucket')
                 ->label(trans('admin/setting.backup.s3.bucket'))
@@ -228,6 +234,7 @@ final class S3BackupSchema extends BackupAdapterSchema
                 ->onColor('success')
                 ->offColor('danger')
                 ->live()
+                ->default(false)
                 ->stateCast(new BooleanStateCast(false)),
             Toggle::make('configuration.use_presigned_requests')
                 ->label(trans('admin/setting.backup.s3.use_presigned_requests'))
@@ -237,6 +244,7 @@ final class S3BackupSchema extends BackupAdapterSchema
                 ->offIcon(TablerIcon::X)
                 ->onColor('success')
                 ->offColor('danger')
+                ->default(false)
                 ->stateCast(new BooleanStateCast(false)),
         ];
     }

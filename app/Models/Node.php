@@ -610,7 +610,9 @@ class Node extends Model implements Validatable
     /** @return array<mixed> */
     public function systemInformation(): array
     {
-        return cache()->flexible("nodes.$this->id.system_information", [30, 360], function () {
+        $key = "nodes.$this->id.system_information";
+
+        $information = cache()->flexible($key, [30, 360], function () {
             try {
                 return (new DaemonSystemRepository())
                     ->setNode($this)
@@ -629,6 +631,14 @@ class Node extends Model implements Validatable
                 return ['exception' => $message->toString()];
             }
         });
+
+        // A failure is only kept briefly, a node that was just set up or came back online shows up right away.
+        // The marker makes only the first read of a failure shorten it, later reads must not extend it again.
+        if (array_key_exists('exception', $information) && cache()->add("$key.failed", true, now()->addSeconds(5))) {
+            cache()->put($key, $information, now()->addSeconds(5));
+        }
+
+        return $information;
     }
 
     /** @return array{

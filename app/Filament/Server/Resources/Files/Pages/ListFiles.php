@@ -46,8 +46,11 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\PaginationMode;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route as RouteFacade;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -555,6 +558,7 @@ class ListFiles extends ListRecords
                     ->view('filament.server.pages.file-upload'),
                 Action::make('uploadURL')
                     ->authorize(fn () => user()?->can(SubuserPermission::FileCreate, $server))
+                    ->label(trans('server/file.actions.upload.from_url'))
                     ->hiddenLabel()->icon(TablerIcon::WorldDownload)
                     ->tooltip(trans('server/file.actions.upload.from_url'))
                     ->modalHeading(trans('server/file.actions.upload.from_url'))
@@ -562,12 +566,38 @@ class ListFiles extends ListRecords
                     ->action(function ($data) use ($server) {
                         static::throttle(ResourceLimit::FilePull, $server);
 
-                        $this->getDaemonFileRepository()->pull($data['url'], $this->path);
+                        try {
+                            $this->getDaemonFileRepository()->pull($data['url'], $this->path);
+                        } catch (RequestException|ConnectionException $exception) {
+                            // A refusal is about the link the user gave, only a node that can't be reached or doesn't match its token is worth logging.
+                            if ($exception instanceof ConnectionException) {
+                                Log::error('The node did not accept the file pull request.', [
+                                    'server' => $server->uuid,
+                                    'node' => $server->node_id,
+                                    'exception' => $exception,
+                                ]);
+                            }
+
+                            Notification::make()
+                                ->title(trans('server/file.actions.upload.pull_failed'))
+                                ->body($exception instanceof RequestException ? ($exception->response->json('error') ?? $exception->getMessage()) : $exception->getMessage())
+                                ->danger()
+                                ->send();
+
+                            return;
+                        }
 
                         Activity::event('server:file.pull')
                             ->property('url', $data['url'])
                             ->property('directory', $this->path)
                             ->log();
+
+                        // The node downloads the file in the background, so it is usually not there yet.
+                        Notification::make()
+                            ->title(trans('server/file.actions.upload.pull_started'))
+                            ->body(trans('server/file.actions.upload.pull_started_body'))
+                            ->success()
+                            ->send();
 
                         $this->refreshPage();
                     })

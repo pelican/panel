@@ -51,6 +51,12 @@ class Console extends Page
         /** @var Server $server */
         $server = Filament::getTenant();
 
+        // Until the websocket reports the state, use the last one it reported, so the power buttons don't start out as if the server was offline.
+        $cached = cache()->get("servers.$server->uuid.status");
+        if ($cached instanceof ContainerStatus) {
+            $this->status = $cached;
+        }
+
         try {
             $server->validateCurrentState();
         } catch (ServerStateConflictException $exception) {

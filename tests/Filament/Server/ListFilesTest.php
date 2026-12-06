@@ -1,11 +1,13 @@
 <?php
 
 use App\Enums\SubuserPermission;
+use App\Filament\Server\Resources\Files\Pages\EditFiles;
 use App\Filament\Server\Resources\Files\Pages\ListFiles;
 use App\Models\File;
 use App\Models\Server;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Livewire\Features\SupportTesting\Testable;
@@ -97,4 +99,51 @@ it('lets a subuser with file.create unarchive files', function () {
 
     Http::assertSent(fn (Request $request) => str($request->url())->endsWith("/api/servers/$server->uuid/files/decompress")
         && $request['file'] === 'world.zip');
+});
+
+it('tells the user when the node starts downloading a file from a url', function () {
+    [$user, $server] = generateTestAccount();
+
+    Http::fake(['*' => Http::response([])]);
+    File::clearBootedModels();
+    $this->actingAs($user);
+    Filament::setTenant($server);
+
+    livewire(ListFiles::class)
+        ->callAction(TestAction::make('uploadURL')->table(), ['url' => 'https://example.com/file.zip'])
+        ->assertNotified(trans('server/file.actions.upload.pull_started'));
+});
+
+it('shows the error of the node when it refuses to download a file from a url', function () {
+    [$user, $server] = generateTestAccount();
+
+    Http::fake(fn (Request $request) => str($request->url())->contains('/files/pull')
+        ? Http::response(['error' => 'The node may not download from this address.'], 400, ['User-Agent' => "Pelican Wings/v1.0.0 (id:{$server->node->daemon_token_id})"])
+        : Http::response([]));
+    File::clearBootedModels();
+    $this->actingAs($user);
+    Filament::setTenant($server);
+
+    livewire(ListFiles::class)
+        ->callAction(TestAction::make('uploadURL')->table(), ['url' => 'https://example.com/file.zip'])
+        ->assertNotified(Notification::make()
+            ->title(trans('server/file.actions.upload.pull_failed'))
+            ->body('The node may not download from this address.')
+            ->danger())
+        ->assertNoRedirect();
+
+    $this->assertDatabaseMissing('activity_logs', ['event' => 'server:file.pull']);
+});
+
+it('names the edited file in the page title', function () {
+    [$user, $server] = generateTestAccount();
+
+    Http::fake(['*' => Http::response('hello')]);
+    $this->actingAs($user);
+    Filament::setTenant($server);
+
+    $page = livewire(EditFiles::class, ['path' => 'config/server.properties'])
+        ->assertSuccessful();
+
+    expect($page->instance()->getTitle())->toBe('server.properties');
 });

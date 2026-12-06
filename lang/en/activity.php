@@ -86,6 +86,9 @@ return [
             'upload' => 'Began a file upload',
             'uploaded' => 'Uploaded <b>:directory:file</b>',
         ],
+        'files' => [
+            'uploaded' => 'Uploaded <b>:directory:files</b>|Uploaded <b>:count</b> files to <b>:directory</b>',
+        ],
         'sftp' => [
             'denied' => 'Blocked SFTP access due to permissions',
             'create' => 'Created <b>:files</b>|Created <b>:count</b> new files',

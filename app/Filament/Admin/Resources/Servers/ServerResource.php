@@ -688,7 +688,7 @@ class ServerResource extends Resource
                         ])
                         // Always disabled (the egg is changed through the hint action), so only the current egg is needed
                         ->relationship('egg', 'name', fn (Builder $query, ?Server $record) => $query->whereKey($record?->egg_id))
-                        ->label(trans('admin/server.name'))
+                        ->label(trans('admin/server.egg'))
                         ->searchable()
                         ->preload()
                         ->required()
@@ -887,6 +887,9 @@ class ServerResource extends Resource
                                             ->label(trans('admin/server.suspend'))
                                             ->color('warning')
                                             ->hidden(fn (Server $server) => $server->isSuspended())
+                                            ->requiresConfirmation()
+                                            ->modalDescription(trans('admin/server.notifications.server_suspend_help'))
+                                            ->modalSubmitActionLabel(trans('admin/server.suspend'))
                                             ->action(function (SuspensionService $suspensionService, Server $server) {
                                                 try {
                                                     $suspensionService->handle($server, SuspendAction::Suspend);
@@ -908,6 +911,9 @@ class ServerResource extends Resource
                                             ->label(trans('admin/server.unsuspend'))
                                             ->color('success')
                                             ->hidden(fn (Server $server) => !$server->isSuspended())
+                                            ->requiresConfirmation()
+                                            ->modalDescription(trans('admin/server.notifications.server_unsuspend_help'))
+                                            ->modalSubmitActionLabel(trans('admin/server.unsuspend'))
                                             ->action(function (SuspensionService $suspensionService, Server $server) {
                                                 try {
                                                     $suspensionService->handle($server, SuspendAction::Unsuspend);

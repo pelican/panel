@@ -195,7 +195,8 @@ it('creates a database from the server panel', function () {
 
     livewire(ListDatabases::class)
         ->callAction(TestAction::make('new')->table(), ['database_host_id' => $host->id, 'database' => 'my-db', 'remote' => '10.0.0.%'])
-        ->assertHasNoActionErrors();
+        ->assertHasNoActionErrors()
+        ->assertDispatched('refresh-sidebar');
 
     $database = $server->databases()->sole();
     expect($database->database)->toBe("s{$server->id}_my-db")
@@ -233,4 +234,12 @@ it('does not show unexpected errors to the user', function () {
         ->assertNotified(Notification::make()
             ->title(trans('server/database.create_notification_fail', ['database' => "s{$server->id}_broken"]))
             ->danger());
+});
+
+it('picks the database host when the node has only one', function () {
+    [, $host] = actingAsDatabaseCreator();
+
+    livewire(ListDatabases::class)
+        ->mountAction(TestAction::make('new')->table())
+        ->assertSchemaStateSet(['database_host_id' => $host->id], 'mountedActionSchema0');
 });

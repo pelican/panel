@@ -310,6 +310,10 @@ class Settings extends ServerFormPage
                 Activity::event('server:settings.rename')
                     ->property(['old' => $original, 'new' => $name])
                     ->log();
+
+                // The server's name is shown in the sidebar and the top bar.
+                $this->dispatch('refresh-sidebar');
+                $this->dispatch('refresh-topbar');
             }
 
             Notification::make()

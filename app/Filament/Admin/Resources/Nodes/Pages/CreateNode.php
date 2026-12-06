@@ -24,6 +24,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\IconSize;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
 
 class CreateNode extends CreateRecord
 {
@@ -430,8 +431,9 @@ class CreateNode extends CreateRecord
 
     protected function getRedirectUrlParameters(): array
     {
+        // Filament keys a tab by its translated label, so build the key the same way for every language.
         return [
-            'tab' => 'configuration-file::data::tab',
+            'tab' => Str::slug(Str::transliterate(trans('admin/node.tabs.config_file'), strict: true)) . '::data::tab',
         ];
     }
 

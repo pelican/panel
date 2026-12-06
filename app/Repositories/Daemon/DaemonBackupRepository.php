@@ -4,6 +4,7 @@ namespace App\Repositories\Daemon;
 
 use App\Models\Backup;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 
 class DaemonBackupRepository extends DaemonRepository
@@ -29,6 +30,7 @@ class DaemonBackupRepository extends DaemonRepository
      * Sends a request to daemon to begin restoring a backup for a server.
      *
      * @throws ConnectionException
+     * @throws RequestException when the daemon refuses the restore
      */
     public function restore(Backup $backup, ?string $url = null, bool $truncate = false): Response
     {

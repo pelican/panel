@@ -54,6 +54,7 @@ class AllocationResource extends Resource
         $hasSpareAllocations = fn () => once(fn () => $server->allocations()->count() > 1);
 
         return $table
+            ->emptyStateDescription('')
             ->columns([
                 TextColumn::make('ip')
 

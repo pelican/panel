@@ -78,6 +78,14 @@ class CreateSchedule extends CreateRecord
         return $data;
     }
 
+    protected function getRedirectUrl(): string
+    {
+        // Edit, not view, since a new schedule needs its tasks added next, unless the user may not edit it.
+        return ScheduleResource::canEdit($this->getRecord())
+            ? EditSchedule::getUrl(['record' => $this->getRecord()])
+            : ViewSchedule::getUrl(['record' => $this->getRecord()]);
+    }
+
     public function getBreadcrumbs(): array
     {
         return [];

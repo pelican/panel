@@ -1,8 +1,10 @@
 <?php
 
 use App\Enums\ScheduleFrequency;
+use App\Enums\SubuserPermission;
 use App\Filament\Server\Resources\Schedules\Pages\CreateSchedule;
 use App\Filament\Server\Resources\Schedules\Pages\EditSchedule;
+use App\Filament\Server\Resources\Schedules\Pages\ViewSchedule;
 use App\Models\Schedule;
 use App\Models\Server;
 use App\Models\User;
@@ -290,4 +292,22 @@ it('flags an invalid custom cron field as soon as it changes', function () {
         ->assertHasFormErrors(['cron_hour'])
         ->fillForm(['cron_hour' => '23'])
         ->assertHasNoFormErrors(['cron_hour']);
+});
+
+it('opens the edit page after creating a schedule', function () {
+    livewire(CreateSchedule::class)
+        ->fillForm(['name' => 'Redirected schedule', 'frequency' => ScheduleFrequency::Minutes, 'interval_minutes' => 5])
+        ->call('create')
+        ->assertRedirect(EditSchedule::getUrl(['record' => Schedule::query()->where('name', 'Redirected schedule')->sole()]));
+});
+
+it('opens the view page after creating a schedule the user may not edit', function () {
+    [$user, $server] = generateTestAccount([SubuserPermission::ScheduleRead, SubuserPermission::ScheduleCreate]);
+    $this->actingAs($user);
+    Filament::setTenant($server);
+
+    livewire(CreateSchedule::class)
+        ->fillForm(['name' => 'Read only schedule', 'frequency' => ScheduleFrequency::Minutes, 'interval_minutes' => 5])
+        ->call('create')
+        ->assertRedirect(ViewSchedule::getUrl(['record' => Schedule::query()->where('name', 'Read only schedule')->sole()]));
 });

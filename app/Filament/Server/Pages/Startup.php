@@ -22,7 +22,9 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Throwable;
 
 class Startup extends ServerFormPage
 {
@@ -138,8 +140,19 @@ class Startup extends ServerFormPage
                             ->schema([
                                 StartupVariable::make('variable_value')
                                     ->fromRecord()
-                                    ->afterStateUpdated(function ($state, ServerVariable $serverVariable) {
-                                        $this->update($state, $serverVariable);
+                                    ->afterStateUpdated(function ($state, ServerVariable $serverVariable, StartupVariable $component) {
+                                        // Show the stored value again when the new one is refused, rather than leaving the refused value in the field.
+                                        if (!$this->update($state, $serverVariable)) {
+                                            // Read what is stored now, it may have changed since the page loaded; if the database
+                                            // can't be read, the value the page loaded is the best there is.
+                                            try {
+                                                $stored = $serverVariable->refresh()->variable_value;
+                                            } catch (Throwable) {
+                                                $stored = $serverVariable->variable_value;
+                                            }
+
+                                            $component->state($stored);
+                                        }
                                     }),
                             ])
                             ->columnSpan(6),
@@ -162,14 +175,17 @@ class Startup extends ServerFormPage
         return parent::canAccess() && user()?->can(SubuserPermission::StartupRead, Filament::getTenant());
     }
 
-    public function update(null|string|bool $state, ServerVariable $serverVariable): void
+    /**
+     * Stores the new value of a startup variable, returns whether it was stored.
+     */
+    public function update(null|string|bool $state, ServerVariable $serverVariable): bool
     {
         abort_unless(user()?->can(SubuserPermission::StartupUpdate, $this->getRecord()), 403);
         abort_unless($serverVariable->server_id === $this->getRecord()->id, 403);
         abort_unless($serverVariable->variable->user_viewable, 403);
 
         if (!$serverVariable->variable->user_editable) {
-            return;
+            return false;
         }
 
         if (is_bool($state)) {
@@ -196,40 +212,47 @@ class Startup extends ServerFormPage
                     ->danger()
                     ->send();
 
-                return;
+                return false;
             }
 
             // A blank value is validated as null but stored as an empty string.
             $new = $state ?? '';
 
-            ServerVariable::query()->updateOrCreate([
-                'server_id' => $this->getRecord()->id,
-                'variable_id' => $serverVariable->variable->id,
-            ], [
-                'variable_value' => $new,
-            ]);
+            // Together, so a failure leaves nothing stored and the result matches the database.
+            DB::transaction(function () use ($serverVariable, $original, $new) {
+                ServerVariable::query()->updateOrCreate([
+                    'server_id' => $this->getRecord()->id,
+                    'variable_id' => $serverVariable->variable->id,
+                ], [
+                    'variable_value' => $new,
+                ]);
 
-            if ($original !== $new) {
-                Activity::event('server:startup.edit')
-                    ->property([
-                        'variable' => $serverVariable->variable->env_variable,
-                        'old' => $original,
-                        'new' => $new,
-                    ])
-                    ->log();
-            }
+                if ($original !== $new) {
+                    Activity::event('server:startup.edit')
+                        ->property([
+                            'variable' => $serverVariable->variable->env_variable,
+                            'old' => $original,
+                            'new' => $new,
+                        ])
+                        ->log();
+                }
+            });
 
             Notification::make()
                 ->title(trans('server/startup.update', ['variable' => $serverVariable->variable->name]))
                 ->body(fn () => $original . ' -> ' . $new)
                 ->success()
                 ->send();
+
+            return true;
         } catch (Exception $e) {
             Notification::make()
                 ->title(trans('server/startup.fail', ['variable' => $serverVariable->variable->name]))
                 ->body($e->getMessage())
                 ->danger()
                 ->send();
+
+            return false;
         }
     }
 

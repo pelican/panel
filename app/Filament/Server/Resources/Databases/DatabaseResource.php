@@ -37,6 +37,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
+use Livewire\Component;
 
 class DatabaseResource extends Resource
 {
@@ -149,9 +150,12 @@ class DatabaseResource extends Resource
                     ->modalHeading(fn (Database $database) => trans('server/database.viewing', ['database' => $database->database])),
                 DeleteAction::make()
                     ->successNotificationTitle(null)
-                    ->using(function (Database $database, DatabaseManagementService $service) {
+                    ->using(function (Database $database, DatabaseManagementService $service, Component $livewire) {
                         try {
                             $service->delete($database);
+
+                            // The database count is shown in the sidebar.
+                            $livewire->dispatch('refresh-sidebar');
 
                             Notification::make()
                                 ->title(trans('server/database.delete_notification', ['database' => $database->database]))
@@ -185,7 +189,9 @@ class DatabaseResource extends Resource
                                     ->columnSpan(2)
                                     ->required()
                                     ->placeholder(trans('server/database.database_host_select'))
-                                    ->options(fn () => $server->node->databaseHosts->mapWithKeys(fn (DatabaseHost $databaseHost) => [$databaseHost->id => $databaseHost->name])),
+                                    ->options(fn () => $server->node->databaseHosts->mapWithKeys(fn (DatabaseHost $databaseHost) => [$databaseHost->id => $databaseHost->name]))
+                                    // Nothing to choose with a single host.
+                                    ->default(fn () => $server->node->databaseHosts->count() === 1 ? $server->node->databaseHosts->first()->id : null),
                                 // The same rules as the client API: these values end up in statements run on the database host.
                                 TextInput::make('database')
                                     ->label(trans('server/database.name'))
@@ -203,7 +209,7 @@ class DatabaseResource extends Resource
                                     ->default('%'),
                             ]),
                     ])
-                    ->action(function ($data, DatabaseManagementService $service) use ($server) {
+                    ->action(function ($data, DatabaseManagementService $service, Component $livewire) use ($server) {
                         static::throttle(ResourceLimit::DatabaseCreate, $server);
 
                         $data['database'] ??= Str::random(12);
@@ -211,6 +217,8 @@ class DatabaseResource extends Resource
 
                         try {
                             $service->create($server, $data);
+
+                            $livewire->dispatch('refresh-sidebar');
 
                             Notification::make()
                                 ->title(trans('server/database.create_notification', ['database' => $data['database']]))
