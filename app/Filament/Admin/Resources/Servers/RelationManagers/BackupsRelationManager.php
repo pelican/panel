@@ -26,6 +26,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 
 /**
  * @method Server getOwnerRecord()
@@ -123,22 +124,31 @@ class BackupsRelationManager extends RelationManager
 
                         // The node reports this restore with the backup's uuid, like a restore of the backup
                         // into a new server on the same node, so only one of them may start at a time.
-                        $started = $restoreService->whileRestoring($backup, function () use ($restoreService, $log, $downloadLinkService, $daemonRepository, $backup, $server, $data) {
-                            if ($restoreService->isRestoringIntoNewServer($backup, $server->node_id)) {
-                                return false;
-                            }
+                        try {
+                            $started = $restoreService->whileRestoring($backup, function () use ($restoreService, $log, $downloadLinkService, $daemonRepository, $backup, $server, $data) {
+                                if ($restoreService->isRestoringIntoNewServer($backup, $server->node_id)) {
+                                    return false;
+                                }
 
-                            $log->transaction(function () use ($downloadLinkService, $daemonRepository, $backup, $server, $data) {
-                                $url = $downloadLinkService->handle($backup, user());
+                                $log->transaction(function () use ($downloadLinkService, $daemonRepository, $backup, $server, $data) {
+                                    $url = $downloadLinkService->handle($backup, user());
 
-                                // Mark the server right away so the Panel API blocks other actions against it.
-                                $server->update(['status' => ServerState::RestoringBackup]);
+                                    // Mark the server right away so the Panel API blocks other actions against it.
+                                    $server->update(['status' => ServerState::RestoringBackup]);
 
-                                $daemonRepository->setServer($server)->restore($backup, $url, $data['truncate']);
+                                    $daemonRepository->setServer($server)->restore($backup, $url, $data['truncate']);
+                                });
+
+                                return true;
                             });
-
-                            return true;
-                        });
+                        } catch (RequestException|ConnectionException $exception) {
+                            // The node refused the restore or could not be reached, the transaction rolled back the server's status.
+                            return Notification::make()
+                                ->title(trans('server/backup.actions.restore.notification_fail'))
+                                ->body($exception instanceof RequestException ? ($exception->response->json('error') ?? $exception->getMessage()) : $exception->getMessage())
+                                ->danger()
+                                ->send();
+                        }
 
                         if (!$started) {
                             return Notification::make()
