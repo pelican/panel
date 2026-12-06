@@ -46,6 +46,28 @@ it('can create an s3 backup host', function () {
     $this->assertDatabaseHas('backup_hosts', ['name' => 'S3 Host', 'schema' => 's3']);
 });
 
+it('gives the s3 configuration fields their default state once the schema is picked', function () {
+    livewire(CreateBackupHost::class)
+        ->set('data.schema', 's3')
+        ->assertSet('data.configuration.use_path_style_endpoint', false)
+        ->assertSet('data.configuration.use_presigned_requests', false)
+        ->fillForm([
+            'name' => 'S3 Host',
+            'configuration.region' => 'us-east-1',
+            'configuration.key' => 'test-key',
+            'configuration.secret' => 'test-secret',
+            'configuration.bucket' => 'test-bucket',
+            'configuration.endpoint' => 'https://s3.example.com',
+            'configuration.use_path_style_endpoint' => true,
+            'configuration.use_presigned_requests' => true,
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    expect(BackupHost::query()->where('name', 'S3 Host')->firstOrFail()->configuration)
+        ->toMatchArray(['use_path_style_endpoint' => true, 'use_presigned_requests' => true]);
+});
+
 it('validates required fields when creating a backup host', function () {
     livewire(CreateBackupHost::class)
         ->fillForm(['schema' => 's3'])
