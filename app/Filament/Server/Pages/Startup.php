@@ -23,6 +23,7 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Validator;
+use Throwable;
 
 class Startup extends ServerFormPage
 {
@@ -141,7 +142,15 @@ class Startup extends ServerFormPage
                                     ->afterStateUpdated(function ($state, ServerVariable $serverVariable, StartupVariable $component) {
                                         // Show the stored value again when the new one is refused, rather than leaving the refused value in the field.
                                         if (!$this->update($state, $serverVariable)) {
-                                            $component->state($serverVariable->variable_value);
+                                            // Read what is stored now, it may have changed since the page loaded; if the database
+                                            // can't be read, the value the page loaded is the best there is.
+                                            try {
+                                                $stored = $serverVariable->refresh()->variable_value;
+                                            } catch (Throwable) {
+                                                $stored = $serverVariable->variable_value;
+                                            }
+
+                                            $component->state($stored);
                                         }
                                     }),
                             ])
