@@ -47,6 +47,7 @@ use Filament\Tables\Table;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Request;
+use Livewire\Component;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Throwable;
 
@@ -116,6 +117,8 @@ class BackupResource extends Resource
         $server = Filament::getTenant();
 
         return $table
+            // Wings reports a backup as done in the background, so keep checking while one runs.
+            ->poll(fn () => $server->backups()->whereNull('completed_at')->exists() ? '5s' : null)
             ->columns([
                 TextColumn::make('name')
                     ->label(trans('server/backup.actions.create.name'))
@@ -271,7 +274,7 @@ class BackupResource extends Resource
                         ->modalDescription(fn (Backup $backup) => trans('server/backup.actions.delete.description', ['backup' => $backup->name]))
                         ->modalSubmitActionLabel(trans('server/backup.actions.delete.title'))
                         ->successNotificationTitle(null)
-                        ->action(function (Backup $backup, DeleteBackupService $deleteBackupService) {
+                        ->action(function (Backup $backup, DeleteBackupService $deleteBackupService, Component $livewire) {
                             try {
                                 $deleteBackupService->handle($backup);
 
@@ -293,6 +296,9 @@ class BackupResource extends Resource
                                 ->subject($backup)
                                 ->property(['name' => $backup->name, 'failed' => !$backup->is_successful])
                                 ->log();
+
+                            // The backup count is shown in the sidebar.
+                            $livewire->dispatch('refresh-sidebar');
                         })
                         ->visible(fn (Backup $backup) => $backup->status !== BackupStatus::InProgress),
                 ])->iconSize(IconSize::Large),
@@ -307,7 +313,7 @@ class BackupResource extends Resource
                     ->createAnother(false)
                     ->hiddenLabel()
                     ->successNotificationTitle(null)
-                    ->action(function (InitiateBackupService $initiateBackupService, $data) use ($server) {
+                    ->action(function (InitiateBackupService $initiateBackupService, $data, Component $livewire) use ($server) {
                         $action = $initiateBackupService
                             ->setIgnoredFiles(explode(PHP_EOL, $data['ignored'] ?? ''))
                             ->setIncludeConfig((bool) ($data['include_config'] ?? true));
@@ -323,6 +329,8 @@ class BackupResource extends Resource
                                 ->subject($backup)
                                 ->property(['name' => $backup->name, 'locked' => (bool) $data['is_locked']])
                                 ->log();
+
+                            $livewire->dispatch('refresh-sidebar');
 
                             return Notification::make()
                                 ->title(trans('server/backup.actions.create.notification_success'))
