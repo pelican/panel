@@ -42,4 +42,8 @@ it('refuses links that are not public', function (string $url) {
     'ipv6 loopback' => ['http://[::1]/hook'],
     'localhost' => ['http://localhost/hook'],
     'not http' => ['ftp://93.184.215.14/file'],
+    'encoded host' => ['https://%65xample.com/hook'],
+    'unicode host' => ['https://exämple.com/hook'],
+    'trailing dot' => ['https://example.com./hook'],
+    'ipv6 zone' => ['http://[fe80::1%25eth0]/hook'],
 ]);

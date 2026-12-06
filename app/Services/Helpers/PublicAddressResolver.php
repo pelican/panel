@@ -41,6 +41,12 @@ class PublicAddressResolver
         $port = parse_url($url, PHP_URL_PORT) ?? ($scheme === 'https' ? 443 : 80);
 
         $literal = filter_var($host, FILTER_VALIDATE_IP) !== false;
+
+        // Only a plain name, curl has to connect to exactly the name that was checked. An encoded,
+        // unicode or dot-terminated name may reach curl in another form and miss the entry.
+        if (!$literal && !preg_match('/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i', $host)) {
+            return null;
+        }
         $addresses = $literal ? [$host] : $this->lookup($host);
 
         if ($addresses === []) {
