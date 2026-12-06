@@ -568,6 +568,11 @@ class ListFiles extends ListRecords
                         try {
                             $this->getDaemonFileRepository()->pull($data['url'], $this->path);
                         } catch (RequestException|ConnectionException $exception) {
+                            // A refusal is about the link the user gave, only a node that can't be reached is worth logging.
+                            if ($exception instanceof ConnectionException) {
+                                report($exception);
+                            }
+
                             Notification::make()
                                 ->title(trans('server/file.actions.upload.pull_failed'))
                                 ->body($exception instanceof RequestException ? ($exception->response->json('error') ?? $exception->getMessage()) : $exception->getMessage())

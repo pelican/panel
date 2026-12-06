@@ -7,6 +7,7 @@ use App\Models\File;
 use App\Models\Server;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Livewire\Features\SupportTesting\Testable;
@@ -117,7 +118,7 @@ it('shows the error of the node when it refuses to download a file from a url', 
     [$user, $server] = generateTestAccount();
 
     Http::fake(fn (Request $request) => str($request->url())->contains('/files/pull')
-        ? Http::response(['error' => 'The node may not download from this address.'], 400)
+        ? Http::response(['error' => 'The node may not download from this address.'], 400, ['User-Agent' => "Pelican Wings/v1.0.0 (id:{$server->node->daemon_token_id})"])
         : Http::response([]));
     File::clearBootedModels();
     $this->actingAs($user);
@@ -125,7 +126,10 @@ it('shows the error of the node when it refuses to download a file from a url', 
 
     livewire(ListFiles::class)
         ->callAction(TestAction::make('uploadURL')->table(), ['url' => 'https://example.com/file.zip'])
-        ->assertNotified(trans('server/file.actions.upload.pull_failed'))
+        ->assertNotified(Notification::make()
+            ->title(trans('server/file.actions.upload.pull_failed'))
+            ->body('The node may not download from this address.')
+            ->danger())
         ->assertNoRedirect();
 
     $this->assertDatabaseMissing('activity_logs', ['event' => 'server:file.pull']);

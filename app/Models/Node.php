@@ -633,7 +633,8 @@ class Node extends Model implements Validatable
         });
 
         // A failure is only kept briefly, a node that was just set up or came back online shows up right away.
-        if (array_key_exists('exception', $information)) {
+        // The marker makes only the first read of a failure shorten it, later reads must not extend it again.
+        if (array_key_exists('exception', $information) && cache()->add("$key.failed", true, now()->addSeconds(5))) {
             cache()->put($key, $information, now()->addSeconds(5));
         }
 

@@ -12,6 +12,7 @@ use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Facades\Http;
 use Livewire\Features\SupportTesting\Testable;
 
 use function Pest\Livewire\livewire;
@@ -173,4 +174,23 @@ it('confirms that run now started the schedule', function () {
     livewire(EditSchedule::class, ['record' => $schedule->getRouteKey()])
         ->callAction('run_now')
         ->assertNotified(trans('server/schedule.run_now_started'));
+});
+
+it('says so when run now skips a schedule because the server is offline', function () {
+    Bus::fake();
+
+    [$user, $server] = generateTestAccount();
+    $schedule = Schedule::factory()->create(['server_id' => $server->id, 'only_when_online' => true]);
+    Task::factory()->create(['schedule_id' => $schedule->id, 'sequence_id' => 1, 'action' => 'command', 'payload' => 'say hi']);
+
+    Http::fake(['*' => Http::response(['state' => 'offline'], headers: ['User-Agent' => "Pelican Wings/v1.0.0 (id:{$server->node->daemon_token_id})"])]);
+
+    $this->actingAs($user);
+    Filament::setTenant($server);
+
+    livewire(EditSchedule::class, ['record' => $schedule->getRouteKey()])
+        ->callAction('run_now')
+        ->assertNotified(trans('server/schedule.run_now_skipped'));
+
+    Bus::assertNothingDispatched();
 });

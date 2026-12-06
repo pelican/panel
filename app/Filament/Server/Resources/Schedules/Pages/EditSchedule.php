@@ -70,17 +70,25 @@ class EditSchedule extends EditRecord
                 ->color(fn (Schedule $schedule) => $schedule->tasks->count() === 0 || $schedule->status === ScheduleStatus::Processing ? 'warning' : 'primary')
                 ->disabled(fn (Schedule $schedule) => $schedule->tasks->count() === 0 || $schedule->status === ScheduleStatus::Processing)
                 ->action(function (ProcessScheduleService $service, Schedule $schedule) {
-                    $service->handle($schedule, true);
+                    $started = $service->handle($schedule, true);
 
                     Activity::event('server:schedule.execute')
                         ->subject($schedule)
                         ->property('name', $schedule->name)
                         ->log();
 
-                    Notification::make()
-                        ->title(trans('server/schedule.run_now_started'))
-                        ->success()
-                        ->send();
+                    if ($started) {
+                        Notification::make()
+                            ->title(trans('server/schedule.run_now_started'))
+                            ->success()
+                            ->send();
+                    } else {
+                        Notification::make()
+                            ->title(trans('server/schedule.run_now_skipped'))
+                            ->body(trans('server/schedule.run_now_skipped_body'))
+                            ->warning()
+                            ->send();
+                    }
 
                     $this->fillForm();
                 }),

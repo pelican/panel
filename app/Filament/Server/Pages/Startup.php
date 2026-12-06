@@ -141,7 +141,7 @@ class Startup extends ServerFormPage
                                     ->afterStateUpdated(function ($state, ServerVariable $serverVariable, StartupVariable $component) {
                                         // Show the stored value again when the new one is refused, rather than leaving the refused value in the field.
                                         if (!$this->update($state, $serverVariable)) {
-                                            $component->state($serverVariable->refresh()->variable_value);
+                                            $component->state($serverVariable->variable_value);
                                         }
                                     }),
                             ])

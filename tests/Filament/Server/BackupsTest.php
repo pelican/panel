@@ -5,6 +5,7 @@ use App\Models\Backup;
 use App\Models\BackupHost;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Http;
 
 use function Pest\Livewire\livewire;
@@ -13,9 +14,10 @@ beforeEach(fn () => Filament::setCurrentPanel('server'));
 afterEach(fn () => Filament::setCurrentPanel(null));
 
 it('shows the error of the node when it refuses a restore', function () {
-    Http::fake(['*' => Http::response(['error' => 'The node refused this download link.'], 400)]);
-
     [$user, $server] = generateTestAccount();
+
+    // Wings identifies itself, otherwise the refusal is taken for a node that does not match.
+    Http::fake(['*' => Http::response(['error' => 'The node refused this download link.'], 400, ['User-Agent' => "Pelican Wings/v1.0.0 (id:{$server->node->daemon_token_id})"])]);
     $backup = Backup::factory()->create([
         'server_id' => $server->id,
         'backup_host_id' => BackupHost::factory()->create()->id,
@@ -28,7 +30,10 @@ it('shows the error of the node when it refuses a restore', function () {
 
     livewire(ListBackups::class)
         ->callAction(TestAction::make('exclude_restore')->table($backup), ['truncate' => false])
-        ->assertNotified(trans('server/backup.actions.restore.notification_fail'));
+        ->assertNotified(Notification::make()
+            ->title(trans('server/backup.actions.restore.notification_fail'))
+            ->body('The node refused this download link.')
+            ->danger());
 
     expect($server->refresh()->status)->toBeNull();
 });

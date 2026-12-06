@@ -18,9 +18,10 @@ class ProcessScheduleService
     public function __construct(private ConnectionInterface $connection, private Dispatcher $dispatcher, private DaemonServerRepository $serverRepository) {}
 
     /**
-     * Process a schedule and push the first task onto the queue worker.
+     * Process a schedule and push the first task onto the queue worker. Returns false
+     * when the run was skipped because the server is not online.
      */
-    public function handle(Schedule $schedule, bool $now = false): void
+    public function handle(Schedule $schedule, bool $now = false): bool
     {
         $task = $schedule->firstTask();
 
@@ -47,13 +48,13 @@ class ProcessScheduleService
                     Log::warning("Skipping schedule '{$schedule->name}' ({$schedule->id}) for server {$schedule->server->uuid}: server state is {$state->value}");
                     $job->failed();
 
-                    return;
+                    return false;
                 }
             } catch (Exception $exception) {
                 Log::warning("Skipping schedule '{$schedule->name}' ({$schedule->id}) for server {$schedule->server->uuid}: {$exception->getMessage()}");
                 $job->failed();
 
-                return;
+                return false;
             }
         }
 
@@ -70,5 +71,7 @@ class ProcessScheduleService
                 throw $exception;
             }
         }
+
+        return true;
     }
 }
