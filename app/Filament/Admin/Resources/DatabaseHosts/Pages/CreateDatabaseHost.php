@@ -74,7 +74,7 @@ class CreateDatabaseHost extends CreateRecord
                         ->dehydrated(false)
                         ->live()
                         ->columnSpanFull()
-                        ->afterStateUpdated(fn ($state, Set $set) => $state ? $set('panel_ip', gethostbyname(str(config('app.url'))->replace(['http:', 'https:', '/'], ''))) : '127.0.0.1'),
+                        ->afterStateUpdated(fn ($state, Set $set) => $set('panel_ip', $state ? gethostbyname((string) parse_url(config('app.url'), PHP_URL_HOST)) : '127.0.0.1')),
                     Hidden::make('panel_ip')
                         ->default('127.0.0.1')
                         ->dehydrated(false),
