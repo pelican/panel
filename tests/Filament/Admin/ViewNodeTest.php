@@ -168,6 +168,24 @@ it('keeps the real daemon token in the config preview on the edit page', functio
         ->assertSee($node->daemon_token);
 });
 
+it('shows the real daemon token on the view page to a user who may update the node', function () {
+    $node = Node::factory()->create();
+
+    [$editor] = generateTestAccount([]);
+    $editor->syncRoles(nodeRole('Node Editor', [
+        RolePermissionModels::Node->viewAny(),
+        RolePermissionModels::Node->view(),
+        RolePermissionModels::Node->update(),
+    ]));
+
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+    $this->actingAs($editor);
+    livewire(ViewNode::class, ['record' => $node->getKey()])
+        ->assertSuccessful()
+        ->assertSee($node->daemon_token)
+        ->assertSee($node->daemon_token_id);
+});
+
 it('shows the view row action only when the user cannot edit', function () {
     $node = Node::factory()->create();
 

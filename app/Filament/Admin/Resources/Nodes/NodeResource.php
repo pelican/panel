@@ -905,7 +905,8 @@ class NodeResource extends Resource
                     CodeEntry::make('config')
                         ->label('/etc/pelican/config.yml')
                         ->grammar(Grammar::Yaml)
-                        ->state(fn (Node $node, string $operation) => $node->getYamlConfiguration($operation === 'view'))
+                        // The token is only hidden from those who may not change the node, a root admin sees it on the view page too.
+                        ->state(fn (Node $node) => $node->getYamlConfiguration(!user()?->can('update', $node)))
                         ->copyable()
                         ->disabled()
                         ->columnSpanFull(),
