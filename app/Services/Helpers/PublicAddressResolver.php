@@ -57,9 +57,10 @@ class PublicAddressResolver
             return [];
         }
 
-        $address = str_contains($addresses[0], ':') ? "[{$addresses[0]}]" : $addresses[0];
+        // Every checked address, so curl can fall back to the next one when one can't be reached.
+        $addresses = array_map(fn (string $address) => str_contains($address, ':') ? "[$address]" : $address, $addresses);
 
-        return ["$host:$port:$address"];
+        return ["$host:$port:" . implode(',', $addresses)];
     }
 
     /**
