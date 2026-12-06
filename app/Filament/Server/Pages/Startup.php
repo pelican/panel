@@ -138,8 +138,11 @@ class Startup extends ServerFormPage
                             ->schema([
                                 StartupVariable::make('variable_value')
                                     ->fromRecord()
-                                    ->afterStateUpdated(function ($state, ServerVariable $serverVariable) {
-                                        $this->update($state, $serverVariable);
+                                    ->afterStateUpdated(function ($state, ServerVariable $serverVariable, StartupVariable $component) {
+                                        // Show the stored value again when the new one is refused, rather than leaving the refused value in the field.
+                                        if (!$this->update($state, $serverVariable)) {
+                                            $component->state($serverVariable->refresh()->variable_value);
+                                        }
                                     }),
                             ])
                             ->columnSpan(6),
@@ -162,14 +165,17 @@ class Startup extends ServerFormPage
         return parent::canAccess() && user()?->can(SubuserPermission::StartupRead, Filament::getTenant());
     }
 
-    public function update(null|string|bool $state, ServerVariable $serverVariable): void
+    /**
+     * Stores the new value of a startup variable, returns whether it was stored.
+     */
+    public function update(null|string|bool $state, ServerVariable $serverVariable): bool
     {
         abort_unless(user()?->can(SubuserPermission::StartupUpdate, $this->getRecord()), 403);
         abort_unless($serverVariable->server_id === $this->getRecord()->id, 403);
         abort_unless($serverVariable->variable->user_viewable, 403);
 
         if (!$serverVariable->variable->user_editable) {
-            return;
+            return false;
         }
 
         if (is_bool($state)) {
@@ -196,7 +202,7 @@ class Startup extends ServerFormPage
                     ->danger()
                     ->send();
 
-                return;
+                return false;
             }
 
             // A blank value is validated as null but stored as an empty string.
@@ -224,12 +230,16 @@ class Startup extends ServerFormPage
                 ->body(fn () => $original . ' -> ' . $new)
                 ->success()
                 ->send();
+
+            return true;
         } catch (Exception $e) {
             Notification::make()
                 ->title(trans('server/startup.fail', ['variable' => $serverVariable->variable->name]))
                 ->body($e->getMessage())
                 ->danger()
                 ->send();
+
+            return false;
         }
     }
 

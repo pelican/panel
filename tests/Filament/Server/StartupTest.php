@@ -220,3 +220,26 @@ it('only fills the startup form with the server attributes it shows', function (
         ->not->toContain('billing-1234')
         ->not->toContain('user:hash');
 });
+
+it('shows the stored value again when a new startup variable value is refused', function () {
+    [$user, $server] = generateTestAccount([SubuserPermission::StartupRead, SubuserPermission::StartupUpdate]);
+    $server->ensureVariablesExist();
+
+    /** @var ServerVariable $variable */
+    $variable = $server->serverVariables()->firstOrFail();
+    $variable->variable->update(['user_viewable' => true, 'user_editable' => true, 'rules' => ['required', 'string']]);
+    $variable->update(['variable_value' => 'alpha']);
+
+    $this->actingAs($user);
+    Filament::setTenant($server);
+
+    $path = "data.server_variables.record-$variable->id.variable_value";
+
+    livewire(Startup::class)
+        ->assertSet($path, 'alpha')
+        ->set($path, '')
+        ->assertNotified(trans('server/startup.validation_fail', ['variable' => $variable->variable->name]))
+        ->assertSet($path, 'alpha');
+
+    expect($variable->refresh()->variable_value)->toBe('alpha');
+});
