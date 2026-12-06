@@ -135,3 +135,42 @@ it('does not change tasks from an open tasks table once the permission to update
 
     expect($schedule->tasks()->orderBy('sequence_id')->pluck('payload')->all())->toBe(['say first', 'say second']);
 });
+
+it('tells the edit page when the tasks of a schedule change', function () {
+    [$table] = openTasksTable([SubuserPermission::ScheduleRead, SubuserPermission::ScheduleUpdate, SubuserPermission::ScheduleDelete, SubuserPermission::ControlConsole]);
+
+    $table
+        ->callAction(TestAction::make('create')->table(), ['action' => 'command', 'payload' => 'say second'])
+        ->assertDispatched('schedule-tasks-updated');
+});
+
+it('enables run now once the first task is added without reloading the page', function () {
+    [$user, $server] = generateTestAccount();
+    $schedule = Schedule::factory()->create(['server_id' => $server->id]);
+
+    $this->actingAs($user);
+    Filament::setTenant($server);
+
+    $page = livewire(EditSchedule::class, ['record' => $schedule->getRouteKey()])
+        ->assertActionDisabled('run_now');
+
+    Task::factory()->create(['schedule_id' => $schedule->id, 'sequence_id' => 1, 'action' => 'command', 'payload' => 'say hi']);
+
+    $page->dispatch('schedule-tasks-updated')
+        ->assertActionEnabled('run_now');
+});
+
+it('confirms that run now started the schedule', function () {
+    Bus::fake();
+
+    [$user, $server] = generateTestAccount();
+    $schedule = Schedule::factory()->create(['server_id' => $server->id]);
+    Task::factory()->create(['schedule_id' => $schedule->id, 'sequence_id' => 1, 'action' => 'command', 'payload' => 'say hi']);
+
+    $this->actingAs($user);
+    Filament::setTenant($server);
+
+    livewire(EditSchedule::class, ['record' => $schedule->getRouteKey()])
+        ->callAction('run_now')
+        ->assertNotified(trans('server/schedule.run_now_started'));
+});

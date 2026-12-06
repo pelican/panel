@@ -19,6 +19,7 @@ return [
     ],
     'no_tasks' => 'No Tasks',
     'run_now' => 'Run Now',
+    'run_now_started' => 'Schedule started',
     'online_only' => 'Only When Online',
     'last_run' => 'Last Run',
     'next_run' => 'Next Run',

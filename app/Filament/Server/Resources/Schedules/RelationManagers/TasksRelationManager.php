@@ -165,6 +165,8 @@ class TasksRelationManager extends RelationManager
                             ->subject($schedule)
                             ->property(['name' => $schedule->name, 'action' => $task->action, 'payload' => $task->payload])
                             ->log();
+
+                        $this->dispatch('schedule-tasks-updated');
                     }),
             ])
             ->headerActions([
@@ -191,6 +193,8 @@ class TasksRelationManager extends RelationManager
                             ->subject($schedule, $task)
                             ->property(['name' => $schedule->name, 'action' => $task->action, 'payload' => $task->payload])
                             ->log();
+
+                        $this->dispatch('schedule-tasks-updated');
                     }),
             ]);
     }

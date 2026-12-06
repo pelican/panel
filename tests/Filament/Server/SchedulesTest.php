@@ -291,3 +291,10 @@ it('flags an invalid custom cron field as soon as it changes', function () {
         ->fillForm(['cron_hour' => '23'])
         ->assertHasNoFormErrors(['cron_hour']);
 });
+
+it('opens the edit page after creating a schedule', function () {
+    livewire(CreateSchedule::class)
+        ->fillForm(['name' => 'Redirected schedule', 'frequency' => ScheduleFrequency::Minutes, 'interval_minutes' => 5])
+        ->call('create')
+        ->assertRedirect(EditSchedule::getUrl(['record' => Schedule::query()->where('name', 'Redirected schedule')->sole()]));
+});
