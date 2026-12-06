@@ -351,3 +351,14 @@ it('only offers mounts of accessible nodes when creating a server', function () 
         ->set('data.node_id', null)
         ->assertFormFieldExists('mounts', $offers([$unrestricted->id]));
 });
+
+it('asks for confirmation before suspending a server', function () {
+    $server = Server::factory()->create();
+
+    livewire(EditServer::class, ['record' => $server->getKey()])
+        ->mountAction(TestAction::make('exclude_toggle_suspend')->schemaComponent(true))
+        ->assertActionMounted(TestAction::make('exclude_toggle_suspend')->schemaComponent(true))
+        ->assertMountedActionModalSee(trans('admin/server.notifications.server_suspend_help'));
+
+    expect($server->refresh()->isSuspended())->toBeFalse();
+});
