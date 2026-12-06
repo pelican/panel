@@ -217,6 +217,8 @@ class BackupConfigResolver
                 ->withHeaders(['Range' => 'bytes=0-' . (self::MAX_READ_BYTES - 1)])
                 ->withOptions([
                     'allow_redirects' => false,
+                    // No proxy, it would look the host up itself and skip the address that was checked.
+                    'proxy' => '',
                     'curl' => [CURLOPT_RESOLVE => $resolve],
                     'sink' => $sink,
                     'on_headers' => function (ResponseInterface $response) use (&$successful) {

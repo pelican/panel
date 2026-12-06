@@ -26,7 +26,9 @@ class PublicAddressResolver
      */
     public function resolve(string $url): ?array
     {
-        if (!in_array(parse_url($url, PHP_URL_SCHEME), ['http', 'https'], true)) {
+        // Schemes are case-insensitive, HTTPS://example.com is the same link.
+        $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+        if (!in_array($scheme, ['http', 'https'], true)) {
             return null;
         }
 
@@ -36,7 +38,7 @@ class PublicAddressResolver
         }
 
         $host = trim($host, '[]');
-        $port = parse_url($url, PHP_URL_PORT) ?? (parse_url($url, PHP_URL_SCHEME) === 'https' ? 443 : 80);
+        $port = parse_url($url, PHP_URL_PORT) ?? ($scheme === 'https' ? 443 : 80);
 
         $literal = filter_var($host, FILTER_VALIDATE_IP) !== false;
         $addresses = $literal ? [$host] : $this->lookup($host);

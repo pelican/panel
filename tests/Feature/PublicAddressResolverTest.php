@@ -23,6 +23,11 @@ it('refuses a host name when any of its addresses is not public', function () {
     expect($resolver->resolve('https://mixed.example/hook'))->toBeNull();
 });
 
+it('accepts the scheme in any case', function () {
+    expect(app(PublicAddressResolver::class)->resolve('HTTPS://example.com/hook'))
+        ->toBe(['example.com:443:93.184.215.14']);
+});
+
 it('needs no pin for a public address', function (string $url) {
     expect(app(PublicAddressResolver::class)->resolve($url))->toBe([]);
 })->with([

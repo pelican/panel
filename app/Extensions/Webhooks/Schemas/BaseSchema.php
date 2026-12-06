@@ -114,7 +114,8 @@ abstract class BaseSchema implements WebhookSchemaInterface
         return Http::withHeaders($headers)
             ->timeout($this->getTimeout())
             ->withoutRedirecting()
-            ->withOptions(['curl' => [CURLOPT_RESOLVE => $resolve]])
+            // No proxy, it would look the host up itself and skip the address that was checked.
+            ->withOptions(['proxy' => '', 'curl' => [CURLOPT_RESOLVE => $resolve]])
             ->post($webhookConfiguration->endpoint, $payload);
     }
 
