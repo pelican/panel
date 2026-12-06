@@ -22,6 +22,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Throwable;
 
@@ -217,22 +218,25 @@ class Startup extends ServerFormPage
             // A blank value is validated as null but stored as an empty string.
             $new = $state ?? '';
 
-            ServerVariable::query()->updateOrCreate([
-                'server_id' => $this->getRecord()->id,
-                'variable_id' => $serverVariable->variable->id,
-            ], [
-                'variable_value' => $new,
-            ]);
+            // Together, so a failure leaves nothing stored and the result matches the database.
+            DB::transaction(function () use ($serverVariable, $original, $new) {
+                ServerVariable::query()->updateOrCreate([
+                    'server_id' => $this->getRecord()->id,
+                    'variable_id' => $serverVariable->variable->id,
+                ], [
+                    'variable_value' => $new,
+                ]);
 
-            if ($original !== $new) {
-                Activity::event('server:startup.edit')
-                    ->property([
-                        'variable' => $serverVariable->variable->env_variable,
-                        'old' => $original,
-                        'new' => $new,
-                    ])
-                    ->log();
-            }
+                if ($original !== $new) {
+                    Activity::event('server:startup.edit')
+                        ->property([
+                            'variable' => $serverVariable->variable->env_variable,
+                            'old' => $original,
+                            'new' => $new,
+                        ])
+                        ->log();
+                }
+            });
 
             Notification::make()
                 ->title(trans('server/startup.update', ['variable' => $serverVariable->variable->name]))

@@ -50,6 +50,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route as RouteFacade;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -570,7 +571,11 @@ class ListFiles extends ListRecords
                         } catch (RequestException|ConnectionException $exception) {
                             // A refusal is about the link the user gave, only a node that can't be reached is worth logging.
                             if ($exception instanceof ConnectionException) {
-                                report($exception);
+                                Log::error('Could not reach the node to pull a file.', [
+                                    'server' => $server->uuid,
+                                    'node' => $server->node_id,
+                                    'exception' => $exception,
+                                ]);
                             }
 
                             Notification::make()

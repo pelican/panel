@@ -243,3 +243,24 @@ it('shows the stored value again when a new startup variable value is refused', 
 
     expect($variable->refresh()->variable_value)->toBe('alpha');
 });
+
+it('does not keep a startup variable change when its activity cannot be logged', function () {
+    [$user, $server] = generateTestAccount([SubuserPermission::StartupRead, SubuserPermission::StartupUpdate]);
+    $server->ensureVariablesExist();
+
+    /** @var ServerVariable $variable */
+    $variable = $server->serverVariables()->firstOrFail();
+    $variable->variable->update(['user_viewable' => true, 'user_editable' => true, 'rules' => ['string']]);
+    $original = $variable->variable_value;
+
+    ActivityLog::creating(fn () => throw new RuntimeException('activity log unavailable'));
+
+    $this->actingAs($user);
+    Filament::setTenant($server);
+
+    livewire(Startup::class)
+        ->call('update', 'changed', $variable->id)
+        ->assertNotified(trans('server/startup.fail', ['variable' => $variable->variable->name]));
+
+    expect($variable->refresh()->variable_value)->toBe($original);
+});
