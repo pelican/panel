@@ -3,6 +3,7 @@
 use App\Enums\SubuserPermission;
 use App\Events\ActivityLogged;
 use App\Livewire\FileUploadManager;
+use App\Models\ActivityLog;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 
@@ -75,6 +76,24 @@ it('logs uploaded files against the server', function () {
         ->assertSuccessful();
 
     $this->assertActivityFor('server:files.uploaded', $user, $server);
+});
+
+it('describes uploaded files in the activity log', function () {
+    [$user, $server] = generateTestAccount();
+
+    $this->actingAs($user);
+
+    livewire(FileUploadManager::class)
+        ->call('logUploadedFiles', $server->uuid, ['foo.txt', 'bar.txt'], '/uploads');
+    livewire(FileUploadManager::class)
+        ->call('logUploadedFiles', $server->uuid, ['single.txt'], '/uploads');
+
+    $labels = ActivityLog::query()->where('event', 'server:files.uploaded')->oldest('id')->get()->map->getLabel();
+
+    expect($labels->all())->toBe([
+        'Uploaded <b>2</b> files to <b>/uploads/</b>',
+        'Uploaded <b>/uploads/single.txt</b>',
+    ]);
 });
 
 it('creates folders through the daemon and logs the activity', function () {
