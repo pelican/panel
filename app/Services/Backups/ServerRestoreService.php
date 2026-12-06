@@ -260,6 +260,8 @@ class ServerRestoreService
      * @param  Closure(): T  $callback
      * @return T
      *
+     * @param-immediately-invoked-callable $callback
+     *
      * @throws LockTimeoutException
      */
     public function whileRestoring(?Backup $backup, Closure $callback): mixed
