@@ -7,7 +7,7 @@ return [
     'name' => 'Name',
     'name_help' => 'Unique name used to separate this mount from another.',
     'source' => 'Source',
-    'source_help' => 'File path on the host system to mount to a container.',
+    'source_help' => 'File path on the host system to mount to a container. Wings only mounts paths listed under allowed_mounts in its config.yml, other paths are skipped.',
     'target' => 'Target',
     'target_help' => 'Where the mount will be accessible inside a container.',
     'read_only' => 'Read Only?',
