@@ -93,6 +93,18 @@ class WebhookControllerTest extends ApplicationApiIntegrationTestCase
         ]);
     }
 
+    public function test_it_rejects_an_endpoint_that_is_not_public(): void
+    {
+        $response = $this->postJson('/api/application/webhooks', [
+            'name' => 'Internal',
+            'endpoint' => 'http://127.0.0.1:8080/hook',
+            'events' => ['eloquent.created: ' . Server::class],
+        ]);
+
+        $response->assertStatus(Response::HTTP_UNPROCESSABLE_ENTITY);
+        $this->assertDatabaseMissing(WebhookConfiguration::class, ['name' => 'Internal']);
+    }
+
     public function test_it_rejects_an_unregistered_type(): void
     {
         $response = $this->postJson('/api/application/webhooks', [

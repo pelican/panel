@@ -5,8 +5,11 @@ namespace App\Extensions\Webhooks\Schemas;
 use App\Enums\TablerIcon;
 use App\Enums\WebhookScope;
 use App\Models\WebhookConfiguration;
+use App\Services\Helpers\PublicAddressResolver;
 use BackedEnum;
+use Exception;
 use Filament\Schemas\Components\Component;
+use Illuminate\Container\Container;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -101,8 +104,17 @@ abstract class BaseSchema implements WebhookSchemaInterface
      */
     public function deliver(WebhookConfiguration $webhookConfiguration, array $payload, array $headers): Response
     {
+        // Checked again on every delivery, and the request goes to the address that was checked.
+        $resolve = Container::getInstance()->make(PublicAddressResolver::class)->resolve($webhookConfiguration->endpoint);
+
+        if ($resolve === null) {
+            throw new Exception('The webhook endpoint does not point to a public address.');
+        }
+
         return Http::withHeaders($headers)
             ->timeout($this->getTimeout())
+            ->withoutRedirecting()
+            ->withOptions(['curl' => [CURLOPT_RESOLVE => [$resolve]]])
             ->post($webhookConfiguration->endpoint, $payload);
     }
 

@@ -79,6 +79,7 @@ return [
     'timezone' => 'The :attribute must be a valid zone.',
 
     'url' => 'The :attribute format is invalid.',
+    'public_url' => 'The :attribute must point to a public address.',
 
     /*
     |--------------------------------------------------------------------------

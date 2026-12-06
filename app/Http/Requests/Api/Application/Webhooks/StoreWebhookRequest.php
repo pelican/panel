@@ -6,6 +6,7 @@ use App\Enums\WebhookScope;
 use App\Facades\WebhookTypes;
 use App\Http\Requests\Api\Application\ApplicationApiRequest;
 use App\Models\WebhookConfiguration;
+use App\Rules\PublicUrl;
 use App\Services\Acl\Api\AdminAcl;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -73,7 +74,7 @@ class StoreWebhookRequest extends ApplicationApiRequest
         return [
             'name' => ['required', 'string', 'max:191'],
             'description' => ['nullable', 'string', 'max:191'],
-            'endpoint' => ['required', 'string', 'url', 'max:191'],
+            'endpoint' => ['required', 'string', 'url', 'max:191', new PublicUrl()],
             // Types are registered at runtime, so the allowed values depend on which plugins are loaded
             'type' => ['sometimes', 'string', Rule::in(array_keys(WebhookTypes::getOptions()))],
             'scope' => ['sometimes', Rule::enum(WebhookScope::class)],

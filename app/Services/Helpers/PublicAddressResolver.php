@@ -1,0 +1,68 @@
+<?php
+
+namespace App\Services\Helpers;
+
+/**
+ * Resolves the host of a link to the address the Panel connects to, for links that
+ * only lead to public addresses.
+ */
+class PublicAddressResolver
+{
+    /**
+     * Whether a link only points at public addresses.
+     */
+    public function isPublic(string $url): bool
+    {
+        return $this->resolve($url) !== null;
+    }
+
+    /**
+     * The curl resolve entry (host:port:address) for a link whose host only has
+     * public addresses, or null when it has none or any of them is not public.
+     * Connecting through the entry uses the address that was checked.
+     */
+    public function resolve(string $url): ?string
+    {
+        if (!in_array(parse_url($url, PHP_URL_SCHEME), ['http', 'https'], true)) {
+            return null;
+        }
+
+        $host = parse_url($url, PHP_URL_HOST);
+        if (!is_string($host) || $host === '') {
+            return null;
+        }
+
+        $host = trim($host, '[]');
+        $port = parse_url($url, PHP_URL_PORT) ?? (parse_url($url, PHP_URL_SCHEME) === 'https' ? 443 : 80);
+
+        $addresses = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : $this->lookup($host);
+
+        if ($addresses === []) {
+            return null;
+        }
+
+        foreach ($addresses as $address) {
+            // Global addresses only, which also leaves out shared (100.64.0.0/10) and
+            // benchmarking (198.18.0.0/15) ranges that are neither private nor reserved.
+            if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) === false) {
+                return null;
+            }
+        }
+
+        $address = str_contains($addresses[0], ':') ? "[{$addresses[0]}]" : $addresses[0];
+
+        return "$host:$port:$address";
+    }
+
+    /**
+     * The IPv4 and IPv6 addresses of a host name.
+     *
+     * @return string[]
+     */
+    protected function lookup(string $host): array
+    {
+        $records = @dns_get_record($host, DNS_A | DNS_AAAA) ?: [];
+
+        return array_values(array_filter(array_map(fn (array $record) => $record['ip'] ?? $record['ipv6'] ?? null, $records)));
+    }
+}

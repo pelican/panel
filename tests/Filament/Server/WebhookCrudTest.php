@@ -119,3 +119,26 @@ it('fills the payload fields when viewing a server webhook', function () {
             'content' => 'Valheim-Server: {{event}}',
         ]);
 });
+
+it('refuses a server webhook endpoint that does not point to a public address', function (string $endpoint) {
+    livewire(CreateWebhook::class)
+        ->fillForm([
+            'type' => 'collapsing',
+            'endpoint' => $endpoint,
+            'name' => 'Notifier',
+            'events' => ['server:power.start'],
+            'username' => 'Valheim-Server',
+            'content' => 'Valheim-Server: {{event}}',
+        ])
+        ->call('create')
+        ->assertHasFormErrors(['endpoint']);
+
+    expect(WebhookConfiguration::query()->count())->toBe(0);
+})->with([
+    'loopback' => ['http://127.0.0.1/hook'],
+    'private' => ['http://10.0.0.1/hook'],
+    'ipv6 loopback' => ['http://[::1]/hook'],
+    'link local' => ['http://169.254.169.254/latest/meta-data'],
+    'localhost' => ['http://localhost:8080/hook'],
+    'not a link' => ['file:///etc/passwd'],
+]);

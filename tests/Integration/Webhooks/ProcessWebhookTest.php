@@ -49,6 +49,30 @@ class ProcessWebhookTest extends IntegrationTestCase
         $this->assertNotNull(Webhook::query()->latest('id')->first()->successful_at);
     }
 
+    public function test_an_endpoint_that_is_not_public_is_not_delivered_to(): void
+    {
+        $webhook = $this->webhook(['endpoint' => 'http://127.0.0.1/hook']);
+
+        Http::fake();
+
+        ProcessWebhook::dispatchSync($webhook, self::EVENT, [['name' => 'Example']]);
+
+        Http::assertNothingSent();
+        $this->assertNull(Webhook::query()->latest('id')->first()->successful_at);
+    }
+
+    public function test_a_delivery_does_not_follow_redirects(): void
+    {
+        $webhook = $this->webhook();
+
+        Http::fake([$webhook->endpoint => Http::response(status: 302, headers: ['Location' => 'http://127.0.0.1/internal'])]);
+
+        ProcessWebhook::dispatchSync($webhook, self::EVENT, [['name' => 'Example']]);
+
+        Http::assertSentCount(1);
+        Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '127.0.0.1'));
+    }
+
     public function test_a_single_key_payload_is_delivered_intact(): void
     {
         $webhook = $this->webhook();

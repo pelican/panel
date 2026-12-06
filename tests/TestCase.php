@@ -3,6 +3,8 @@
 namespace App\Tests;
 
 use App\Helpers\ProcessEnv;
+use App\Services\Helpers\PublicAddressResolver;
+use App\Tests\Fakes\FakePublicAddressResolver;
 use App\Tests\Seeders\EggSeeder;
 use Carbon\CarbonImmutable;
 use Exception;
@@ -48,6 +50,9 @@ abstract class TestCase extends BaseTestCase
         // CI runs the test jobs without building the frontend, so rendered views
         // must not require a Vite manifest.
         $this->withoutVite();
+
+        // Host names are looked up without DNS, so links in tests resolve the same everywhere.
+        $this->app->instance(PublicAddressResolver::class, new FakePublicAddressResolver());
 
         $this->setKnownUuidFactory();
 
