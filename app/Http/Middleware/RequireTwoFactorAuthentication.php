@@ -14,17 +14,16 @@ class RequireTwoFactorAuthentication
 
     public const LEVEL_ADMIN = 1;
 
-    public const LEVEL_ALL = 2;
-
     /**
      * Determine whether the configured level requires this user to use 2FA.
+     * Unknown values are treated like "everyone", so a typo never disables enforcement.
      */
     public static function isRequiredFor(User $user): bool
     {
         return match ((int) config('panel.auth.2fa_required')) {
-            self::LEVEL_ADMIN => (bool) $user->isAdmin(),
-            self::LEVEL_ALL => true,
-            default => false,
+            self::LEVEL_NONE => false,
+            self::LEVEL_ADMIN => $user->isAdmin(),
+            default => true,
         };
     }
 
