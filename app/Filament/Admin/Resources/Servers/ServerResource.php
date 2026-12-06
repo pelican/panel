@@ -688,7 +688,7 @@ class ServerResource extends Resource
                         ])
                         // Always disabled (the egg is changed through the hint action), so only the current egg is needed
                         ->relationship('egg', 'name', fn (Builder $query, ?Server $record) => $query->whereKey($record?->egg_id))
-                        ->label(trans('admin/server.name'))
+                        ->label(trans('admin/server.egg'))
                         ->searchable()
                         ->preload()
                         ->required()

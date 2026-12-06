@@ -189,7 +189,9 @@ class DatabaseResource extends Resource
                                     ->columnSpan(2)
                                     ->required()
                                     ->placeholder(trans('server/database.database_host_select'))
-                                    ->options(fn () => $server->node->databaseHosts->mapWithKeys(fn (DatabaseHost $databaseHost) => [$databaseHost->id => $databaseHost->name])),
+                                    ->options(fn () => $server->node->databaseHosts->mapWithKeys(fn (DatabaseHost $databaseHost) => [$databaseHost->id => $databaseHost->name]))
+                                    // Nothing to choose with a single host.
+                                    ->default(fn () => $server->node->databaseHosts->count() === 1 ? $server->node->databaseHosts->first()->id : null),
                                 // The same rules as the client API: these values end up in statements run on the database host.
                                 TextInput::make('database')
                                     ->label(trans('server/database.name'))

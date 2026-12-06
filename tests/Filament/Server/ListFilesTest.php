@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\SubuserPermission;
+use App\Filament\Server\Resources\Files\Pages\EditFiles;
 use App\Filament\Server\Resources\Files\Pages\ListFiles;
 use App\Models\File;
 use App\Models\Server;
@@ -128,4 +129,17 @@ it('shows the error of the node when it refuses to download a file from a url', 
         ->assertNoRedirect();
 
     $this->assertDatabaseMissing('activity_logs', ['event' => 'server:file.pull']);
+});
+
+it('names the edited file in the page title', function () {
+    [$user, $server] = generateTestAccount();
+
+    Http::fake(['*' => Http::response('hello')]);
+    $this->actingAs($user);
+    Filament::setTenant($server);
+
+    $page = livewire(EditFiles::class, ['path' => 'config/server.properties'])
+        ->assertSuccessful();
+
+    expect($page->instance()->getTitle())->toBe('server.properties');
 });

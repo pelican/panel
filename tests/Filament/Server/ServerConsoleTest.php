@@ -1,6 +1,8 @@
 <?php
 
+use App\Enums\ContainerStatus;
 use App\Enums\SubuserPermission;
+use App\Filament\Server\Pages\Console;
 use App\Filament\Server\Widgets\ServerConsole;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Http;
@@ -102,3 +104,18 @@ it('encodes the server name for javascript in the console prompt', function (str
     'line break' => ["two\nlines"],
     'quote' => ["it's"],
 ]);
+
+it('starts the power buttons from the last reported state of the server', function () {
+    [$user, $server] = generateTestAccount();
+
+    $this->actingAs($user);
+    Filament::setTenant($server);
+
+    livewire(Console::class)->assertActionEnabled('start');
+
+    cache()->put("servers.$server->uuid.status", ContainerStatus::Running, now()->addSeconds(15));
+
+    livewire(Console::class)
+        ->assertActionDisabled('start')
+        ->assertActionEnabled('stop');
+});

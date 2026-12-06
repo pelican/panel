@@ -66,6 +66,17 @@ class EditFiles extends Page
     /** @var array<string, mixed>|null */
     public ?array $data = [];
 
+    public function getTitle(): string
+    {
+        // Shown in the browser tab, the page itself names the file in the editor's heading.
+        return basename($this->path);
+    }
+
+    public function getHeading(): string
+    {
+        return '';
+    }
+
     /**
      * @throws Throwable
      */

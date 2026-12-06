@@ -210,9 +210,15 @@ final class S3BackupSchema extends BackupAdapterSchema
                 ->required(),
             TextInput::make('configuration.key')
                 ->label(trans('admin/setting.backup.s3.access_key'))
+                ->password()
+                ->revealable()
+                ->autocomplete(false)
                 ->required(),
             TextInput::make('configuration.secret')
                 ->label(trans('admin/setting.backup.s3.secret_key'))
+                ->password()
+                ->revealable()
+                ->autocomplete(false)
                 ->required(),
             TextInput::make('configuration.bucket')
                 ->label(trans('admin/setting.backup.s3.bucket'))

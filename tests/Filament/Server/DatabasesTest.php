@@ -235,3 +235,11 @@ it('does not show unexpected errors to the user', function () {
             ->title(trans('server/database.create_notification_fail', ['database' => "s{$server->id}_broken"]))
             ->danger());
 });
+
+it('picks the database host when the node has only one', function () {
+    [, $host] = actingAsDatabaseCreator();
+
+    livewire(ListDatabases::class)
+        ->mountAction(TestAction::make('new')->table())
+        ->assertSchemaStateSet(['database_host_id' => $host->id], 'mountedActionSchema0');
+});

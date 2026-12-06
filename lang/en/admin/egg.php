@@ -37,7 +37,7 @@ return [
         'icon_updated' => 'Icon Updated',
     ],
     'export' => [
-        'modal' => 'How would you like to export :egg ?',
+        'modal' => 'How would you like to export :egg?',
         'as' => 'As .:format',
     ],
     'in_use' => 'In Use',

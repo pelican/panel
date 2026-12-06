@@ -96,6 +96,7 @@ class AllocationsRelationManager extends RelationManager
                     ->falseIcon(TablerIcon::LockOpen),
             ])
             ->emptyStateHeading(trans('admin/server.no_allocations'))
+            ->emptyStateDescription('')
             ->recordActions([
                 Action::make('make-primary')
                     ->authorize(fn (Allocation $allocation) => user()?->can('update', $allocation))
