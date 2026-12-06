@@ -14,13 +14,9 @@ class SetUpRequiredMultiFactorAuthentication extends BaseSetUpRequiredMultiFacto
         /** @var User $user */
         $user = Filament::auth()->user();
 
-        if (!RequireTwoFactorAuthentication::isRequiredFor($user)) {
-            $this->redirect(Filament::getUrl());
-
-            return;
+        if (!Filament::hasMultiFactorAuthentication() || !RequireTwoFactorAuthentication::isRequiredFor($user) || $this->isEnabled()) {
+            redirect()->intended(Filament::getUrl());
         }
-
-        parent::mount();
     }
 
     public function getSubheading(): string
