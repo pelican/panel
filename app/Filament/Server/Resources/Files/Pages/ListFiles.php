@@ -46,6 +46,8 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\PaginationMode;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route as RouteFacade;
@@ -562,12 +564,29 @@ class ListFiles extends ListRecords
                     ->action(function ($data) use ($server) {
                         static::throttle(ResourceLimit::FilePull, $server);
 
-                        $this->getDaemonFileRepository()->pull($data['url'], $this->path);
+                        try {
+                            $this->getDaemonFileRepository()->pull($data['url'], $this->path);
+                        } catch (RequestException|ConnectionException $exception) {
+                            Notification::make()
+                                ->title(trans('server/file.actions.upload.pull_failed'))
+                                ->body($exception instanceof RequestException ? ($exception->response->json('error') ?? $exception->getMessage()) : $exception->getMessage())
+                                ->danger()
+                                ->send();
+
+                            return;
+                        }
 
                         Activity::event('server:file.pull')
                             ->property('url', $data['url'])
                             ->property('directory', $this->path)
                             ->log();
+
+                        // The node downloads the file in the background, so it is usually not there yet.
+                        Notification::make()
+                            ->title(trans('server/file.actions.upload.pull_started'))
+                            ->body(trans('server/file.actions.upload.pull_started_body'))
+                            ->success()
+                            ->send();
 
                         $this->refreshPage();
                     })

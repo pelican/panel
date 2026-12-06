@@ -98,3 +98,34 @@ it('lets a subuser with file.create unarchive files', function () {
     Http::assertSent(fn (Request $request) => str($request->url())->endsWith("/api/servers/$server->uuid/files/decompress")
         && $request['file'] === 'world.zip');
 });
+
+it('tells the user when the node starts downloading a file from a url', function () {
+    [$user, $server] = generateTestAccount();
+
+    Http::fake(['*' => Http::response([])]);
+    File::clearBootedModels();
+    $this->actingAs($user);
+    Filament::setTenant($server);
+
+    livewire(ListFiles::class)
+        ->callAction(TestAction::make('uploadURL')->table(), ['url' => 'https://example.com/file.zip'])
+        ->assertNotified(trans('server/file.actions.upload.pull_started'));
+});
+
+it('shows the error of the node when it refuses to download a file from a url', function () {
+    [$user, $server] = generateTestAccount();
+
+    Http::fake(fn (Request $request) => str($request->url())->contains('/files/pull')
+        ? Http::response(['error' => 'The node may not download from this address.'], 400)
+        : Http::response([]));
+    File::clearBootedModels();
+    $this->actingAs($user);
+    Filament::setTenant($server);
+
+    livewire(ListFiles::class)
+        ->callAction(TestAction::make('uploadURL')->table(), ['url' => 'https://example.com/file.zip'])
+        ->assertNotified(trans('server/file.actions.upload.pull_failed'))
+        ->assertNoRedirect();
+
+    $this->assertDatabaseMissing('activity_logs', ['event' => 'server:file.pull']);
+});
