@@ -15,6 +15,8 @@ it('checks wings compatibility against the configured minimum', function (string
     expect(app(SoftwareVersionService::class)->isCompatibleWings($version))->toBe($expected);
 })->with([
     'develop' => ['develop', true],
+    'untagged source build' => ['dev-local', true],
+    'commit build' => ['0a1b2c3', true],
     'equal to minimum' => ['1.0.0', true],
     'newer patch' => ['1.0.1', true],
     'newer major' => ['2.0.0', true],
