@@ -6,11 +6,13 @@ use App\Extensions\Webhooks\Schemas\BaseSchema;
 use App\Extensions\Webhooks\WebhookTypeService;
 use App\Filament\Admin\Resources\Webhooks\Pages\CreateWebhookConfiguration;
 use App\Filament\Admin\Resources\Webhooks\Pages\EditWebhookConfiguration;
+use App\Filament\Admin\Resources\Webhooks\Pages\ListWebhookConfigurations;
 use App\Filament\Admin\Resources\Webhooks\Pages\ViewWebhookConfiguration;
 use App\Models\Role;
 use App\Models\Server;
 use App\Models\WebhookConfiguration;
 use Filament\Actions\DeleteAction;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
 use Spatie\Permission\Models\Permission;
@@ -120,4 +122,23 @@ it('non root admin without permission cannot create webhook configurations', fun
 
     $this->actingAs($user);
     livewire(CreateWebhookConfiguration::class)->assertForbidden();
+});
+
+it('does not copy a webhook whose endpoint is not public', function () {
+    $webhookConfig = WebhookConfiguration::factory()->create(['endpoint' => 'http://127.0.0.1/hook']);
+
+    livewire(ListWebhookConfigurations::class)
+        ->callAction(TestAction::make('replicate')->table($webhookConfig))
+        ->assertNotified(trans('validation.public_url', ['attribute' => trans('admin/webhook.endpoint')]));
+
+    expect(WebhookConfiguration::query()->count())->toBe(1);
+});
+
+it('copies a webhook with a public endpoint', function () {
+    $webhookConfig = WebhookConfiguration::factory()->create(['endpoint' => 'https://example.com/hook']);
+
+    livewire(ListWebhookConfigurations::class)
+        ->callAction(TestAction::make('replicate')->table($webhookConfig));
+
+    expect(WebhookConfiguration::query()->count())->toBe(2);
 });

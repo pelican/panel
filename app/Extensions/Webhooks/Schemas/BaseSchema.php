@@ -114,7 +114,7 @@ abstract class BaseSchema implements WebhookSchemaInterface
         return Http::withHeaders($headers)
             ->timeout($this->getTimeout())
             ->withoutRedirecting()
-            ->withOptions(['curl' => [CURLOPT_RESOLVE => [$resolve]]])
+            ->withOptions(['curl' => [CURLOPT_RESOLVE => $resolve]])
             ->post($webhookConfiguration->endpoint, $payload);
     }
 

@@ -17,11 +17,14 @@ class PublicAddressResolver
     }
 
     /**
-     * The curl resolve entry (host:port:address) for a link whose host only has
+     * The curl resolve entries (host:port:address) for a link whose host only has
      * public addresses, or null when it has none or any of them is not public.
-     * Connecting through the entry uses the address that was checked.
+     * Connecting through them uses the address that was checked. A link to an
+     * address rather than a host name needs no entry, there is nothing to look up.
+     *
+     * @return string[]|null
      */
-    public function resolve(string $url): ?string
+    public function resolve(string $url): ?array
     {
         if (!in_array(parse_url($url, PHP_URL_SCHEME), ['http', 'https'], true)) {
             return null;
@@ -35,7 +38,8 @@ class PublicAddressResolver
         $host = trim($host, '[]');
         $port = parse_url($url, PHP_URL_PORT) ?? (parse_url($url, PHP_URL_SCHEME) === 'https' ? 443 : 80);
 
-        $addresses = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : $this->lookup($host);
+        $literal = filter_var($host, FILTER_VALIDATE_IP) !== false;
+        $addresses = $literal ? [$host] : $this->lookup($host);
 
         if ($addresses === []) {
             return null;
@@ -49,9 +53,13 @@ class PublicAddressResolver
             }
         }
 
+        if ($literal) {
+            return [];
+        }
+
         $address = str_contains($addresses[0], ':') ? "[{$addresses[0]}]" : $addresses[0];
 
-        return "$host:$port:$address";
+        return ["$host:$port:$address"];
     }
 
     /**

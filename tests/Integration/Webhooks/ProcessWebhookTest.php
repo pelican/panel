@@ -65,12 +65,28 @@ class ProcessWebhookTest extends IntegrationTestCase
     {
         $webhook = $this->webhook();
 
-        Http::fake([$webhook->endpoint => Http::response(status: 302, headers: ['Location' => 'http://127.0.0.1/internal'])]);
+        // The target is faked too, so following the redirect would show up as a second request.
+        Http::fake([
+            $webhook->endpoint => Http::response(status: 302, headers: ['Location' => 'http://127.0.0.1/internal']),
+            'http://127.0.0.1/internal' => Http::response(),
+        ]);
 
         ProcessWebhook::dispatchSync($webhook, self::EVENT, [['name' => 'Example']]);
 
         Http::assertSentCount(1);
         Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '127.0.0.1'));
+    }
+
+    public function test_a_public_ipv6_endpoint_is_delivered_to(): void
+    {
+        $webhook = $this->webhook(['endpoint' => 'http://[2606:4700::1111]/hook']);
+
+        Http::fake(['*' => Http::response()]);
+
+        ProcessWebhook::dispatchSync($webhook, self::EVENT, [['name' => 'Example']]);
+
+        Http::assertSentCount(1);
+        $this->assertNotNull(Webhook::query()->latest('id')->first()->successful_at);
     }
 
     public function test_a_single_key_payload_is_delivered_intact(): void

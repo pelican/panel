@@ -14,6 +14,7 @@ use App\Livewire\AlertBanner;
 use App\Models\Server;
 use App\Models\WebhookConfiguration;
 use App\Rules\PublicUrl;
+use App\Services\Helpers\PublicAddressResolver;
 use App\Traits\Filament\CanCustomizePages;
 use App\Traits\Filament\CanCustomizeRelations;
 use App\Traits\Filament\CanModifyForm;
@@ -28,6 +29,7 @@ use Filament\Actions\ViewAction;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
@@ -122,6 +124,19 @@ class WebhookResource extends Resource
                     ->tooltip(trans('filament-actions::replicate.single.label'))
                     ->modal(false)
                     ->excludeAttributes(['created_at', 'updated_at'])
+                    // A copy is saved without the form, so check the endpoint like the form does.
+                    ->before(function (ReplicateAction $action, WebhookConfiguration $record, PublicAddressResolver $resolver) {
+                        if ($resolver->isPublic($record->endpoint)) {
+                            return;
+                        }
+
+                        Notification::make()
+                            ->title(trans('validation.public_url', ['attribute' => trans('admin/webhook.endpoint')]))
+                            ->danger()
+                            ->send();
+
+                        $action->cancel();
+                    })
                     ->beforeReplicaSaved(fn (WebhookConfiguration $replica) => $replica->name .= ' Copy ' . now()->format('Y-m-d H:i:s'))
                     ->successRedirectUrl(fn (WebhookConfiguration $replica) => EditWebhookConfiguration::getUrl(['record' => $replica])),
             ])

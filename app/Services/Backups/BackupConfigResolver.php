@@ -197,9 +197,10 @@ class BackupConfigResolver
      * once enough of it has arrived. Returns the bytes read, null when the link
      * gave nothing usable, or the location of a redirect.
      *
+     * @param  string[]  $resolve
      * @return string|array{location: string}|null
      */
-    private function readExternalOnce(string $url, string $resolve, float $timeout): string|array|null
+    private function readExternalOnce(string $url, array $resolve, float $timeout): string|array|null
     {
         $sink = fopen('php://temp', 'w+b');
         if ($sink === false) {
@@ -216,7 +217,7 @@ class BackupConfigResolver
                 ->withHeaders(['Range' => 'bytes=0-' . (self::MAX_READ_BYTES - 1)])
                 ->withOptions([
                     'allow_redirects' => false,
-                    'curl' => [CURLOPT_RESOLVE => [$resolve]],
+                    'curl' => [CURLOPT_RESOLVE => $resolve],
                     'sink' => $sink,
                     'on_headers' => function (ResponseInterface $response) use (&$successful) {
                         $status = $response->getStatusCode();
@@ -256,10 +257,12 @@ class BackupConfigResolver
     }
 
     /**
-     * The curl resolve entry (host:port:address) for a link whose host only has
+     * The curl resolve entries (host:port:address) for a link whose host only has
      * public addresses, or null when it has none or any of them is not public.
+     *
+     * @return string[]|null
      */
-    private function publicAddress(string $url): ?string
+    private function publicAddress(string $url): ?array
     {
         return $this->publicAddressResolver->resolve($url);
     }
