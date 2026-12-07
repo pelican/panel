@@ -6,6 +6,7 @@ use App\Enums\CustomizationKey;
 use App\Enums\TablerIcon;
 use App\Filament\Components\Actions\CopyAction;
 use App\Livewire\Passkeys;
+use Carbon\CarbonInterface;
 use Filament\Actions\Action;
 use Filament\Actions\AssociateAction;
 use Filament\Actions\CreateAction;
@@ -64,7 +65,10 @@ class FilamentServiceProvider extends ServiceProvider
 
         $appName = config('app.name', 'Pelican');
 
-        if (strtolower($appName) !== 'pelican') {
+        if (config('panel.demo')) {
+            $time = now()->setMinute(0)->addHour()->diffForHumans(syntax: CarbonInterface::DIFF_ABSOLUTE);
+            $appName = "{$appName} - Reset in {$time}";
+        } elseif (strtolower($appName) !== 'pelican') {
             $appName = "{$appName} - Powered by Pelican";
         }
 
