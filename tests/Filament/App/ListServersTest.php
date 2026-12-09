@@ -164,6 +164,14 @@ it('empties a server card once the viewer is removed from the server', function 
         ->assertSuccessful()
         ->assertSee($server->name);
 
+    // Livewire only lets a placeholder load itself, so load it like the browser does before refreshing the card.
+    if ($lazy) {
+        preg_match("/__lazyLoad\('([^']+)'\)/", html_entity_decode($card->html()), $matches);
+
+        $card->call('__lazyLoad', $matches[1])
+            ->assertSee($server->name);
+    }
+
     Subuser::query()->where('user_id', $user->id)->where('server_id', $server->id)->delete();
     $server->update(['name' => 'renamed after removal']);
 
@@ -174,6 +182,25 @@ it('empties a server card once the viewer is removed from the server', function 
         // The dashboard grid hides the card's cell by this attribute.
         ->assertSeeHtml('data-inaccessible-server');
 })->with([false, true]);
+
+it('empties a lazy server card when the viewer is removed before it loads', function () {
+    Http::fake(['*' => Http::response(['state' => 'running', 'utilization' => []])]);
+
+    [$user, $server] = generateTestAccount([SubuserPermission::WebsocketConnect]);
+
+    $this->actingAs($user);
+
+    $card = livewire(ServerEntry::class, ['server' => $server, 'lazy' => true]);
+
+    preg_match("/__lazyLoad\('([^']+)'\)/", html_entity_decode($card->html()), $matches);
+
+    Subuser::query()->where('user_id', $user->id)->where('server_id', $server->id)->delete();
+
+    $card->call('__lazyLoad', $matches[1])
+        ->assertSuccessful()
+        ->assertDontSeeHtml('wire:poll')
+        ->assertSeeHtml('data-inaccessible-server');
+});
 
 it('keeps refreshing a server card while the viewer has access to the server', function () {
     Http::fake(['*' => Http::response(['state' => 'running', 'utilization' => []])]);
