@@ -19,7 +19,7 @@ class ServerEntry extends Component
 
     /**
      * The snapshot only holds the server id and access can be taken away while the dashboard is open, so it is checked
-     * on every render. Livewire skips the lifecycle hooks for a card that was not lazy loaded yet, but never the render.
+     * on every render, including the one that lazy loads the card.
      */
     public function render(): View|string
     {
