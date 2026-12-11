@@ -12,17 +12,14 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('backup_host_node', function (Blueprint $table) {
-            $table->primary('node_id');
-        });
+        // Each step checks whether it already ran, so a migration that failed halfway can be run again.
+        $this->addPrimary('backup_host_node', ['node_id']);
+        $this->addPrimary('node_role', ['node_id', 'role_id']);
+        $this->addPrimary('sessions', ['id']);
 
-        Schema::table('node_role', function (Blueprint $table) {
-            $table->primary(['node_id', 'role_id']);
-        });
-
-        Schema::table('sessions', function (Blueprint $table) {
-            $table->primary('id');
-        });
+        if ($this->hasPrimary('password_resets')) {
+            return;
+        }
 
         // Only the newest token per email is ever valid, so older duplicates can go.
         $duplicates = DB::table('password_resets')
@@ -42,15 +39,30 @@ return new class extends Migration
             }
         }
 
-        Schema::table('password_resets', function (Blueprint $table) {
-            $table->primary('email');
-        });
+        $this->addPrimary('password_resets', ['email']);
     }
 
     public function down(): void
     {
         foreach (['backup_host_node', 'node_role', 'sessions', 'password_resets'] as $name) {
-            Schema::table($name, fn (Blueprint $table) => $table->dropPrimary());
+            if ($this->hasPrimary($name)) {
+                Schema::table($name, fn (Blueprint $table) => $table->dropPrimary());
+            }
         }
+    }
+
+    /** @param  string[]  $columns */
+    private function addPrimary(string $table, array $columns): void
+    {
+        if ($this->hasPrimary($table)) {
+            return;
+        }
+
+        Schema::table($table, fn (Blueprint $blueprint) => $blueprint->primary($columns));
+    }
+
+    private function hasPrimary(string $table): bool
+    {
+        return collect(Schema::getIndexes($table))->contains('primary', true);
     }
 };
