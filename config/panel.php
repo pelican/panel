@@ -6,6 +6,10 @@ return [
     // Never enable this on a real panel.
     'demo' => env('PANEL_DEMO', false),
 
+    // Never write to the .env file, for setups where it is managed outside the panel.
+    // The settings page and anything else that would change .env are disabled.
+    'env_read_only' => env('PANEL_ENV_READ_ONLY', false),
+
     'auth' => [
         '2fa_required' => env('APP_2FA_REQUIRED', 0),
         // Signed-in devices that haven't been used for this many days are signed out. 0 (the default) disables it.

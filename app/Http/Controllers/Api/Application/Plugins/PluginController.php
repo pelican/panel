@@ -215,6 +215,10 @@ class PluginController extends ApplicationApiController
      */
     public function hub(UpdateHubCredentialsRequest $request): Response
     {
+        if (!$this->environmentIsWritable()) {
+            abort(409, trans('admin/setting.env_read_only'));
+        }
+
         $values = [
             'PANEL_PLUGIN_HUB_URL' => rtrim($request->string('hub_url')->toString(), '/'),
             'PANEL_PLUGIN_HUB_API_KEY' => $request->string('api_key')->toString(),
