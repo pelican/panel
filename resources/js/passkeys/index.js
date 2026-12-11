@@ -6,7 +6,8 @@ window.registerPasskey = async function (name) {
 
 window.authenticateWithPasskey = async function () {
     try {
-        const response = await Passkeys.verify();
+        const remember = document.querySelector('input.fi-checkbox-input[type="checkbox"]')?.checked ?? false;
+        const response = await Passkeys.verify({ remember });
         if (response?.redirect) {
             window.location.href = response.redirect;
         }
