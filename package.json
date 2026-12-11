@@ -8,9 +8,9 @@
     "devDependencies": {
         "@tailwindcss/vite": "^4.3.5",
         "laravel-vite-plugin": "^3.2.1",
-        "prettier": "^3.10.1",
+        "prettier": "^3.10.2",
         "tailwindcss": "^4.3.0",
-        "vite": "^8.4.0"
+        "vite": "^8.4.2"
     },
     "dependencies": {
         "@laravel/passkeys": "^0.4.1",
