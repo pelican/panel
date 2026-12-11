@@ -105,6 +105,19 @@ it('encodes the server name for javascript in the console prompt', function (str
     'quote' => ["it's"],
 ]);
 
+// Back/forward restores the page from Livewire's snapshot with the old terminal still in it.
+it('clears a restored terminal before opening a new one', function () {
+    [$user, $server] = generateTestAccount();
+
+    $this->actingAs($user);
+    Filament::setTenant($server);
+
+    $script = collect(livewire(ServerConsole::class, ['server' => $server, 'user' => $user])->effects['scripts'] ?? [])
+        ->first(fn (string $script) => str_contains($script, 'terminal.open('));
+
+    expect($script)->toMatch('/terminalElement\.replaceChildren\(\);\s*terminal\.open\(terminalElement\);/');
+});
+
 it('starts the power buttons from the last reported state of the server', function () {
     [$user, $server] = generateTestAccount();
 

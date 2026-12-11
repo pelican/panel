@@ -114,7 +114,11 @@
         terminal.loadAddon(searchAddonBar);
         terminal.loadAddon(webglAddon);
 
-        terminal.open(document.getElementById('terminal'));
+        // Back/forward restores this page from Livewire's snapshot, which still holds the
+        // previous terminal's markup; clear it or the new terminal opens underneath it.
+        const terminalElement = document.getElementById('terminal');
+        terminalElement.replaceChildren();
+        terminal.open(terminalElement);
 
         fitAddon.fit(); // Fixes SPA issues.
 
