@@ -9,6 +9,7 @@ use App\Filament\Admin\Resources\Plugins\PluginResource;
 use App\Models\Plugin;
 use App\Models\Role;
 use App\Services\Helpers\PluginService;
+use App\Services\Helpers\ThemeService;
 use App\Tests\Integration\IntegrationTestCase;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -35,9 +36,10 @@ class PluginEnableActionTest extends IntegrationTestCase
         parent::tearDown();
     }
 
-    private function enableAction(PluginCategory $category, string $class = 'Missing', bool $anyThemeEnabled = false): Action
+    private function enableAction(PluginCategory $category, string $class = 'Missing', bool $anyThemeEnabled = false, bool $envWritable = true): Action
     {
         $this->mock(PluginService::class)->allows('hasAnyThemeEnabled')->andReturn($anyThemeEnabled);
+        $this->partialMock(ThemeService::class)->allows('environmentIsWritable')->andReturn($envWritable);
 
         $plugin = (new Plugin())->forceFill([
             'id' => 'fake',
@@ -76,6 +78,13 @@ class PluginEnableActionTest extends IntegrationTestCase
 
         $this->assertTrue($action->shouldOpenModal());
         $this->assertFalse($action->isConfirmationRequired());
+    }
+
+    public function test_a_switchable_theme_enables_without_a_modal_when_the_environment_is_read_only(): void
+    {
+        $action = $this->enableAction(PluginCategory::Theme, class: 'SwitchableTheme', anyThemeEnabled: true, envWritable: false);
+
+        $this->assertFalse($action->shouldOpenModal());
     }
 }
 

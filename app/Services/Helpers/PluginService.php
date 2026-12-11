@@ -566,6 +566,10 @@ class PluginService
     {
         $themeService = $this->app->make(ThemeService::class);
 
+        if (!$themeService->environmentIsWritable()) {
+            return;
+        }
+
         if ($themeService->getDefaultThemeId() === (is_string($plugin) ? $plugin : $plugin->id)) {
             $themeService->setDefaultTheme(ThemeService::None);
         }

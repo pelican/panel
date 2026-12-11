@@ -50,7 +50,6 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Notification as MailNotification;
 use Illuminate\Support\Str;
@@ -138,11 +137,6 @@ class Settings extends Page implements HasSchemas
                     fn () => $this->getTabs(),
                 )),
         ];
-    }
-
-    protected function environmentIsWritable(): bool
-    {
-        return is_writable(App::environmentFilePath());
     }
 
     /**

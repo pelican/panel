@@ -46,6 +46,19 @@ class PluginHubCredentialsTest extends ApplicationApiIntegrationTestCase
         $this->assertStringContainsString('APP_NAME=Pelican', $env);
     }
 
+    public function test_refuses_when_the_environment_is_read_only(): void
+    {
+        config()->set('panel.env_read_only', true);
+        $this->createNewDefaultApiKey($this->getApiUser(), [Plugin::RESOURCE_NAME => AdminAcl::READ | AdminAcl::WRITE]);
+
+        $this->putJson('/api/application/plugins/hub', [
+            'hub_url' => 'https://pelican.dev/',
+            'api_key' => 'pnl_abc123XYZ',
+        ])->assertStatus(Response::HTTP_CONFLICT);
+
+        $this->assertSame("APP_NAME=Pelican\n", File::get($this->envDir->path('.env')));
+    }
+
     public function test_clears_cached_update_checks_so_betas_show_up_immediately(): void
     {
         File::ensureDirectoryExists(plugin_path('test-hub-cache'));

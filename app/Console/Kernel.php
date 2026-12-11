@@ -34,39 +34,42 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
+        // Tasks use onOneServer() so they run once when several app servers share a cache.
         if (config('cache.default') === 'redis') {
             // https://laravel.com/docs/10.x/upgrade#redis-cache-tags
             // This only needs to run when using redis. anything else throws an error.
-            $schedule->command('cache:prune-stale-tags')->hourly();
+            $schedule->command('cache:prune-stale-tags')->hourly()->onOneServer();
         }
 
         // Execute scheduled commands for servers every minute, as if there was a normal cron running.
-        $schedule->command(ProcessRunnableCommand::class)->everyMinute()->withoutOverlapping(10);
+        $schedule->command(ProcessRunnableCommand::class)->everyMinute()->withoutOverlapping(10)->onOneServer();
 
-        $schedule->command(AdvanceTransferBatchesCommand::class)->everyMinute();
+        $schedule->command(AdvanceTransferBatchesCommand::class)->everyMinute()->onOneServer();
 
+        // Local files, so this one runs on every app server.
         $schedule->command(CleanServiceBackupFilesCommand::class)->daily();
-        $schedule->command(PruneImagesCommand::class)->daily();
+        $schedule->command(PruneImagesCommand::class)->daily()->onOneServer();
 
-        $schedule->command(CheckEggUpdatesCommand::class)->daily();
-        $schedule->command(UpdateEggIndexCommand::class)->daily();
+        $schedule->command(CheckEggUpdatesCommand::class)->daily()->onOneServer();
+        $schedule->command(UpdateEggIndexCommand::class)->daily()->onOneServer();
 
         if (config('backups.prune_age')) {
             // Every 30 minutes, run the backup pruning command so that any abandoned backups can be deleted.
-            $schedule->command(PruneOrphanedBackupsCommand::class)->everyThirtyMinutes();
+            $schedule->command(PruneOrphanedBackupsCommand::class)->everyThirtyMinutes()->onOneServer();
         }
 
         if (config('activity.prune_days')) {
-            $schedule->command(PruneCommand::class, ['--model' => [ActivityLog::class]])->daily();
+            $schedule->command(PruneCommand::class, ['--model' => [ActivityLog::class]])->daily()->onOneServer();
         }
 
         if (config('panel.webhook.prune_days')) {
-            $schedule->command(PruneCommand::class, ['--model' => [Webhook::class]])->daily();
+            $schedule->command(PruneCommand::class, ['--model' => [Webhook::class]])->daily()->onOneServer();
         }
 
         // Clean up signed-in devices that expired or were inactive for too long.
-        $schedule->command(PruneCommand::class, ['--model' => [UserSession::class]])->daily();
+        $schedule->command(PruneCommand::class, ['--model' => [UserSession::class]])->daily()->onOneServer();
 
+        // Health results and heartbeats live in each server's local cache, so these run everywhere.
         $schedule->command(ScheduleCheckHeartbeatCommand::class)->everyMinute();
         $schedule->command(DispatchQueueCheckJobsCommand::class)->everyMinute();
         $schedule->command(RunHealthChecksCommand::class)->everyFiveMinutes();

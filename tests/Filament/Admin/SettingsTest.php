@@ -133,6 +133,27 @@ it('is read only when the environment file is not writable', function () {
     }
 });
 
+it('is read only when PANEL_ENV_READ_ONLY is set', function () {
+    $path = sys_get_temp_dir().'/pelican-settings-flag-'.getmypid();
+    @mkdir($path);
+    file_put_contents("$path/.env", "APP_NAME=Before\n");
+    app()->useEnvironmentPath($path);
+    config()->set('panel.env_read_only', true);
+
+    try {
+        livewire(Settings::class)
+            ->assertSee(trans('admin/setting.env_read_only'))
+            ->assertFormFieldDisabled('APP_NAME')
+            ->call('save')
+            ->assertNotified(trans('admin/setting.save_failed'));
+
+        expect(file_get_contents("$path/.env"))->toBe("APP_NAME=Before\n");
+    } finally {
+        @unlink("$path/.env");
+        @rmdir($path);
+    }
+});
+
 it('logs only the changed settings with secrets masked', function () {
     $path = sys_get_temp_dir().'/pelican-settings-audit-'.getmypid();
     @mkdir($path);
