@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Events\Auth\OAuthLoggedIn;
 use App\Extensions\OAuth\OAuthSchemaInterface;
 use App\Extensions\OAuth\OAuthService;
 use App\Filament\Pages\Auth\EditProfile;
@@ -9,6 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Users\UserCreationService;
 use Exception;
+use Filament\Auth\Http\Responses\Contracts\LoginResponse;
 use Filament\Notifications\Notification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,12 +18,14 @@ use Laravel\Socialite\Contracts\User as OAuthUser;
 use Laravel\Socialite\Facades\Socialite;
 use SocialiteProviders\Steam\Provider as SteamProvider;
 use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirectResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class OAuthController extends Controller
 {
     public function __construct(
         private readonly UserCreationService $userCreation,
         private readonly OAuthService $oauthService,
+        private readonly LoginResponse $loginResponse,
     ) {}
 
     /**
@@ -39,7 +43,7 @@ class OAuthController extends Controller
     /**
      * Callback from OAuth provider.
      */
-    public function callback(Request $request, string $driver): RedirectResponse
+    public function callback(Request $request, string $driver): Response
     {
         $driver = $this->oauthService->get($driver);
 
@@ -79,13 +83,13 @@ class OAuthController extends Controller
 
         $user = User::whereJsonContains('oauth->'. $driver->getId(), $oauthUser->getId())->first();
         if ($user) {
-            return $this->loginUser($user);
+            return $this->loginUser($request, $user, $driver, $oauthUser);
         }
 
-        return $this->handleMissingUser($driver, $oauthUser);
+        return $this->handleMissingUser($request, $driver, $oauthUser);
     }
 
-    private function handleMissingUser(OAuthSchemaInterface $driver, OAuthUser $oauthUser): RedirectResponse
+    private function handleMissingUser(Request $request, OAuthSchemaInterface $driver, OAuthUser $oauthUser): Response
     {
         $email = $oauthUser->getEmail();
 
@@ -124,14 +128,20 @@ class OAuthController extends Controller
             }
         }
 
-        return $this->loginUser($user);
+        return $this->loginUser($request, $user, $driver, $oauthUser);
     }
 
-    private function loginUser(User $user): RedirectResponse
+    /**
+     * Uses the same login response as the login page, so the intended URL and the
+     * "redirect to admin" preference apply, and a custom binding changes both.
+     */
+    private function loginUser(Request $request, User $user, OAuthSchemaInterface $driver, OAuthUser $oauthUser): Response
     {
         auth()->guard()->login($user, true);
 
-        return redirect('/');
+        event(new OAuthLoggedIn($user, $driver, $oauthUser));
+
+        return $this->loginResponse->toResponse($request);
     }
 
     private function errorRedirect(?string $error = null): RedirectResponse
