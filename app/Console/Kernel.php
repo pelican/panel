@@ -69,8 +69,9 @@ class Kernel extends ConsoleKernel
         // Clean up signed-in devices that expired or were inactive for too long.
         $schedule->command(PruneCommand::class, ['--model' => [UserSession::class]])->daily()->onOneServer();
 
-        $schedule->command(ScheduleCheckHeartbeatCommand::class)->everyMinute()->onOneServer();
-        $schedule->command(DispatchQueueCheckJobsCommand::class)->everyMinute()->onOneServer();
-        $schedule->command(RunHealthChecksCommand::class)->everyFiveMinutes()->onOneServer();
+        // Health results and heartbeats live in each server's local cache, so these run everywhere.
+        $schedule->command(ScheduleCheckHeartbeatCommand::class)->everyMinute();
+        $schedule->command(DispatchQueueCheckJobsCommand::class)->everyMinute();
+        $schedule->command(RunHealthChecksCommand::class)->everyFiveMinutes();
     }
 }
