@@ -4,12 +4,17 @@ namespace App\Extensions\Webhooks\Schemas;
 
 use App\Enums\TablerIcon;
 use App\Enums\WebhookScope;
+use App\Helpers\OutboundUrlGuard;
 use App\Models\WebhookConfiguration;
 use BackedEnum;
 use Filament\Schemas\Components\Component;
+use GuzzleHttp\Handler\CurlHandler;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 abstract class BaseSchema implements WebhookSchemaInterface
 {
@@ -101,9 +106,33 @@ abstract class BaseSchema implements WebhookSchemaInterface
      */
     public function deliver(WebhookConfiguration $webhookConfiguration, array $payload, array $headers): Response
     {
-        return Http::withHeaders($headers)
-            ->timeout($this->getTimeout())
+        return $this->request($webhookConfiguration)
+            ->withHeaders($headers)
             ->post($webhookConfiguration->endpoint, $payload);
+    }
+
+    /**
+     * A request that only connects to the addresses that were checked for this webhook's endpoint.
+     * Types with their own deliver() should start from this one too.
+     *
+     * @throws RuntimeException when the endpoint is on a private network that is not allowed
+     */
+    protected function request(WebhookConfiguration $webhookConfiguration): PendingRequest
+    {
+        $resolve = App::make(OutboundUrlGuard::class)->resolve($webhookConfiguration->endpoint, config('panel.webhook.allowed_hosts', []));
+        if ($resolve === null) {
+            throw new RuntimeException("Webhook #$webhookConfiguration->id was not delivered, its endpoint can't be resolved or is not allowed. Private addresses have to be listed in APP_WEBHOOK_ALLOWED_HOSTS.");
+        }
+
+        // A redirect could lead back to a private address
+        $request = Http::timeout($this->getTimeout())->withoutRedirecting();
+
+        // Other handlers can't connect to a given address
+        if (function_exists('curl_init')) {
+            $request->setHandler(new CurlHandler())->withOptions(['curl' => [CURLOPT_RESOLVE => $resolve]]);
+        }
+
+        return $request;
     }
 
     public function wasSuccessful(Response $response): bool

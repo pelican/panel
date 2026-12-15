@@ -5,6 +5,7 @@ namespace App\Services\Backups;
 use App\Extensions\BackupAdapter\BackupAdapterService;
 use App\Extensions\BackupAdapter\Schemas\S3BackupSchema;
 use App\Extensions\BackupAdapter\Schemas\WingsBackupSchema;
+use App\Helpers\OutboundUrlGuard;
 use Exception;
 use GuzzleHttp\Handler\CurlHandler;
 use GuzzleHttp\Psr7\Uri;
@@ -34,7 +35,10 @@ class BackupConfigResolver
     /** How many redirects of an administrator's link are followed. */
     public const MAX_REDIRECTS = 3;
 
-    public function __construct(private readonly BackupAdapterService $backupAdapterService) {}
+    public function __construct(
+        private readonly BackupAdapterService $backupAdapterService,
+        private readonly OutboundUrlGuard $urlGuard,
+    ) {}
 
     /**
      * @return array<string, mixed>|null
@@ -118,7 +122,7 @@ class BackupConfigResolver
      */
     public function isPublicUrl(string $url): bool
     {
-        return $this->publicAddress($url) !== null;
+        return $this->urlGuard->resolve($url) !== null;
     }
 
     /**
@@ -167,7 +171,7 @@ class BackupConfigResolver
         $deadline = microtime(true) + self::READ_DEADLINE;
         for ($hop = 0; $hop <= self::MAX_REDIRECTS; $hop++) {
             $remaining = $deadline - microtime(true);
-            $resolve = $this->publicAddress($url);
+            $resolve = $this->urlGuard->resolve($url);
             if ($resolve === null || $remaining <= 0) {
                 return null;
             }
@@ -193,9 +197,10 @@ class BackupConfigResolver
      * once enough of it has arrived. Returns the bytes read, null when the link
      * gave nothing usable, or the location of a redirect.
      *
+     * @param  string[]  $resolve
      * @return string|array{location: string}|null
      */
-    private function readExternalOnce(string $url, string $resolve, float $timeout): string|array|null
+    private function readExternalOnce(string $url, array $resolve, float $timeout): string|array|null
     {
         $sink = fopen('php://temp', 'w+b');
         if ($sink === false) {
@@ -212,7 +217,7 @@ class BackupConfigResolver
                 ->withHeaders(['Range' => 'bytes=0-' . (self::MAX_READ_BYTES - 1)])
                 ->withOptions([
                     'allow_redirects' => false,
-                    'curl' => [CURLOPT_RESOLVE => [$resolve]],
+                    'curl' => [CURLOPT_RESOLVE => $resolve],
                     'sink' => $sink,
                     'on_headers' => function (ResponseInterface $response) use (&$successful) {
                         $status = $response->getStatusCode();
@@ -249,48 +254,6 @@ class BackupConfigResolver
         fclose($sink);
 
         return is_string($compressed) && $compressed !== '' ? $compressed : null;
-    }
-
-    /**
-     * The curl resolve entry (host:port:address) for a link whose host only has
-     * public addresses, or null when it has none or any of them is not public.
-     */
-    private function publicAddress(string $url): ?string
-    {
-        if (!in_array(parse_url($url, PHP_URL_SCHEME), ['http', 'https'], true)) {
-            return null;
-        }
-
-        $host = parse_url($url, PHP_URL_HOST);
-        if (!is_string($host) || $host === '') {
-            return null;
-        }
-
-        $host = trim($host, '[]');
-        $port = parse_url($url, PHP_URL_PORT) ?? (parse_url($url, PHP_URL_SCHEME) === 'https' ? 443 : 80);
-
-        if (filter_var($host, FILTER_VALIDATE_IP)) {
-            $addresses = [$host];
-        } else {
-            $records = @dns_get_record($host, DNS_A | DNS_AAAA) ?: [];
-            $addresses = array_values(array_filter(array_map(fn (array $record) => $record['ip'] ?? $record['ipv6'] ?? null, $records)));
-        }
-
-        if ($addresses === []) {
-            return null;
-        }
-
-        foreach ($addresses as $address) {
-            // Global addresses only, which also leaves out shared (100.64.0.0/10) and
-            // benchmarking (198.18.0.0/15) ranges that are neither private nor reserved.
-            if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) === false) {
-                return null;
-            }
-        }
-
-        $address = str_contains($addresses[0], ':') ? "[{$addresses[0]}]" : $addresses[0];
-
-        return "$host:$port:$address";
     }
 
     /**

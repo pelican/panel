@@ -13,6 +13,7 @@ use App\Filament\Server\Resources\Webhooks\Pages\ViewWebhook;
 use App\Livewire\AlertBanner;
 use App\Models\Server;
 use App\Models\WebhookConfiguration;
+use App\Rules\WebhookEndpoint;
 use App\Traits\Filament\CanCustomizePages;
 use App\Traits\Filament\CanCustomizeRelations;
 use App\Traits\Filament\CanModifyForm;
@@ -154,6 +155,7 @@ class WebhookResource extends Resource
                                         TextInput::make('endpoint')
                                             ->label(trans('admin/webhook.endpoint'))
                                             ->required()
+                                            ->rule(new WebhookEndpoint())
                                             ->live(onBlur: true)
                                             ->afterStateUpdated(fn (?string $state, ?string $old, Get $get, Set $set) => $set('type', WebhookTypes::detectFor($state, $old, $get('type')))),
                                     ]),
