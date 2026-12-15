@@ -115,7 +115,7 @@ abstract class BaseSchema implements WebhookSchemaInterface
      * A request that only connects to the addresses that were checked for this webhook's endpoint.
      * Types with their own deliver() should start from this one too.
      *
-     * @throws RuntimeException when the endpoint is on a private network that is not allowed
+     * @throws RuntimeException when the endpoint is on a private network that is not allowed, or can't be pinned without cURL
      */
     protected function request(WebhookConfiguration $webhookConfiguration): PendingRequest
     {
@@ -127,8 +127,12 @@ abstract class BaseSchema implements WebhookSchemaInterface
         // A redirect could lead back to a private address
         $request = Http::timeout($this->getTimeout())->withoutRedirecting();
 
-        // Other handlers can't connect to a given address
-        if (function_exists('curl_init')) {
+        if ($resolve !== []) {
+            // Only cURL can connect to a given address
+            if (!function_exists('curl_init')) {
+                throw new RuntimeException("Webhook #$webhookConfiguration->id was not delivered, the PHP cURL extension is required.");
+            }
+
             $request->setHandler(new CurlHandler())->withOptions(['curl' => [CURLOPT_RESOLVE => $resolve]]);
         }
 
