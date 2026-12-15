@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Events\Auth\OAuthLoggedIn;
+use App\Extensions\OAuth\OAuthLoginService;
 use App\Extensions\OAuth\OAuthSchemaInterface;
 use App\Extensions\OAuth\OAuthService;
 use App\Filament\Pages\Auth\EditProfile;
@@ -25,6 +25,7 @@ class OAuthController extends Controller
     public function __construct(
         private readonly UserCreationService $userCreation,
         private readonly OAuthService $oauthService,
+        private readonly OAuthLoginService $oauthLogin,
         private readonly LoginResponse $loginResponse,
     ) {}
 
@@ -91,6 +92,7 @@ class OAuthController extends Controller
 
     private function handleMissingUser(Request $request, OAuthSchemaInterface $driver, OAuthUser $oauthUser): Response
     {
+        $link = false;
         $email = $oauthUser->getEmail();
 
         if (!$email) {
@@ -107,7 +109,7 @@ class OAuthController extends Controller
                 return $this->errorRedirect();
             }
 
-            $user = $this->oauthService->linkUser($user, $driver, $oauthUser);
+            $link = true;
         } else {
             if (!$driver->shouldCreateMissingUser($oauthUser)) {
                 return $this->errorRedirect();
@@ -128,18 +130,24 @@ class OAuthController extends Controller
             }
         }
 
-        return $this->loginUser($request, $user, $driver, $oauthUser);
+        return $this->loginUser($request, $user, $driver, $oauthUser, $link);
     }
 
     /**
+     * Users with 2FA have to complete the challenge on the login page first.
+     *
      * Uses the same login response as the login page, so the intended URL and the
      * "redirect to admin" preference apply, and a custom binding changes both.
      */
-    private function loginUser(Request $request, User $user, OAuthSchemaInterface $driver, OAuthUser $oauthUser): Response
+    private function loginUser(Request $request, User $user, OAuthSchemaInterface $driver, OAuthUser $oauthUser, bool $link = false): Response
     {
-        auth()->guard()->login($user, true);
+        if ($this->oauthLogin->needsChallenge($user)) {
+            $this->oauthLogin->hold($user, $driver, $oauthUser, $link);
 
-        event(new OAuthLoggedIn($user, $driver, $oauthUser));
+            return redirect()->route('filament.app.auth.login', ['oauth' => 1]);
+        }
+
+        $this->oauthLogin->login($user, $driver, $oauthUser, $link);
 
         return $this->loginResponse->toResponse($request);
     }

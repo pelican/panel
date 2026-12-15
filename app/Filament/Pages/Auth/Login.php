@@ -4,11 +4,14 @@ namespace App\Filament\Pages\Auth;
 
 use App\Enums\TablerIcon;
 use App\Extensions\Captcha\CaptchaService;
+use App\Extensions\OAuth\OAuthLoginService;
 use App\Extensions\OAuth\OAuthService;
 use BladeUI\Icons\Exceptions\SvgNotFound;
 use BladeUI\Icons\Factory as IconFactory;
 use Filament\Actions\Action;
+use Filament\Auth\Http\Responses\Contracts\LoginResponse;
 use Filament\Auth\Pages\Login as BaseLogin;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Actions;
@@ -17,11 +20,19 @@ use Filament\Schemas\Schema;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Alignment;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\App;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 
 class Login extends BaseLogin
 {
+    /** Whether the 2FA challenge finishes an OAuth login instead of a password login. */
+    #[Locked]
+    public bool $isOAuthChallenge = false;
+
     protected OAuthService $oauthService;
+
+    protected OAuthLoginService $oauthLogin;
 
     protected CaptchaService $captchaService;
 
@@ -29,9 +40,10 @@ class Login extends BaseLogin
 
     protected Request $request;
 
-    public function boot(OAuthService $oauthService, CaptchaService $captchaService, IconFactory $iconFactory, Request $request): void
+    public function boot(OAuthService $oauthService, OAuthLoginService $oauthLogin, CaptchaService $captchaService, IconFactory $iconFactory, Request $request): void
     {
         $this->oauthService = $oauthService;
+        $this->oauthLogin = $oauthLogin;
         $this->captchaService = $captchaService;
         $this->iconFactory = $iconFactory;
         $this->request = $request;
@@ -52,6 +64,63 @@ class Login extends BaseLogin
                 'remember' => true,
             ]);
         }
+
+        // Only when sent here by the OAuth callback, so the normal form stays reachable
+        if ($this->request->boolean('oauth') && !Filament::auth()->check()) {
+            $this->startOAuthChallenge();
+        }
+    }
+
+    private function startOAuthChallenge(): void
+    {
+        $user = $this->oauthLogin->getHeld()['user'] ?? null;
+        if (!$user) {
+            return;
+        }
+
+        $this->isOAuthChallenge = true;
+        $this->userUndertakingMultiFactorAuthentication = encrypt([
+            'identifier' => $user->getAuthIdentifier(),
+            'userKey' => Filament::getUserScopedAuthIdentifier($user),
+            'passwordKey' => $this->getUserUndertakingMultiFactorAuthenticationPasswordKey($user),
+        ]);
+
+        $this->getMultiFactorChallenge()->beforeChallenge($user);
+
+        $this->cacheSchema('multiFactorChallengeForm', null);
+        $this->multiFactorChallengeForm->fill();
+    }
+
+    public function authenticate(): ?LoginResponse
+    {
+        return $this->isOAuthChallenge ? $this->completeOAuthChallenge() : parent::authenticate();
+    }
+
+    private function completeOAuthChallenge(): ?LoginResponse
+    {
+        $held = $this->oauthLogin->getHeld();
+        $user = $this->getUserUndertakingMultiFactorAuthentication();
+
+        // Another tab can have started an OAuth login for a different user
+        if (!$held || !$user || $held['user']->getAuthIdentifier() !== $user->getAuthIdentifier()) {
+            $this->isOAuthChallenge = false;
+            $this->userUndertakingMultiFactorAuthentication = null;
+
+            Notification::make()->title(trans('auth.oauth_challenge_expired'))->danger()->send();
+
+            return null;
+        }
+
+        if ($this->isMultiFactorChallengeSubmissionRateLimited() || $this->isMultiFactorChallengeRateLimited($user)) {
+            return null;
+        }
+
+        $this->cacheSchema('multiFactorChallengeForm', null);
+        $this->multiFactorChallengeForm->validate();
+
+        $this->oauthLogin->login(...$held);
+
+        return App::make(LoginResponse::class);
     }
 
     public function form(Schema $schema): Schema
