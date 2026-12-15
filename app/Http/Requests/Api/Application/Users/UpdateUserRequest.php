@@ -26,7 +26,7 @@ class UpdateUserRequest extends StoreUserRequest
             return false;
         }
 
-        $this->denyIfTargetIsRootAdmin();
+        $this->denyIfTargetIsProtected();
 
         return true;
     }

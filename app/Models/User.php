@@ -49,6 +49,7 @@ use Laravel\Passkeys\Contracts\PasskeyUser;
 use Laravel\Passkeys\PasskeyAuthenticatable;
 use ResourceBundle;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\PermissionRegistrar;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
@@ -376,20 +377,22 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
     }
 
     /**
-     * Node ids the user's roles are limited to, or null when no role restricts nodes.
+     * Node ids the given roles (by default the user's own) are limited to, or null when no role restricts nodes.
      * Empty when the nodes of a limited role were all deleted.
      * Cached per role set, since policies call this once per row.
      *
+     * @param  Collection<int, Role>|null  $roles
      * @return int[]|null
      */
-    protected function restrictedNodeIds(): ?array
+    protected function restrictedNodeIds(?Collection $roles = null): ?array
     {
-        $roleIds = $this->roles->pluck('id')->sort()->values()->all();
+        $roles ??= $this->roles;
+        $roleIds = $roles->pluck('id')->sort()->values()->all();
         $key = implode(',', $roleIds);
 
         if (!array_key_exists($key, $this->restrictedNodeIdsCache)) {
             $nodeIds = NodeRole::whereIn('role_id', $roleIds)->distinct()->pluck('node_id')->all();
-            $restricted = $nodeIds !== [] || $this->roles->contains('restricted_to_nodes', true);
+            $restricted = $nodeIds !== [] || $roles->contains('restricted_to_nodes', true);
             $this->restrictedNodeIdsCache[$key] = $restricted ? $nodeIds : null;
         }
 
@@ -561,6 +564,74 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
         return App::call(fn (AvatarService $service) => $service->getAvatarUrl($this));
     }
 
+    /**
+     * Whether someone holding exactly these roles would have no more access than this user.
+     * Check the complete set of roles, since a missing role can lift a node limit.
+     *
+     * @param  Collection<int, Role>  $roles
+     */
+    public function canGrantRoles(Collection $roles): bool
+    {
+        if ($this->isRootAdmin()) {
+            return true;
+        }
+
+        if (!$this->holdsPermissionsOf($roles)) {
+            return false;
+        }
+
+        // Roles without any permission give no access to nodes either
+        return static::permissionNamesOf($roles)->isEmpty() || $this->coversNodesOf($roles);
+    }
+
+    /**
+     * Whether the user has every permission the given roles have.
+     *
+     * @param  Collection<int, Role>  $roles
+     */
+    public function holdsPermissionsOf(Collection $roles): bool
+    {
+        if ($this->isRootAdmin()) {
+            return true;
+        }
+
+        // The root admin role has no permissions of its own, it skips the checks
+        if ($roles->contains(fn (Role $role) => $role->isRootAdmin())) {
+            return false;
+        }
+
+        return static::permissionNamesOf($roles)->diff($this->getAllPermissions()->pluck('name'))->isEmpty();
+    }
+
+    /** @param  Collection<int, Role>  $roles */
+    protected function coversNodesOf(Collection $roles): bool
+    {
+        if (!$this->isNodeRestricted()) {
+            return true;
+        }
+
+        $nodeIds = $this->restrictedNodeIds($roles);
+
+        return $nodeIds !== null && array_diff($nodeIds, $this->restrictedNodeIds() ?? []) === [];
+    }
+
+    /**
+     * Read from the permission cache, so checking a list of users doesn't query or load relations for each.
+     *
+     * @param  Collection<int, Role>  $roles
+     * @return Collection<int, string>
+     */
+    protected static function permissionNamesOf(Collection $roles): Collection
+    {
+        $roleIds = $roles->pluck('id');
+
+        return App::make(PermissionRegistrar::class)->getPermissions()
+            ->filter(fn (Model $permission) => $permission->getRelationValue('roles')->pluck('id')->intersect($roleIds)->isNotEmpty())
+            ->pluck('name')
+            ->values()
+            ->toBase();
+    }
+
     public function canTarget(Model $model): bool
     {
         // Root admins can target everyone and everything
@@ -568,9 +639,16 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
             return true;
         }
 
-        // Make sure normal admins can't target root admins
+        // Make sure normal admins can't target root admins or anyone else with more access than themselves
         if ($model instanceof User) {
-            return !$model->isRootAdmin();
+            return $this->canGrantRoles($model->roles);
+        }
+
+        // A role can be assigned to anyone later, so its node limit counts even while it has no permissions
+        if ($model instanceof Role) {
+            $roles = collect([$model]);
+
+            return $this->holdsPermissionsOf($roles) && $this->coversNodesOf($roles);
         }
 
         // Make sure the user can only target accessible nodes

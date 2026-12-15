@@ -18,6 +18,7 @@ use App\Services\Users\UserUpdateService;
 use Dedoc\Scramble\Attributes\Group;
 use Exception;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Collection;
 use Spatie\QueryBuilder\QueryBuilder;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
@@ -116,9 +117,10 @@ class UserController extends ApplicationApiController
             new AccessDeniedHttpException('The root admin role cannot be assigned via the application API.')
         );
 
-        foreach ($request->input('roles') as $role) {
-            $user->assignRole($role);
-        }
+        $roles = Role::whereKey($request->input('roles'))->get();
+        $this->denyIfRolesExceedOwnAccess($request, $user->roles->merge($roles));
+
+        $user->assignRole($roles);
 
         $response = $this->response->item($user)
             ->transformWith(UserData::class);
@@ -135,7 +137,11 @@ class UserController extends ApplicationApiController
      */
     public function removeRoles(AssignUserRolesRequest $request, User $user): array
     {
-        foreach ($request->input('roles') as $role) {
+        $roles = Role::whereKey($request->input('roles'))->get();
+        // Taking away a role can lift a node limit
+        $this->denyIfRolesExceedOwnAccess($request, $user->roles->diff($roles));
+
+        foreach ($roles as $role) {
             $user->removeRole($role);
         }
 
@@ -143,6 +149,15 @@ class UserController extends ApplicationApiController
             ->transformWith(UserData::class);
 
         return $response->toArray();
+    }
+
+    /** @param  Collection<int, Role>  $roles  every role the user would hold afterwards */
+    private function denyIfRolesExceedOwnAccess(AssignUserRolesRequest $request, Collection $roles): void
+    {
+        throw_unless(
+            $request->user()->canGrantRoles($roles),
+            new AccessDeniedHttpException('You cannot give a user more access than you have yourself.')
+        );
     }
 
     /**

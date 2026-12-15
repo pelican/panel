@@ -110,7 +110,7 @@ class RoleResource extends Resource
                     DeleteBulkAction::make('exclude_bulk_delete'),
                 ]),
             ])
-            ->checkIfRecordIsSelectableUsing(fn (Role $role) => !$role->isRootAdmin() && $role->users_count <= 0);
+            ->checkIfRecordIsSelectableUsing(fn (Role $role) => !$role->isRootAdmin() && $role->users_count <= 0 && user()?->can('delete', $role));
     }
 
     /**
@@ -158,7 +158,10 @@ class RoleResource extends Resource
                     ->label(trans('admin/role.nodes'))
                     ->multiple()
                     // Selecting only non-json fields to prevent Postgres from choking on DISTINCT JSON columns
-                    ->relationship('nodes', 'name', fn (Builder $query) => $query->select(['nodes.id', 'nodes.name']))
+                    ->relationship('nodes', 'name', fn (Builder $query, string $operation) => $query->select(['nodes.id', 'nodes.name'])
+                        ->when($operation !== 'view', fn (Builder $query) => $query->whereIn('nodes.id', user()?->accessibleNodes()->pluck('id'))))
+                    // Without nodes the role would reach every node
+                    ->required(fn () => user()?->isNodeRestricted() ?? false)
                     ->searchable(['name', 'fqdn'])
                     ->preload()
                     ->hint(fn (?Role $record) => $record?->restricted_to_nodes && $record->nodes()->doesntExist() ? trans('admin/role.nodes_deleted_hint') : trans('admin/role.nodes_hint'))
@@ -189,6 +192,8 @@ class RoleResource extends Resource
                 CheckboxList::make(strtolower($model) . '_list')
                     ->hiddenLabel()
                     ->options($options)
+                    // Also rejected by validation, nobody can give a role more than they have themselves
+                    ->disableOptionWhen(fn (string $value) => !user()?->isRootAdmin() && !user()?->getAllPermissions()->contains('name', $value))
                     ->columns()
                     ->gridDirection('row')
                     ->bulkToggleable()
