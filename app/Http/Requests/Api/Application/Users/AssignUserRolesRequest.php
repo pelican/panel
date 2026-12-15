@@ -16,7 +16,7 @@ class AssignUserRolesRequest extends StoreUserRequest
             return false;
         }
 
-        $this->denyIfTargetIsRootAdmin();
+        $this->denyIfTargetIsProtected();
 
         return true;
     }

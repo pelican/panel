@@ -5,6 +5,7 @@ return [
     'model_label' => 'Webhook',
     'model_label_plural' => 'Webhooks',
     'endpoint' => 'Endpoint',
+    'endpoint_not_allowed' => 'The endpoint must be an http or https URL that is not on a private network. Hosts on your own network can be allowed with APP_WEBHOOK_ALLOWED_HOSTS in the .env file.',
     'description' => 'Description',
     'name' => 'Name',
     'type' => 'Type',

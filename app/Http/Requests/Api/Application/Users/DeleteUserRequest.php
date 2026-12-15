@@ -23,7 +23,7 @@ class DeleteUserRequest extends ApplicationApiRequest
             return false;
         }
 
-        $this->denyIfTargetIsRootAdmin();
+        $this->denyIfTargetIsProtected();
 
         return true;
     }

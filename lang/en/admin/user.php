@@ -16,6 +16,7 @@ return [
     'admin_roles' => 'Admin Roles',
     'roles' => 'Roles',
     'no_roles' => 'No Roles',
+    'roles_exceed_own_access' => 'You can\'t give a user more access than you have yourself.',
     'servers' => 'Servers',
     'accessible_servers' => 'Accessible Servers',
     'access' => 'Access',
