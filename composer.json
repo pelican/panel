@@ -9,7 +9,7 @@
         "ext-mbstring": "*",
         "ext-pdo": "*",
         "ext-zip": "*",
-        "aws/aws-sdk-php": "^3.412",
+        "aws/aws-sdk-php": "^3.415",
         "calebporzio/sushi": "^2.5",
         "charrafimed/global-search-modal": "^5.0",
         "dedoc/scramble": "^0.13",
@@ -42,7 +42,7 @@
         "symfony/mailgun-mailer": "^7.4",
         "symfony/postmark-mailer": "^7.4",
         "symfony/yaml": "^7.4",
-        "webmozart/assert": "^2.5"
+        "webmozart/assert": "^2.6"
     },
     "require-dev": {
         "barryvdh/laravel-ide-helper": "^3.8",
