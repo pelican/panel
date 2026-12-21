@@ -301,3 +301,81 @@ it('does not store a font upload from a save that is refused', function () {
         @rmdir($path);
     }
 });
+
+it('stores a font upload once the settings are saved', function () {
+    Storage::fake('public');
+    $path = sys_get_temp_dir().'/pelican-settings-font-ok-'.getmypid();
+    @mkdir($path);
+    file_put_contents("$path/.env", "APP_NAME=Before\n");
+    app()->useEnvironmentPath($path);
+
+    try {
+        livewire(Settings::class)
+            ->fillForm([
+                'APP_NAME' => 'With Font',
+                'FILAMENT_AVATAR_PROVIDER' => 'gravatar',
+                'MAIL_MAILER' => 'log',
+                'GUZZLE_CONNECT_TIMEOUT' => 5,
+                'console_font' => UploadedFile::fake()->create('Custom.ttf', 4, 'font/ttf'),
+            ])
+            ->call('save')
+            ->assertNotified(trans('admin/setting.save_success'));
+
+        Storage::disk('public')->assertExists('fonts/Custom.ttf');
+    } finally {
+        @unlink("$path/.env");
+        @rmdir($path);
+    }
+});
+
+it('does not store a font upload when writing the environment file fails', function () {
+    Storage::fake('public');
+    // A directory where the .env file should be: it is writable, but cannot be read as a file.
+    $path = sys_get_temp_dir().'/pelican-settings-font-fail-'.getmypid();
+    @mkdir("$path/.env", recursive: true);
+    app()->useEnvironmentPath($path);
+
+    try {
+        livewire(Settings::class)
+            ->fillForm([
+                'APP_NAME' => 'With Font',
+                'FILAMENT_AVATAR_PROVIDER' => 'gravatar',
+                'MAIL_MAILER' => 'log',
+                'GUZZLE_CONNECT_TIMEOUT' => 5,
+                'console_font' => UploadedFile::fake()->create('Custom.ttf', 4, 'font/ttf'),
+            ])
+            ->call('save')
+            ->assertNotified(trans('admin/setting.save_failed'));
+
+        expect(Storage::disk('public')->allFiles('fonts'))->toBeEmpty();
+    } finally {
+        @rmdir("$path/.env");
+        @rmdir($path);
+    }
+});
+
+it('does not refuse a save over a value in a hidden field it does not write', function () {
+    $path = sys_get_temp_dir().'/pelican-settings-hidden-'.getmypid();
+    @mkdir($path);
+    file_put_contents("$path/.env", "APP_NAME=Before\n");
+    app()->useEnvironmentPath($path);
+
+    try {
+        livewire(Settings::class)
+            ->fillForm([
+                'APP_NAME' => 'Hidden Fields',
+                'FILAMENT_AVATAR_PROVIDER' => 'gravatar',
+                'MAIL_MAILER' => 'smtp',
+                'GUZZLE_CONNECT_TIMEOUT' => 5,
+            ])
+            ->fillForm(['MAIL_PASSWORD' => 'pa${ss}', 'MAIL_MAILER' => 'log'])
+            ->call('save')
+            ->assertNotified(trans('admin/setting.save_success'));
+
+        expect(file_get_contents("$path/.env"))->toContain('APP_NAME="Hidden Fields"')
+            ->not->toContain('pa${ss}');
+    } finally {
+        @unlink("$path/.env");
+        @rmdir($path);
+    }
+});

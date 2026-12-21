@@ -1019,14 +1019,12 @@ class Settings extends Page implements HasSchemas
         }
 
         // What was submitted, put back if the save fails so the admin's edits are not lost.
-        // Not the font: getState() stores the upload and deletes its temporary file.
-        $submitted = Arr::except($this->data ?? [], ['console_font']);
+        $submitted = $this->data ?? [];
 
         try {
-            // Check the values before getState() stores a font upload, so a refused save stores nothing.
-            $this->assertEnvironmentValues($this->toEnvironmentValues(ProcessEnv::except(Arr::except($this->form->getRawState(), ['console_font']))));
-
-            $state = ProcessEnv::except($this->form->getState());
+            // Without the hooks that run before dehydration the font upload is not stored yet,
+            // so a save refused below leaves nothing behind. It is stored once .env is written.
+            $state = ProcessEnv::except($this->form->getState(shouldCallHooksBefore: false));
             unset($state['console_font']);
             $data = $this->toEnvironmentValues($state);
 
@@ -1035,6 +1033,7 @@ class Settings extends Page implements HasSchemas
             $original = $this->form->getRawState();
 
             $this->writeToEnvironment($data);
+            $this->storeConsoleFont($submitted['console_font'] ?? null);
 
             $asText = fn ($value) => match (true) {
                 is_array($value) => implode(',', array_filter($value)),
@@ -1077,6 +1076,25 @@ class Settings extends Page implements HasSchemas
                 ->danger()
                 ->send();
         }
+    }
+
+    /**
+     * Stores a console font upload with the settings of its field, after the form was
+     * refilled and the upload is no longer in it.
+     */
+    private function storeConsoleFont(mixed $upload): void
+    {
+        if (blank($upload)) {
+            return;
+        }
+
+        $field = $this->form->getFlatFields()['console_font'] ?? null;
+        if (!$field instanceof FileUpload) {
+            return;
+        }
+
+        $this->data['console_font'] = $upload;
+        $field->saveUploadedFiles();
     }
 
     /**

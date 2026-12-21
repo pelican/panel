@@ -36,25 +36,12 @@ trait EnvironmentWriterTrait
             throw new RuntimeException('The .env file is read only (PANEL_ENV_READ_ONLY is set).');
         }
 
-        $this->assertEnvironmentValues($values);
-
-        Env::writeVariables($values, App::environmentFilePath(), true);
-        Artisan::call('config:clear');
-    }
-
-    /**
-     * Throws for the first value writeToEnvironment() would refuse, so a caller can
-     * check before it does anything it would have to undo.
-     *
-     * @param  array<string, mixed>  $values
-     *
-     * @throws InvalidArgumentException
-     */
-    public function assertEnvironmentValues(array $values): void
-    {
         foreach ($values as $key => $value) {
             $this->assertWritableToEnvironment((string) $key, $value);
         }
+
+        Env::writeVariables($values, App::environmentFilePath(), true);
+        Artisan::call('config:clear');
     }
 
     /**
