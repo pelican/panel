@@ -245,3 +245,27 @@ it('locks the captcha toggle when the server environment enables it', function (
     livewire(Settings::class)
         ->assertActionDisabled(TestAction::make('disable_captcha_TURNSTILE')->schemaComponent('captcha_TURNSTILE_actions'));
 });
+
+it('does not let a setting add variables to the environment file', function () {
+    $path = sys_get_temp_dir().'/pelican-settings-inject-'.getmypid();
+    @mkdir($path);
+    file_put_contents("$path/.env", "APP_NAME=Before\n");
+    app()->useEnvironmentPath($path);
+
+    try {
+        livewire(Settings::class)
+            ->fillForm([
+                'APP_NAME' => "Pelican\"'\nMAIL_SENDMAIL_PATH=\"/bin/sh -c id -t\"\nZZ_PAD='",
+                'FILAMENT_AVATAR_PROVIDER' => 'gravatar',
+                'MAIL_MAILER' => 'sendmail',
+                'GUZZLE_CONNECT_TIMEOUT' => 5,
+            ])
+            ->call('save')
+            ->assertNotified(trans('admin/setting.save_failed'));
+
+        expect(file_get_contents("$path/.env"))->toBe("APP_NAME=Before\n");
+    } finally {
+        @unlink("$path/.env");
+        @rmdir($path);
+    }
+});
