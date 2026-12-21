@@ -1018,6 +1018,9 @@ class Settings extends Page implements HasSchemas
             return;
         }
 
+        // What was submitted, put back if the save fails so the admin's edits are not lost.
+        $submitted = $this->data;
+
         try {
             $state = ProcessEnv::except($this->form->getState());
             unset($state['console_font']);
@@ -1062,6 +1065,8 @@ class Settings extends Page implements HasSchemas
                 ->success()
                 ->send();
         } catch (Exception $exception) {
+            $this->data = $submitted;
+
             Notification::make()
                 ->title(trans('admin/setting.save_failed'))
                 ->body($exception->getMessage())

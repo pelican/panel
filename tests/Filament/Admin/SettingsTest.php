@@ -261,7 +261,9 @@ it('does not let a setting add variables to the environment file', function () {
                 'GUZZLE_CONNECT_TIMEOUT' => 5,
             ])
             ->call('save')
-            ->assertNotified(trans('admin/setting.save_failed'));
+            ->assertNotified(trans('admin/setting.save_failed'))
+            // The refused edits stay in the form, so the admin can correct them.
+            ->assertSchemaStateSet(['MAIL_MAILER' => 'sendmail']);
 
         expect(file_get_contents("$path/.env"))->toBe("APP_NAME=Before\n");
     } finally {
