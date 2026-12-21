@@ -9,8 +9,8 @@ use App\Helpers\ProcessEnv;
 use App\Models\Role;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 
@@ -382,30 +382,35 @@ it('does not refuse a save over a value in a hidden field it does not write', fu
     }
 });
 
-it('puts back the stored font, not the used up upload, when a save fails after storing it', function () {
+it('reports a partial save when something fails after the environment file is written', function () {
     Storage::fake('public');
-    // Logging the change is the first thing after the font is stored.
+    // Logging the change runs after .env is written and the font is stored.
     Activity::shouldReceive('event')->andThrow(new RuntimeException('Logging failed'));
 
-    $path = sys_get_temp_dir().'/pelican-settings-font-late-'.getmypid();
+    $path = sys_get_temp_dir().'/pelican-settings-partial-'.getmypid();
     @mkdir($path);
     file_put_contents("$path/.env", "APP_NAME=Before\n");
     app()->useEnvironmentPath($path);
 
     try {
-        $page = livewire(Settings::class)
+        livewire(Settings::class)
             ->fillForm([
-                'APP_NAME' => 'With Font',
+                'APP_NAME' => 'Partly Saved',
                 'FILAMENT_AVATAR_PROVIDER' => 'gravatar',
                 'MAIL_MAILER' => 'log',
                 'GUZZLE_CONNECT_TIMEOUT' => 5,
                 'console_font' => UploadedFile::fake()->create('Custom.ttf', 4, 'font/ttf'),
             ])
             ->call('save')
-            ->assertNotified(trans('admin/setting.save_failed'));
+            ->assertRedirect()
+            ->assertNotified(Notification::make()
+                ->title(trans('admin/setting.save_partial'))
+                ->body('Logging failed')
+                ->warning()
+                ->persistent());
 
         Storage::disk('public')->assertExists('fonts/Custom.ttf');
-        expect(array_values(Arr::wrap($page->get('data.console_font'))))->toBe(['fonts/Custom.ttf']);
+        expect(file_get_contents("$path/.env"))->toContain('APP_NAME="Partly Saved"');
     } finally {
         @unlink("$path/.env");
         @rmdir($path);

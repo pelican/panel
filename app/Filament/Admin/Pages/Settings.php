@@ -1020,6 +1020,7 @@ class Settings extends Page implements HasSchemas
 
         // What was submitted, put back if the save fails so the admin's edits are not lost.
         $submitted = $this->data ?? [];
+        $written = false;
 
         try {
             // Without the hooks that run before dehydration the font upload is not stored yet,
@@ -1033,12 +1034,9 @@ class Settings extends Page implements HasSchemas
             $original = $this->form->getRawState();
 
             $this->writeToEnvironment($data);
+            $written = true;
 
-            if (filled($submitted['console_font'] ?? null)) {
-                $this->storeConsoleFont($submitted['console_font']);
-                // The upload is used up once stored, so a later failure puts back the stored font.
-                $submitted['console_font'] = $this->data['console_font'] ?? null;
-            }
+            $this->storeConsoleFont($submitted['console_font'] ?? null);
 
             $asText = fn ($value) => match (true) {
                 is_array($value) => implode(',', array_filter($value)),
@@ -1073,6 +1071,23 @@ class Settings extends Page implements HasSchemas
                 ->success()
                 ->send();
         } catch (Exception $exception) {
+            if ($written) {
+                // .env is written, so the settings are saved whatever failed after it: the
+                // workers must load them and the page must show them.
+                rescue(fn () => Artisan::call('queue:restart'));
+
+                $this->redirect($this->getUrl());
+
+                Notification::make()
+                    ->title(trans('admin/setting.save_partial'))
+                    ->body($exception->getMessage())
+                    ->warning()
+                    ->persistent()
+                    ->send();
+
+                return;
+            }
+
             $this->data = $submitted;
 
             Notification::make()
