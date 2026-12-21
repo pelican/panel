@@ -10,16 +10,26 @@ use App\Models\Schedule;
 use App\Models\Server;
 use App\Models\Task;
 use App\Models\User;
+use App\Services\Helpers\ExternalUrlFetcher;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Http;
 use JsonException;
 use Spatie\TemporaryDirectory\TemporaryDirectory;
 
 class ScheduleImporterService
 {
-    public function __construct(protected ConnectionInterface $connection, protected TaskService $taskService) {}
+    /** The largest schedule file that is downloaded from a link. */
+    public const MAX_DOWNLOAD_BYTES = 1024 * 1024;
+
+    /** How many redirects of a link are followed, GitHub's raw links redirect once. */
+    public const MAX_REDIRECTS = 3;
+
+    public function __construct(
+        protected ConnectionInterface $connection,
+        protected TaskService $taskService,
+        protected ExternalUrlFetcher $externalUrlFetcher,
+    ) {}
 
     public function fromFile(UploadedFile $file, Server $server, User $user): Schedule
     {
@@ -82,9 +92,15 @@ class ScheduleImporterService
         $tmpDir = TemporaryDirectory::make()->deleteWhenDestroyed();
         $tmpPath = $tmpDir->path($basename);
 
-        $fileContents = Http::timeout(5)->connectTimeout(1)->get($url)->throw()->body();
+        // Users enter these links, so they may not point at the Panel's own network.
+        throw_unless($this->externalUrlFetcher->isPublicUrl($url), new InvalidFileUploadException(trans('admin/egg.import.no_local_ip')));
 
-        throw_if(!$fileContents || !file_put_contents($tmpPath, $fileContents), new InvalidFileUploadException('Could not write temporary file.'));
+        // One byte past the limit tells a file that is too large from one that fits.
+        $fileContents = $this->externalUrlFetcher->fetch($url, self::MAX_DOWNLOAD_BYTES + 1, self::MAX_REDIRECTS, deadline: 5);
+
+        throw_if($fileContents === null || strlen($fileContents) > self::MAX_DOWNLOAD_BYTES, new InvalidFileUploadException(trans('admin/egg.import.invalid_url')));
+
+        throw_if(!file_put_contents($tmpPath, $fileContents), new InvalidFileUploadException('Could not write temporary file.'));
 
         return $this->fromFile(new UploadedFile($tmpPath, $basename, 'application/json'), $server, $user);
     }

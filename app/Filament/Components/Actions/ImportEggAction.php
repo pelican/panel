@@ -7,6 +7,7 @@ use App\Enums\TablerIcon;
 use App\Jobs\InstallEgg;
 use App\Models\Egg;
 use App\Services\Eggs\Sharing\EggImporterService;
+use App\Services\Helpers\ExternalUrlFetcher;
 use Closure;
 use Exception;
 use Filament\Actions\Action;
@@ -171,6 +172,12 @@ class ImportEggAction extends Action
                                         ->placeholder('https://github.com/pelican-eggs/generic/blob/main/nodejs/egg-node-js-generic.json')
                                         ->url()
                                         ->endsWith(['.json', '.yaml', '.yml'])
+                                        // The Panel downloads the link, so it may not point at its own network.
+                                        ->rule(fn (ExternalUrlFetcher $fetcher) => function (string $attribute, mixed $value, Closure $fail) use ($fetcher) {
+                                            if (is_string($value) && $value !== '' && !$fetcher->isPublicUrl($value)) {
+                                                $fail(trans('admin/egg.import.no_local_ip'));
+                                            }
+                                        })
                                         ->validationAttribute(trans('admin/egg.import.url')),
                                 ]),
                         ]),
