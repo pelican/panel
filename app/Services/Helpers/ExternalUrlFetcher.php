@@ -24,10 +24,12 @@ class ExternalUrlFetcher
     /**
      * Whether a link only points at public addresses, so the Panel and its nodes
      * may fetch it.
+     *
+     * @param  string[]  $allowed  hosts, addresses and CIDR ranges that may be fetched although they are not public
      */
-    public function isPublicUrl(string $url): bool
+    public function isPublicUrl(string $url, array $allowed = []): bool
     {
-        return $this->resolve($url) !== null;
+        return $this->resolve($url, $allowed) !== null;
     }
 
     /**
@@ -42,17 +44,18 @@ class ExternalUrlFetcher
      * bytes that arrived before it are of use.
      *
      * @param  array<string, string>  $headers
+     * @param  string[]  $allowed  hosts, addresses and CIDR ranges that may be fetched although they are not public
      */
-    public function fetch(string $url, int $maxBytes, int $maxRedirects = 0, array $headers = [], float $deadline = 15, bool $allowPartial = false): ?string
+    public function fetch(string $url, int $maxBytes, int $maxRedirects = 0, array $headers = [], float $deadline = 15, bool $allowPartial = false, array $allowed = []): ?string
     {
         if (!function_exists('curl_init')) {
             return null;
         }
 
-        $deadline = microtime(true) + $deadline;
+        $stopAt = microtime(true) + $deadline;
         for ($hop = 0; $hop <= $maxRedirects; $hop++) {
-            $remaining = $deadline - microtime(true);
-            $resolve = $this->resolve($url);
+            $remaining = $stopAt - microtime(true);
+            $resolve = $this->resolve($url, $allowed);
             if ($resolve === null || $remaining <= 0) {
                 return null;
             }
@@ -149,15 +152,16 @@ class ExternalUrlFetcher
      * The CURLOPT_RESOLVE entries for a link whose host only has public addresses,
      * see OutboundUrlGuard, or null when it may not be requested.
      *
+     * @param  string[]  $allowed
      * @return string[]|null
      */
-    private function resolve(string $url): ?array
+    private function resolve(string $url, array $allowed = []): ?array
     {
         // Credentials in a link would be sent to the host, keep them out.
         if (parse_url($url, PHP_URL_USER) !== null || parse_url($url, PHP_URL_PASS) !== null) {
             return null;
         }
 
-        return $this->urlGuard->resolve($url);
+        return $this->urlGuard->resolve($url, $allowed);
     }
 }

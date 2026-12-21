@@ -102,16 +102,19 @@ class EggImporterService
     }
 
     /**
-     * Downloads an egg from a link, which may not point at the Panel's own network.
+     * Downloads an egg from a link, which may not point at the Panel's own network
+     * unless its host is in APP_EGG_ALLOWED_HOSTS.
      *
      * @throws InvalidFileUploadException
      */
     public function download(string $url): string
     {
-        throw_unless($this->externalUrlFetcher->isPublicUrl($url), new InvalidFileUploadException(trans('admin/egg.import.no_local_ip')));
+        $allowed = config('panel.eggs.allowed_hosts', []);
+
+        throw_unless($this->externalUrlFetcher->isPublicUrl($url, $allowed), new InvalidFileUploadException(trans('admin/egg.import.egg_host_not_allowed')));
 
         // One byte past the limit tells an egg that is too large from one that fits.
-        $content = $this->externalUrlFetcher->fetch($url, self::MAX_DOWNLOAD_BYTES + 1, self::MAX_REDIRECTS, deadline: 10);
+        $content = $this->externalUrlFetcher->fetch($url, self::MAX_DOWNLOAD_BYTES + 1, self::MAX_REDIRECTS, deadline: 10, allowed: $allowed);
 
         throw_if($content === null || strlen($content) > self::MAX_DOWNLOAD_BYTES, new InvalidFileUploadException(trans('admin/egg.import.invalid_url')));
 

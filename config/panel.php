@@ -112,6 +112,15 @@ return [
         'allowed_hosts' => array_values(array_filter(array_map('trim', explode(',', (string) env('APP_WEBHOOK_ALLOWED_HOSTS', ''))))),
     ],
 
+    'eggs' => [
+        /*
+        | Eggs are only downloaded from public addresses. List the hosts, addresses or CIDR ranges
+        | on your own network they may be downloaded from too, separated by commas:
+        | APP_EGG_ALLOWED_HOSTS="git.lan,192.168.1.10,10.0.0.0/8"
+        */
+        'allowed_hosts' => array_values(array_filter(array_map('trim', explode(',', (string) env('APP_EGG_ALLOWED_HOSTS', ''))))),
+    ],
+
     'plugin' => [
         'dev_mode' => env('PANEL_PLUGIN_DEV_MODE', false),
         // Skip loading every plugin, to get back into a panel a broken plugin keeps crashing. If the config
