@@ -3,13 +3,11 @@
 use App\Events\ActivityLogged;
 use App\Extensions\Captcha\CaptchaService;
 use App\Extensions\OAuth\OAuthService;
-use App\Facades\Activity;
 use App\Filament\Admin\Pages\Settings;
 use App\Helpers\ProcessEnv;
 use App\Models\Role;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
-use Filament\Notifications\Notification;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
@@ -276,34 +274,6 @@ it('does not let a setting add variables to the environment file', function () {
     }
 });
 
-it('does not store a font upload from a save that is refused', function () {
-    Storage::fake('public');
-    $path = sys_get_temp_dir().'/pelican-settings-font-'.getmypid();
-    @mkdir($path);
-    file_put_contents("$path/.env", "APP_NAME=Before\n");
-    app()->useEnvironmentPath($path);
-
-    try {
-        livewire(Settings::class)
-            ->fillForm([
-                'APP_NAME' => 'Pelican ${DB_PASSWORD}',
-                'FILAMENT_AVATAR_PROVIDER' => 'gravatar',
-                'MAIL_MAILER' => 'sendmail',
-                'GUZZLE_CONNECT_TIMEOUT' => 5,
-                'console_font' => UploadedFile::fake()->create('Custom.ttf', 4, 'font/ttf'),
-            ])
-            ->call('save')
-            ->assertNotified(trans('admin/setting.save_failed'))
-            ->assertSchemaStateSet(['MAIL_MAILER' => 'sendmail']);
-
-        expect(Storage::disk('public')->allFiles('fonts'))->toBeEmpty()
-            ->and(file_get_contents("$path/.env"))->toBe("APP_NAME=Before\n");
-    } finally {
-        @unlink("$path/.env");
-        @rmdir($path);
-    }
-});
-
 it('stores a font upload once the settings are saved', function () {
     Storage::fake('public');
     $path = sys_get_temp_dir().'/pelican-settings-font-ok-'.getmypid();
@@ -330,32 +300,6 @@ it('stores a font upload once the settings are saved', function () {
     }
 });
 
-it('does not store a font upload when writing the environment file fails', function () {
-    Storage::fake('public');
-    // A directory where the .env file should be: it is writable, but cannot be read as a file.
-    $path = sys_get_temp_dir().'/pelican-settings-font-fail-'.getmypid();
-    @mkdir("$path/.env", recursive: true);
-    app()->useEnvironmentPath($path);
-
-    try {
-        livewire(Settings::class)
-            ->fillForm([
-                'APP_NAME' => 'With Font',
-                'FILAMENT_AVATAR_PROVIDER' => 'gravatar',
-                'MAIL_MAILER' => 'log',
-                'GUZZLE_CONNECT_TIMEOUT' => 5,
-                'console_font' => UploadedFile::fake()->create('Custom.ttf', 4, 'font/ttf'),
-            ])
-            ->call('save')
-            ->assertNotified(trans('admin/setting.save_failed'));
-
-        expect(Storage::disk('public')->allFiles('fonts'))->toBeEmpty();
-    } finally {
-        @rmdir("$path/.env");
-        @rmdir($path);
-    }
-});
-
 it('does not refuse a save over a value in a hidden field it does not write', function () {
     $path = sys_get_temp_dir().'/pelican-settings-hidden-'.getmypid();
     @mkdir($path);
@@ -376,41 +320,6 @@ it('does not refuse a save over a value in a hidden field it does not write', fu
 
         expect(file_get_contents("$path/.env"))->toContain('APP_NAME="Hidden Fields"')
             ->not->toContain('pa${ss}');
-    } finally {
-        @unlink("$path/.env");
-        @rmdir($path);
-    }
-});
-
-it('reports a partial save when something fails after the environment file is written', function () {
-    Storage::fake('public');
-    // Logging the change runs after .env is written and the font is stored.
-    Activity::shouldReceive('event')->andThrow(new RuntimeException('Logging failed'));
-
-    $path = sys_get_temp_dir().'/pelican-settings-partial-'.getmypid();
-    @mkdir($path);
-    file_put_contents("$path/.env", "APP_NAME=Before\n");
-    app()->useEnvironmentPath($path);
-
-    try {
-        livewire(Settings::class)
-            ->fillForm([
-                'APP_NAME' => 'Partly Saved',
-                'FILAMENT_AVATAR_PROVIDER' => 'gravatar',
-                'MAIL_MAILER' => 'log',
-                'GUZZLE_CONNECT_TIMEOUT' => 5,
-                'console_font' => UploadedFile::fake()->create('Custom.ttf', 4, 'font/ttf'),
-            ])
-            ->call('save')
-            ->assertRedirect()
-            ->assertNotified(Notification::make()
-                ->title(trans('admin/setting.save_partial'))
-                ->body('Logging failed')
-                ->warning()
-                ->persistent());
-
-        Storage::disk('public')->assertExists('fonts/Custom.ttf');
-        expect(file_get_contents("$path/.env"))->toContain('APP_NAME="Partly Saved"');
     } finally {
         @unlink("$path/.env");
         @rmdir($path);

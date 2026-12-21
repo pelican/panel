@@ -1018,25 +1018,19 @@ class Settings extends Page implements HasSchemas
             return;
         }
 
-        // What was submitted, put back if the save fails so the admin's edits are not lost.
-        $submitted = $this->data ?? [];
-        $written = false;
-
         try {
-            // Without the hooks that run before dehydration the font upload is not stored yet,
-            // so a save refused below leaves nothing behind. It is stored once .env is written.
-            $state = ProcessEnv::except($this->form->getState(shouldCallHooksBefore: false));
+            $state = ProcessEnv::except($this->form->getState());
             unset($state['console_font']);
             $data = $this->toEnvironmentValues($state);
+
+            // Refused before the form is refilled, so the admin's edits stay for them to correct.
+            $this->assertWritableToEnvironment($data);
 
             // Refilling gives the values the page loaded with, so only real changes are logged.
             $this->form->fill();
             $original = $this->form->getRawState();
 
             $this->writeToEnvironment($data);
-            $written = true;
-
-            $this->storeConsoleFont($submitted['console_font'] ?? null);
 
             $asText = fn ($value) => match (true) {
                 is_array($value) => implode(',', array_filter($value)),
@@ -1071,50 +1065,12 @@ class Settings extends Page implements HasSchemas
                 ->success()
                 ->send();
         } catch (Exception $exception) {
-            if ($written) {
-                // .env is written, so the settings are saved whatever failed after it: the
-                // workers must load them and the page must show them.
-                rescue(fn () => Artisan::call('queue:restart'));
-
-                $this->redirect($this->getUrl());
-
-                Notification::make()
-                    ->title(trans('admin/setting.save_partial'))
-                    ->body($exception->getMessage())
-                    ->warning()
-                    ->persistent()
-                    ->send();
-
-                return;
-            }
-
-            $this->data = $submitted;
-
             Notification::make()
                 ->title(trans('admin/setting.save_failed'))
                 ->body($exception->getMessage())
                 ->danger()
                 ->send();
         }
-    }
-
-    /**
-     * Stores a console font upload with the settings of its field, after the form was
-     * refilled and the upload is no longer in it.
-     */
-    private function storeConsoleFont(mixed $upload): void
-    {
-        if (blank($upload)) {
-            return;
-        }
-
-        $field = $this->form->getFlatFields()['console_font'] ?? null;
-        if (!$field instanceof FileUpload) {
-            return;
-        }
-
-        $this->data['console_font'] = $upload;
-        $field->saveUploadedFiles();
     }
 
     /**

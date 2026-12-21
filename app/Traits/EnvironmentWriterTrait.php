@@ -36,9 +36,7 @@ trait EnvironmentWriterTrait
             throw new RuntimeException('The .env file is read only (PANEL_ENV_READ_ONLY is set).');
         }
 
-        foreach ($values as $key => $value) {
-            $this->assertWritableToEnvironment((string) $key, $value);
-        }
+        $this->assertWritableToEnvironment($values);
 
         Env::writeVariables($values, App::environmentFilePath(), true);
         Artisan::call('config:clear');
@@ -49,9 +47,19 @@ trait EnvironmentWriterTrait
      * specially, so a value could end its own line and add others to .env (any
      * variable, such as a mail command). Refuse what it cannot write back exactly.
      *
+     * @param  array<string, mixed>  $values
+     *
      * @throws InvalidArgumentException
      */
-    private function assertWritableToEnvironment(string $key, mixed $value): void
+    public function assertWritableToEnvironment(array $values): void
+    {
+        foreach ($values as $key => $value) {
+            $this->assertVariableWritable((string) $key, $value);
+        }
+    }
+
+    /** @throws InvalidArgumentException */
+    private function assertVariableWritable(string $key, mixed $value): void
     {
         if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $key) !== 1) {
             throw new InvalidArgumentException("$key is not a valid environment variable name.");
