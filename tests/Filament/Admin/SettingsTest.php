@@ -3,12 +3,14 @@
 use App\Events\ActivityLogged;
 use App\Extensions\Captcha\CaptchaService;
 use App\Extensions\OAuth\OAuthService;
+use App\Facades\Activity;
 use App\Filament\Admin\Pages\Settings;
 use App\Helpers\ProcessEnv;
 use App\Models\Role;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 
@@ -374,6 +376,36 @@ it('does not refuse a save over a value in a hidden field it does not write', fu
 
         expect(file_get_contents("$path/.env"))->toContain('APP_NAME="Hidden Fields"')
             ->not->toContain('pa${ss}');
+    } finally {
+        @unlink("$path/.env");
+        @rmdir($path);
+    }
+});
+
+it('puts back the stored font, not the used up upload, when a save fails after storing it', function () {
+    Storage::fake('public');
+    // Logging the change is the first thing after the font is stored.
+    Activity::shouldReceive('event')->andThrow(new RuntimeException('Logging failed'));
+
+    $path = sys_get_temp_dir().'/pelican-settings-font-late-'.getmypid();
+    @mkdir($path);
+    file_put_contents("$path/.env", "APP_NAME=Before\n");
+    app()->useEnvironmentPath($path);
+
+    try {
+        $page = livewire(Settings::class)
+            ->fillForm([
+                'APP_NAME' => 'With Font',
+                'FILAMENT_AVATAR_PROVIDER' => 'gravatar',
+                'MAIL_MAILER' => 'log',
+                'GUZZLE_CONNECT_TIMEOUT' => 5,
+                'console_font' => UploadedFile::fake()->create('Custom.ttf', 4, 'font/ttf'),
+            ])
+            ->call('save')
+            ->assertNotified(trans('admin/setting.save_failed'));
+
+        Storage::disk('public')->assertExists('fonts/Custom.ttf');
+        expect(array_values(Arr::wrap($page->get('data.console_font'))))->toBe(['fonts/Custom.ttf']);
     } finally {
         @unlink("$path/.env");
         @rmdir($path);

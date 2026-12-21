@@ -1033,7 +1033,12 @@ class Settings extends Page implements HasSchemas
             $original = $this->form->getRawState();
 
             $this->writeToEnvironment($data);
-            $this->storeConsoleFont($submitted['console_font'] ?? null);
+
+            if (filled($submitted['console_font'] ?? null)) {
+                $this->storeConsoleFont($submitted['console_font']);
+                // The upload is used up once stored, so a later failure puts back the stored font.
+                $submitted['console_font'] = $this->data['console_font'] ?? null;
+            }
 
             $asText = fn ($value) => match (true) {
                 is_array($value) => implode(',', array_filter($value)),
