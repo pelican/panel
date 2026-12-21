@@ -78,7 +78,7 @@ class ImportScheduleAction extends Action
                                         // The Panel downloads the link, so it may not point at its own network.
                                         ->rule(fn (ExternalUrlFetcher $fetcher) => function (string $attribute, mixed $value, Closure $fail) use ($fetcher) {
                                             if (is_string($value) && !$fetcher->isPublicUrl($value)) {
-                                                $fail(trans('admin/egg.import.no_local_ip'));
+                                                $fail(trans('server/schedule.import_action.no_local_ip'));
                                             }
                                         })
                                         ->validationAttribute(trans('server/schedule.import_action.url')),

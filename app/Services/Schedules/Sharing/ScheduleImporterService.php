@@ -93,12 +93,12 @@ class ScheduleImporterService
         $tmpPath = $tmpDir->path($basename);
 
         // Users enter these links, so they may not point at the Panel's own network.
-        throw_unless($this->externalUrlFetcher->isPublicUrl($url), new InvalidFileUploadException(trans('admin/egg.import.no_local_ip')));
+        throw_unless($this->externalUrlFetcher->isPublicUrl($url), new InvalidFileUploadException(trans('server/schedule.import_action.no_local_ip')));
 
         // One byte past the limit tells a file that is too large from one that fits.
         $fileContents = $this->externalUrlFetcher->fetch($url, self::MAX_DOWNLOAD_BYTES + 1, self::MAX_REDIRECTS, deadline: 5);
 
-        throw_if($fileContents === null || strlen($fileContents) > self::MAX_DOWNLOAD_BYTES, new InvalidFileUploadException(trans('admin/egg.import.invalid_url')));
+        throw_if($fileContents === null || strlen($fileContents) > self::MAX_DOWNLOAD_BYTES, new InvalidFileUploadException(trans('server/schedule.import_action.invalid_url')));
 
         throw_if(!file_put_contents($tmpPath, $fileContents), new InvalidFileUploadException('Could not write temporary file.'));
 
