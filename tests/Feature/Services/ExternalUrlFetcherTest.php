@@ -1,7 +1,10 @@
 <?php
 
+use App\Helpers\OutboundUrlGuard;
 use App\Services\Helpers\ExternalUrlFetcher;
 use Illuminate\Support\Facades\Http;
+use Spatie\TemporaryDirectory\TemporaryDirectory;
+use Symfony\Component\Process\Process;
 
 it('does not fetch links to internal addresses', function (string $url) {
     Http::fake();
@@ -90,4 +93,51 @@ it('gives nothing for an error response', function () {
     Http::fake(['*' => Http::response('Not Found', 404)]);
 
     expect(app(ExternalUrlFetcher::class)->fetch('https://93.184.215.14/missing.json', 1024))->toBeNull();
+});
+
+describe('a download that breaks off', function () {
+    beforeEach(function () {
+        // A server that promises 1000 bytes and sends 10, so cURL fails after the headers.
+        $this->serverDir = TemporaryDirectory::make();
+        file_put_contents($this->serverDir->path('router.php'), '<?php header("Content-Length: 1000"); echo str_repeat("a", 10); flush(); exit;');
+
+        $socket = stream_socket_server('tcp://127.0.0.1:0');
+        $port = (int) substr(strrchr(stream_socket_get_name($socket, false), ':'), 1);
+        fclose($socket);
+
+        $this->server = new Process([PHP_BINARY, '-S', "127.0.0.1:$port", $this->serverDir->path('router.php')]);
+        $this->server->start();
+        $this->url = "http://127.0.0.1:$port/file";
+
+        $deadline = microtime(true) + 5;
+        while (!@fsockopen('127.0.0.1', $port) && microtime(true) < $deadline) {
+            usleep(50_000);
+        }
+
+        // Only this test server is let through, the address checks are tested above.
+        $this->app->bind(OutboundUrlGuard::class, fn () => new class extends OutboundUrlGuard
+        {
+            public function resolve(string $url, array $allowed = []): ?array
+            {
+                return [];
+            }
+        });
+    });
+
+    afterEach(function () {
+        $this->server->stop();
+        $this->serverDir->delete();
+    });
+
+    it('gives nothing for it', function () {
+        expect(app(ExternalUrlFetcher::class)->fetch($this->url, 1024))->toBeNull();
+    });
+
+    it('gives what arrived when the caller can use a partial download', function () {
+        expect(app(ExternalUrlFetcher::class)->fetch($this->url, 1024, allowPartial: true))->toBe(str_repeat('a', 10));
+    });
+
+    it('gives the start of a download it stopped at the limit', function () {
+        expect(app(ExternalUrlFetcher::class)->fetch($this->url, 5))->toBe('aaaaa');
+    });
 });

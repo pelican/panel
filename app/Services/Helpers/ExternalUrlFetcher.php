@@ -37,11 +37,13 @@ class ExternalUrlFetcher
      * links on GitHub and many CDNs redirect to the file.
      *
      * Returns null when the link is not public or gave nothing usable. A download
-     * longer than $maxBytes is cut off at that length.
+     * longer than $maxBytes is cut off at that length. A download that fails part
+     * way, for example at the deadline, gives null, unless $allowPartial says the
+     * bytes that arrived before it are of use.
      *
      * @param  array<string, string>  $headers
      */
-    public function fetch(string $url, int $maxBytes, int $maxRedirects = 0, array $headers = [], float $deadline = 15): ?string
+    public function fetch(string $url, int $maxBytes, int $maxRedirects = 0, array $headers = [], float $deadline = 15, bool $allowPartial = false): ?string
     {
         if (!function_exists('curl_init')) {
             return null;
@@ -55,7 +57,7 @@ class ExternalUrlFetcher
                 return null;
             }
 
-            $result = $this->fetchOnce($url, $resolve, $remaining, $maxBytes, $headers);
+            $result = $this->fetchOnce($url, $resolve, $remaining, $maxBytes, $headers, $allowPartial);
             if (!is_array($result)) {
                 return $result;
             }
@@ -74,13 +76,14 @@ class ExternalUrlFetcher
     /**
      * Reads one link at the checked address. The download is stopped once
      * $maxBytes have arrived. Returns the bytes read, null when the link gave
-     * nothing usable, or the location of a redirect.
+     * nothing usable or failed part way without $allowPartial, or the location
+     * of a redirect.
      *
      * @param  string[]  $resolve
      * @param  array<string, string>  $headers
      * @return string|array{location: string}|null
      */
-    private function fetchOnce(string $url, array $resolve, float $timeout, int $maxBytes, array $headers): string|array|null
+    private function fetchOnce(string $url, array $resolve, float $timeout, int $maxBytes, array $headers, bool $allowPartial): string|array|null
     {
         $sink = fopen('php://temp', 'w+b');
         if ($sink === false) {
@@ -88,6 +91,7 @@ class ExternalUrlFetcher
         }
 
         $successful = false;
+        $reachedLimit = false;
         $response = null;
 
         try {
@@ -106,16 +110,18 @@ class ExternalUrlFetcher
                             throw new Exception('The link could not be downloaded.');
                         }
                     },
-                    'progress' => function ($total, int $downloaded) use ($maxBytes) {
+                    'progress' => function ($total, int $downloaded) use ($maxBytes, &$reachedLimit) {
                         if ($downloaded >= $maxBytes) {
+                            $reachedLimit = true;
+
                             throw new Exception('Enough of the link was downloaded.');
                         }
                     },
                 ])
                 ->get($url);
         } catch (Exception) {
-            // Stopping the download, or the deadline, ends the request with an error.
-            // What arrived before that is still in the sink.
+            // Stopping the download at the limit, the deadline or a broken connection
+            // ends the request with an error. What arrived before that is in the sink.
         }
 
         if ($response?->redirect() && $response->header('Location') !== '') {
@@ -128,8 +134,11 @@ class ExternalUrlFetcher
             // The response body is the sink.
             $body = $response->successful() ? substr($response->body(), 0, $maxBytes) : false;
         } else {
+            // Stopped at the limit, the start of the link is what was asked for. Otherwise
+            // the download is incomplete, which only some callers can use: an egg or
+            // icon cut short must not replace the one there is.
             rewind($sink);
-            $body = $successful ? stream_get_contents($sink, $maxBytes) : false;
+            $body = $successful && ($reachedLimit || $allowPartial) ? stream_get_contents($sink, $maxBytes) : false;
         }
         fclose($sink);
 

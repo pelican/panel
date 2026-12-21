@@ -162,6 +162,8 @@ class BackupConfigResolver
             self::MAX_REDIRECTS,
             ['Range' => 'bytes=0-' . (self::MAX_READ_BYTES - 1)],
             self::READ_DEADLINE,
+            // Past the deadline the partial start is still read, the configuration may be in it.
+            allowPartial: true,
         );
     }
 
