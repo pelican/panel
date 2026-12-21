@@ -1019,9 +1019,13 @@ class Settings extends Page implements HasSchemas
         }
 
         // What was submitted, put back if the save fails so the admin's edits are not lost.
-        $submitted = $this->data;
+        // Not the font: getState() stores the upload and deletes its temporary file.
+        $submitted = Arr::except($this->data ?? [], ['console_font']);
 
         try {
+            // Check the values before getState() stores a font upload, so a refused save stores nothing.
+            $this->assertEnvironmentValues($this->toEnvironmentValues(ProcessEnv::except(Arr::except($this->form->getRawState(), ['console_font']))));
+
             $state = ProcessEnv::except($this->form->getState());
             unset($state['console_font']);
             $data = $this->toEnvironmentValues($state);
