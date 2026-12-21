@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Extensions\Webhooks\Schemas\FallbackSchema;
 use App\Extensions\Webhooks\WebhookTypeService;
+use App\Helpers\OutboundUrlGuard;
 use App\Models\WebhookConfiguration;
 use Exception;
 use Illuminate\Bus\Queueable;
@@ -32,7 +33,7 @@ class ProcessWebhook implements ShouldQueue
         private array $data
     ) {}
 
-    public function handle(WebhookTypeService $webhookTypeService): void
+    public function handle(WebhookTypeService $webhookTypeService, OutboundUrlGuard $urlGuard): void
     {
         $data = $this->normalizeData($this->data[0] ?? []);
         $data['event'] = $this->webhookConfiguration->transformClassName($this->eventName);
@@ -46,6 +47,15 @@ class ProcessWebhook implements ShouldQueue
         $retryAfter = null;
 
         try {
+            // Checked here as well, for types that send the request themselves
+            if ($urlGuard->resolve($this->webhookConfiguration->endpoint, config('panel.webhook.allowed_hosts', [])) === null) {
+                throw new Exception(sprintf(
+                    'Webhook #%d was not delivered: %s can\'t be resolved or is not allowed. Private addresses have to be listed in APP_WEBHOOK_ALLOWED_HOSTS.',
+                    $this->webhookConfiguration->id,
+                    $this->redactedEndpoint(),
+                ));
+            }
+
             // The type owns the request, so it is free to change the verb, encoding or timeout
             $response = $schema->deliver($this->webhookConfiguration, $payload, $headers);
 

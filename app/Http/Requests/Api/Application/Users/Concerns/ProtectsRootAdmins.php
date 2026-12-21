@@ -9,12 +9,21 @@ trait ProtectsRootAdmins
 {
     /**
      * Root admins are never editable through the application API, regardless of who owns the key.
+     * Other users are only editable by someone with at least the same access, since changing their
+     * email or password takes over the account.
      */
-    protected function denyIfTargetIsRootAdmin(): void
+    protected function denyIfTargetIsProtected(): void
     {
+        $target = $this->parameter('user', User::class);
+
         throw_if(
-            $this->parameter('user', User::class)->isRootAdmin(),
+            $target->isRootAdmin(),
             new AccessDeniedHttpException('Root admins cannot be edited via the application API.')
+        );
+
+        throw_unless(
+            $this->user()->canTarget($target),
+            new AccessDeniedHttpException('You cannot edit a user with more access than you have yourself.')
         );
     }
 }

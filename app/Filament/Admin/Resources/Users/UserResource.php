@@ -23,6 +23,7 @@ use App\Traits\Filament\CanCustomizeStaticTabs;
 use App\Traits\Filament\CanModifyForm;
 use App\Traits\Filament\CanModifyTable;
 use BackedEnum;
+use Closure;
 use DateTimeZone;
 use Exception;
 use Filament\Actions\Action;
@@ -155,7 +156,7 @@ class UserResource extends Resource
                     ->hiddenLabel()
                     ->icon(TablerIcon::UserPlus),
             ])
-            ->checkIfRecordIsSelectableUsing(fn (User $user) => user()?->id !== $user->id && !$user->servers_count);
+            ->checkIfRecordIsSelectableUsing(fn (User $user) => user()?->id !== $user->id && !$user->servers_count && user()?->can('delete', $user));
     }
 
     public static function defaultForm(Schema $schema): Schema
@@ -369,6 +370,13 @@ class UserResource extends Resource
                     CheckboxList::make('roles')
                         ->hidden(fn (?User $user) => $user && $user->isRootAdmin())
                         ->relationship('roles', 'name', fn (Builder $query) => $query->whereNot('id', Role::getRootAdmin()->id))
+                        ->disableOptionWhen(fn ($value) => !user()?->isRootAdmin() && !user()?->holdsPermissionsOf(Role::whereKey($value)->get()))
+                        // Checks the roles together, since leaving one out can lift a node limit
+                        ->rule(fn () => function (string $attribute, mixed $value, Closure $fail) {
+                            if (!user()?->canGrantRoles(Role::whereKey($value)->get())) {
+                                $fail(trans('admin/user.roles_exceed_own_access'));
+                            }
+                        })
                         ->saveRelationshipsUsing(fn (User $user, array $state) => $user->syncRoles(collect($state)->map(fn ($role) => Role::findById($role))))
                         ->dehydrated()
                         ->label(trans('admin/user.admin_roles'))

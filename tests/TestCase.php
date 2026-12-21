@@ -2,6 +2,7 @@
 
 namespace App\Tests;
 
+use App\Helpers\OutboundUrlGuard;
 use App\Helpers\ProcessEnv;
 use App\Tests\Seeders\EggSeeder;
 use Carbon\CarbonImmutable;
@@ -48,6 +49,15 @@ abstract class TestCase extends BaseTestCase
         // CI runs the test jobs without building the frontend, so rendered views
         // must not require a Vite manifest.
         $this->withoutVite();
+
+        // Tests must not depend on DNS, every host name is a public one unless a test says otherwise.
+        $this->app->bind(OutboundUrlGuard::class, fn () => new class extends OutboundUrlGuard
+        {
+            protected function lookup(string $host): array
+            {
+                return $host === 'localhost' ? ['127.0.0.1'] : ['93.184.215.14'];
+            }
+        });
 
         $this->setKnownUuidFactory();
 
