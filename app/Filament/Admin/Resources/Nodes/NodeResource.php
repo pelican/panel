@@ -15,7 +15,6 @@ use App\Filament\Admin\Resources\Nodes\RelationManagers\ServersRelationManager;
 use App\Filament\Admin\Resources\Nodes\RelationManagers\ServerTransferBatchesRelationManager;
 use App\Models\Node;
 use App\Repositories\Daemon\DaemonSystemRepository;
-use App\Services\Acl\Api\AdminAcl;
 use App\Services\Helpers\SoftwareVersionService;
 use App\Services\Nodes\NodeAutoDeployService;
 use App\Services\Nodes\NodeUpdateService;
@@ -922,7 +921,7 @@ class NodeResource extends Resource
                                     ->modalHeading(trans('admin/node.auto_deploy'))
                                     ->icon(TablerIcon::Rocket)
                                     // The command carries an API key that reads every node's daemon token.
-                                    ->disabled(fn () => !user() || !AdminAcl::canGrant(user(), Node::RESOURCE_NAME, AdminAcl::READ))
+                                    ->disabled(fn (NodeAutoDeployService $service) => !user() || !$service->isAvailableTo(user()))
                                     ->tooltip(fn (Action $action) => $action->isDisabled() ? trans('admin/node.auto_unavailable') : null)
                                     ->modalSubmitAction(false)
                                     ->modalCancelAction(false)

@@ -38,8 +38,28 @@ it('disables the auto deploy command for an admin limited to certain nodes', fun
         RolePermissionModels::Node->viewAny(),
         RolePermissionModels::Node->view(),
         RolePermissionModels::Node->update(),
+        RolePermissionModels::ApiKey->create(),
     ]));
     $role->nodes()->sync([$this->node->id]);
+    [$admin] = generateTestAccount();
+    $admin->syncRoles($role);
+    $this->actingAs($admin);
+
+    livewire(EditNode::class, ['record' => $this->node->getKey()])
+        ->assertActionDisabled(TestAction::make('exclude_autoDeploy')->schemaComponent(true))
+        ->mountAction(TestAction::make('exclude_autoDeploy')->schemaComponent(true))
+        ->assertActionNotMounted(TestAction::make('exclude_autoDeploy')->schemaComponent(true));
+
+    expect(ApiKey::query()->where('user_id', $admin->id)->exists())->toBeFalse();
+});
+
+it('disables the auto deploy command for an admin who may not create API keys', function () {
+    $role = Role::factory()->create(['name' => 'Node Admin', 'guard_name' => 'web']);
+    $role->givePermissionTo(array_map(fn (string $permission) => Permission::findOrCreate($permission, 'web'), [
+        RolePermissionModels::Node->viewAny(),
+        RolePermissionModels::Node->view(),
+        RolePermissionModels::Node->update(),
+    ]));
     [$admin] = generateTestAccount();
     $admin->syncRoles($role);
     $this->actingAs($admin);

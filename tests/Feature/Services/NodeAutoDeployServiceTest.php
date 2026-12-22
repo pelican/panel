@@ -18,11 +18,14 @@ function autoDeployFor(User $user, Node $node): ?string
     return app(NodeAutoDeployService::class)->handle($request, $node);
 }
 
-function nodeAdmin(bool $canUpdate = true, ?Node $restrictTo = null): User
+function nodeAdmin(bool $canUpdate = true, ?Node $restrictTo = null, bool $canCreateKeys = true): User
 {
     $permissions = [RolePermissionModels::Node->viewAny(), RolePermissionModels::Node->view()];
     if ($canUpdate) {
         $permissions[] = RolePermissionModels::Node->update();
+    }
+    if ($canCreateKeys) {
+        $permissions[] = RolePermissionModels::ApiKey->create();
     }
 
     $role = Role::factory()->create(['name' => 'Node Admin ' . uniqid(), 'guard_name' => 'web']);
@@ -118,6 +121,21 @@ it('gives no key to an admin who may not update nodes', function () {
 
     expect(autoDeployFor($admin, $this->node))->toBeNull()
         ->and(ApiKey::query()->where('user_id', $admin->id)->exists())->toBeFalse();
+});
+
+it('creates no key for an admin who may not create API keys', function () {
+    $admin = nodeAdmin(canCreateKeys: false);
+
+    expect(autoDeployFor($admin, $this->node))->toBeNull()
+        ->and(ApiKey::query()->where('user_id', $admin->id)->exists())->toBeFalse();
+});
+
+it('reuses the own key of an admin who may not create API keys', function () {
+    $admin = nodeAdmin(canCreateKeys: false);
+    $key = nodeReadKey($admin);
+
+    expect(autoDeployFor($admin, $this->node))->toContain($key->identifier . $key->token)
+        ->and(ApiKey::query()->where('user_id', $admin->id)->count())->toBe(1);
 });
 
 it('still gives a root admin a deployment command', function () {
