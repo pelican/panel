@@ -19,25 +19,35 @@ class NodeAutoDeployService
     ) {}
 
     /**
-     * Generates a new API key for the logged-in user with only permission to read
-     * nodes, and returns that as the deployment key for a node.
+     * Returns a deployment command for a node, using an application API key of the logged-in
+     * user that may only read nodes, and creating one if they have none yet.
+     *
+     * Read on nodes lets a key download every node's configuration with its daemon token, so
+     * only users who may grant that permission get a key, and never one owned by someone else.
      *
      * @throws DataValidationException
      */
     public function handle(Request $request, Node $node, ?bool $docker = false): ?string
     {
+        $user = $request->user();
+
+        if (!$user || !AdminAcl::canGrant($user, Node::RESOURCE_NAME, AdminAcl::READ)) {
+            return null;
+        }
+
+        // Only reuse a key that can do nothing but read nodes, since it ends up in a shell command.
         /** @var ApiKey|null $key */
         $key = ApiKey::query()
             ->where('key_type', ApiKey::TYPE_APPLICATION)
-            ->whereJsonContains('permissions->' . Node::RESOURCE_NAME, AdminAcl::READ)
-            ->first();
+            ->where('user_id', $user->id)
+            ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+            ->get()
+            ->first(fn (ApiKey $key) => array_filter($key->permissions) === [Node::RESOURCE_NAME => AdminAcl::READ]);
 
-        // We couldn't find a key that exists for this user with only permission for
-        // reading nodes. Go ahead and create it now.
         if (!$key) {
             $key = $this->keyCreationService->setKeyType(ApiKey::TYPE_APPLICATION)->handle([
                 'memo' => 'Automatically generated node deployment key.',
-                'user_id' => $request->user()->id,
+                'user_id' => $user->id,
                 'permissions' => [Node::RESOURCE_NAME => AdminAcl::READ],
             ]);
         }
