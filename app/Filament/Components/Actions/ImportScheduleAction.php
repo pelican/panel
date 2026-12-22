@@ -46,6 +46,7 @@ class ImportScheduleAction extends Action
                         ->icon(TablerIcon::FileUpload)
                         ->schema([
                             FileUpload::make('files')
+                                ->preventFilePathTampering()
                                 ->hiddenLabel()
                                 ->hint(trans('server/schedule.import_action.schedule_help'))
                                 ->acceptedFileTypes(['application/json'])

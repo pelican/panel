@@ -82,6 +82,7 @@ class UploadIcon extends Action
                     Tab::make(trans('admin/egg.import.file'))
                         ->schema([
                             FileUpload::make('icon')
+                                ->preventFilePathTampering()
                                 ->hiddenLabel()
                                 ->previewable()
                                 ->openable(false)
