@@ -93,6 +93,15 @@ it('does not reuse an expired key', function () {
     expect(autoDeployFor($admin, $this->node))->not->toContain($expired->identifier . $expired->token);
 });
 
+it('does not reuse a key restricted to certain IPs', function () {
+    $admin = nodeAdmin();
+    $restricted = nodeReadKey($admin);
+    $restricted->forceFill(['allowed_ips' => ['10.0.0.1']])->save();
+
+    expect(autoDeployFor($admin, $this->node))->not->toContain($restricted->identifier . $restricted->token)
+        ->and(ApiKey::query()->where('user_id', $admin->id)->count())->toBe(2);
+});
+
 it('gives no key to an admin limited to certain nodes', function () {
     [$root] = generateTestAccount();
     $root->syncRoles(Role::getRootAdmin());
