@@ -11,6 +11,7 @@ use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Pages\Concerns\InteractsWithFormActions;
 use Filament\Pages\Page;
 use Filament\Schemas\Schema;
+use Filament\Support\Components\Attributes\Unexposed;
 
 /**
  * @property Schema $form
@@ -53,6 +54,8 @@ abstract class ServerFormPage extends Page
         $this->form->fill();
     }
 
+    /** Not callable from the browser: the record holds more than these pages show. */
+    #[Unexposed]
     public function getRecord(): Server
     {
         /** @var Server $server */
