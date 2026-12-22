@@ -38,9 +38,7 @@ class NodeAutoDeployService
         // Only reuse a key that can do nothing but read nodes, since it ends up in a shell command,
         // and that has no IP restrictions, since Wings would be refused if its host is not allowed.
         /** @var ApiKey|null $key */
-        $key = ApiKey::query()
-            ->where('key_type', ApiKey::TYPE_APPLICATION)
-            ->where('user_id', $user->id)
+        $key = $user->apiKeys(ApiKey::TYPE_APPLICATION)
             ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
             ->get()
             ->first(fn (ApiKey $key) => empty($key->allowed_ips) && array_filter($key->permissions) === [Node::RESOURCE_NAME => AdminAcl::READ]);

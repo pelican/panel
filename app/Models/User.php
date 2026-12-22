@@ -298,10 +298,10 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
     }
 
     /** @return HasMany<ApiKey, $this> */
-    public function apiKeys(): HasMany
+    public function apiKeys(int $type = ApiKey::TYPE_ACCOUNT): HasMany
     {
         return $this->hasMany(ApiKey::class)
-            ->where('key_type', ApiKey::TYPE_ACCOUNT);
+            ->where('key_type', $type);
     }
 
     /** @return HasMany<UserSSHKey, $this> */
