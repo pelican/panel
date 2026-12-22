@@ -16,6 +16,7 @@ use Filament\Actions\EditAction;
 use Filament\Actions\View\ActionsIconAlias;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Field;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -271,6 +272,10 @@ class FilamentServiceProvider extends ServiceProvider
                 $action->iconButton();
                 $action->iconSize(IconSize::ExtraLarge);
             }
+        });
+
+        FileUpload::configureUsing(function (FileUpload $fileUpload) {
+            $fileUpload->preventFilePathTampering();
         });
 
         FilamentIcon::register([

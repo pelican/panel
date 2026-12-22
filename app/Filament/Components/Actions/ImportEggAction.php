@@ -140,7 +140,6 @@ class ImportEggAction extends Action
                         ->icon(TablerIcon::FileUpload)
                         ->schema([
                             FileUpload::make('files')
-                                ->preventFilePathTampering()
                                 ->label(trans('admin/egg.model_label'))
                                 ->hint(trans('admin/egg.import.egg_help'))
                                 // Browsers report yaml inconsistently and the server sniffs it as text/plain
