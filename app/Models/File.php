@@ -225,7 +225,8 @@ class File extends Model
             $fileRepository = (new DaemonFileRepository())->setServer(self::$server);
 
             if (!is_null(self::$searchTerm)) {
-                $contents = cache()->remember('file_search_' . self::$path . '_' . self::$searchTerm, now()->addMinute(), fn () => $fileRepository->search(self::$searchTerm, self::$path));
+                $key = 'servers.' . self::$server->uuid . '.file_search.' . md5(self::$path . "\0" . self::$searchTerm);
+                $contents = cache()->remember($key, now()->addMinute(), fn () => $fileRepository->search(self::$searchTerm, self::$path));
             } else {
                 $contents = $fileRepository->getDirectory(self::$path ?? '/');
             }
