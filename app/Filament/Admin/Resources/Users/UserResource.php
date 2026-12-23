@@ -345,6 +345,8 @@ class UserResource extends Resource
                                     ->icon(TablerIcon::Unlink)
                                     ->requiresConfirmation()
                                     ->color($color)
+                                    // The view page renders this too, and a disabled form does not disable its actions
+                                    ->disabled(fn () => !user()?->can('update', $user))
                                     ->action(function ($livewire) use ($oauthService, $user, $name, $schema) {
                                         $oauthService->unlinkUser($user, $schema);
                                         $livewire->form->fill($user->attributesToArray());
