@@ -76,12 +76,12 @@ class EditApiKey extends EditRecord
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
         /** @var ApiKey $record */
-        DB::transaction(function () use ($record, $data) {
-            // Re-read the stored permissions under lock and merge the changed fields into them,
-            // so an edit saved at the same time by another admin is not lost.
-            $raw = ApiKey::query()->whereKey($record->getKey())->lockForUpdate()->value('permissions');
-            $record->permissions = (is_string($raw) ? json_decode($raw, true) : $raw) ?? [];
-            $permissions = $record->permissions;
+        $saved = DB::transaction(function () use ($record, $data) {
+            // Work on the row read under lock and merge only the changed fields into it, so an
+            // edit saved at the same time by another admin is neither lost nor restored.
+            /** @var ApiKey $key */
+            $key = ApiKey::query()->whereKey($record->getKey())->lockForUpdate()->firstOrFail();
+            $permissions = $key->permissions;
 
             foreach (ApiKey::getPermissionList() as $resource) {
                 $field = 'permissions_' . $resource;
@@ -90,23 +90,30 @@ class EditApiKey extends EditRecord
                 }
 
                 $level = intval($data[$field]);
-                abort_unless(ApiKeyResource::canSetPermission($record, $resource, $level), 403);
+                abort_unless(ApiKeyResource::canSetPermission($key, $resource, $level), 403);
                 $permissions[$resource] = $level;
             }
 
-            $changes = ['permissions' => $permissions];
+            $key->permissions = $permissions;
 
             if (array_key_exists('allowed_ips', $data) && !$this->isUnchanged($data, 'allowed_ips')) {
-                abort_unless(ApiKeyResource::canChangeAllowedIps($record, $permissions), 403);
-                $changes['allowed_ips'] = $data['allowed_ips'] ?? [];
+                abort_unless(ApiKeyResource::canChangeAllowedIps($key, $permissions), 403);
+                $key->allowed_ips = $data['allowed_ips'] ?? [];
             }
 
             if (!$this->isUnchanged($data, 'memo')) {
-                $changes['memo'] = $data['memo'];
+                $key->memo = $data['memo'];
             }
 
-            $record->update($changes);
+            $key->save();
+
+            return $key;
         });
+
+        // The form now shows what was just saved, so that is what the next save compares against.
+        $this->loaded = [...$this->loaded, ...$data];
+
+        $record->setRawAttributes($saved->getAttributes(), true);
 
         return $record;
     }
@@ -114,6 +121,14 @@ class EditApiKey extends EditRecord
     /** @param  array<string, mixed>  $data */
     private function isUnchanged(array $data, string $field): bool
     {
-        return array_key_exists($field, $this->loaded) && $data[$field] == $this->loaded[$field];
+        if (!array_key_exists($field, $this->loaded)) {
+            return false;
+        }
+
+        if (str_starts_with($field, 'permissions_')) {
+            return intval($data[$field]) === intval($this->loaded[$field]);
+        }
+
+        return $data[$field] === $this->loaded[$field];
     }
 }

@@ -496,3 +496,36 @@ it('does not let a non root admin change the allowed ips of a key with more acce
 
     expect($apiKey->refresh()->allowed_ips)->toBe(['10.0.0.1']);
 });
+
+it('compares against what was last saved when the same form is saved again', function () {
+    $apiKey = ApiKey::factory()->create([
+        'key_type' => ApiKey::TYPE_APPLICATION,
+        'user_id' => $this->admin->id,
+        'memo' => '123',
+        'permissions' => ['server' => 0],
+    ]);
+
+    $page = livewire(EditApiKey::class, ['record' => $apiKey->getRouteKey()])
+        ->fillForm(['permissions_server' => 1])
+        ->call('save')
+        ->assertHasNoFormErrors();
+    expect($apiKey->refresh()->permissions['server'])->toBe(1);
+
+    $page->fillForm(['permissions_server' => 0])
+        ->call('save')
+        ->assertHasNoFormErrors();
+    expect($apiKey->refresh()->permissions['server'])->toBe(0);
+
+    // Another admin revokes it again between two saves of the same form.
+    $page->fillForm(['permissions_server' => 1])->call('save');
+    expect($apiKey->refresh()->permissions['server'])->toBe(1);
+    $apiKey->update(['permissions' => ['server' => 0]]);
+    $page->fillForm(['memo' => '0123'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $apiKey->refresh();
+    expect($apiKey->permissions['server'])->toBe(0)
+        // Descriptions are compared as strings, so "0123" is not the same as "123".
+        ->and($apiKey->memo)->toBe('0123');
+});
