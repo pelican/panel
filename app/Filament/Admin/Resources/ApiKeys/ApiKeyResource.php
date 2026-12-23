@@ -87,6 +87,9 @@ class ApiKeyResource extends Resource
                     ->label(trans('admin/apikey.table.key'))
                     ->icon(TablerIcon::ClipboardText)
                     ->state(fn (ApiKey $key) => $key->identifier . $key->token)
+                    // The key has no spaces, so let it break anywhere rather than push the row actions out.
+                    ->wrap()
+                    ->extraAttributes(['class' => 'break-all'])
                     ->copyable(),
                 TextColumn::make('memo')
                     ->label(trans('admin/apikey.table.description'))
