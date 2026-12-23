@@ -12,6 +12,7 @@ use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
 
 /**
@@ -75,31 +76,37 @@ class EditApiKey extends EditRecord
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
         /** @var ApiKey $record */
-        $permissions = $record->permissions;
+        DB::transaction(function () use ($record, $data) {
+            // Re-read the stored permissions under lock and merge the changed fields into them,
+            // so an edit saved at the same time by another admin is not lost.
+            $raw = ApiKey::query()->whereKey($record->getKey())->lockForUpdate()->value('permissions');
+            $record->permissions = (is_string($raw) ? json_decode($raw, true) : $raw) ?? [];
+            $permissions = $record->permissions;
 
-        foreach (ApiKey::getPermissionList() as $resource) {
-            $field = 'permissions_' . $resource;
-            if (!isset($data[$field]) || $this->isUnchanged($data, $field)) {
-                continue;
+            foreach (ApiKey::getPermissionList() as $resource) {
+                $field = 'permissions_' . $resource;
+                if (!isset($data[$field]) || $this->isUnchanged($data, $field)) {
+                    continue;
+                }
+
+                $level = intval($data[$field]);
+                abort_unless(ApiKeyResource::canSetPermission($record, $resource, $level), 403);
+                $permissions[$resource] = $level;
             }
 
-            $level = intval($data[$field]);
-            abort_unless(ApiKeyResource::canSetPermission($record, $resource, $level), 403);
-            $permissions[$resource] = $level;
-        }
+            $changes = ['permissions' => $permissions];
 
-        $changes = ['permissions' => $permissions];
+            if (array_key_exists('allowed_ips', $data) && !$this->isUnchanged($data, 'allowed_ips')) {
+                abort_unless(ApiKeyResource::canChangeAllowedIps($record, $permissions), 403);
+                $changes['allowed_ips'] = $data['allowed_ips'] ?? [];
+            }
 
-        if (array_key_exists('allowed_ips', $data) && !$this->isUnchanged($data, 'allowed_ips')) {
-            abort_unless(ApiKeyResource::canChangeAllowedIps($record, $permissions), 403);
-            $changes['allowed_ips'] = $data['allowed_ips'] ?? [];
-        }
+            if (!$this->isUnchanged($data, 'memo')) {
+                $changes['memo'] = $data['memo'];
+            }
 
-        if (!$this->isUnchanged($data, 'memo')) {
-            $changes['memo'] = $data['memo'];
-        }
-
-        $record->update($changes);
+            $record->update($changes);
+        });
 
         return $record;
     }
