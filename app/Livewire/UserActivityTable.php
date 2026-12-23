@@ -69,6 +69,39 @@ class UserActivityTable extends TableComponent
             ->all();
     }
 
+    /**
+     * Matches the values shown in an event's text. Only the properties its text uses are searched,
+     * as the others (like a useragent) are not displayed and must not be found by searching for them.
+     *
+     * @param  Builder<ActivityLog>  $query
+     */
+    private function whereDisplayedValueMatches(Builder $query, string $search): void
+    {
+        $events = [];
+        foreach (Arr::dot(trans('activity')) as $key => $text) {
+            if (!is_string($text)) {
+                continue;
+            }
+
+            preg_match_all('/:(\w+)/', strip_tags($text), $matches);
+            foreach (array_diff(array_unique($matches[1]), ['count']) as $property) {
+                $events[$property][] = Str::replaceFirst('.', ':', $key);
+            }
+        }
+
+        $matches = fn (Builder $query, string $column) => $query
+            ->whereRaw('lower(' . $query->getQuery()->getGrammar()->wrap($column) . ') like lower(?)', ["%$search%"]);
+
+        foreach ($events as $property => $names) {
+            // A list only has its value shown when it holds a single one, otherwise the text shows the count.
+            $query->orWhere(fn (Builder $query) => $query
+                ->whereIn('event', $names)
+                ->where(fn (Builder $query) => $query
+                    ->where(fn (Builder $query) => $matches($query, "properties->{$property}[0]")->whereNull("properties->{$property}[1]"))
+                    ->orWhere(fn (Builder $query) => $matches($query, "properties->$property")->whereNull("properties->{$property}[0]"))));
+        }
+    }
+
     public function table(Table $table): Table
     {
         return $table
@@ -87,7 +120,8 @@ class UserActivityTable extends TableComponent
                     ->searchable(query: fn (Builder $query, string $search) => $query
                         ->where(fn (Builder $query) => $query
                             ->where('event', 'like', "%$search%")
-                            ->orWhereIn('event', $this->eventsMatching($search))))
+                            ->orWhereIn('event', $this->eventsMatching($search))
+                            ->orWhere(fn (Builder $query) => $this->whereDisplayedValueMatches($query, $search))))
                     ->description(fn ($state) => $state)
                     ->icon(fn (ActivityLog $activityLog) => $activityLog->getIcon())
                     ->formatStateUsing(fn (ActivityLog $activityLog) => $activityLog->getLabel()),

@@ -468,6 +468,30 @@ it('searches and filters the activity on the profile page', function () {
         ->assertCanNotSeeTableRecords([$created, $audit]);
 });
 
+it('searches the values displayed in the activity, but not the hidden ones', function () {
+    /** @var User $user */
+    $user = User::factory()->create(['username' => 'viewer']);
+    $key = Activity::event('user:api-key.delete')->actor($user)->subject($user)->property(['identifier' => 'pacc_test', 'useragent' => 'SecretBrowser'])->log();
+    $file = Activity::event('server:file.delete')->actor($user)->subject($user)->property(['directory' => '/', 'files' => ['single.txt']])->log();
+    Activity::event('server:file.delete')->actor($user)->subject($user)->property(['directory' => '/', 'files' => ['first.txt', 'second.txt']])->log();
+    // Its text does not show an identifier.
+    Activity::event('auth:success')->actor($user)->subject($user)->property('identifier', 'hidden-value')->log();
+
+    $this->actingAs($user);
+
+    $table = livewire(UserActivityTable::class, ['record' => $user]);
+
+    foreach (['pacc_test' => $key, 'PACC_TEST' => $key, 'single.txt' => $file] as $search => $match) {
+        $table->searchTable($search)
+            ->assertCanSeeTableRecords([$match])
+            ->assertCountTableRecords(1);
+    }
+
+    foreach (['SecretBrowser', 'useragent', 'first.txt', 'second.txt', 'hidden-value'] as $search) {
+        $table->searchTable($search)->assertCountTableRecords(0);
+    }
+});
+
 it('shows users only their own ips in the activity on the profile page', function () {
     /** @var User $user */
     $user = User::factory()->create();
