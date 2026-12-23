@@ -2,11 +2,14 @@
 
 use App\Filament\Admin\Resources\Eggs\Pages\ListEggs;
 use App\Filament\Admin\Resources\Plugins\Pages\ListPlugins;
+use App\Filament\Admin\Resources\Users\Pages\EditUser;
+use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Server\Pages\Settings;
 use App\Filament\Server\Resources\Schedules\Pages\ListSchedules;
 use App\Models\Role;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -66,3 +69,61 @@ it('does not link admins to stored files they did not upload', function (string 
     'egg import' => [ListEggs::class, fn () => TestAction::make('import')->table(), 'files', ['viewList egg', 'import egg']],
     'plugin import' => [ListPlugins::class, fn () => TestAction::make('import_from_file')->table(), 'file', ['viewList plugin', 'create plugin']],
 ]);
+
+describe('avatars', function () {
+    beforeEach(function () {
+        Storage::fake('public');
+        config()->set('panel.filament.uploadable-avatars', true);
+
+        [$this->user] = generateTestAccount();
+        $this->user->syncRoles(Role::getRootAdmin());
+        $this->actingAs($this->user);
+
+        $this->avatar = "avatars/{$this->user->id}.png";
+        Storage::disk('public')->put($this->avatar, UploadedFile::fake()->image('avatar.png')->getContent());
+        Storage::disk('public')->put('avatars/other.png', UploadedFile::fake()->image('avatar.png')->getContent());
+
+        $this->avatarPage = function (string $panel) {
+            Filament::setCurrentPanel($panel);
+
+            return $panel === 'app'
+                ? Livewire::test(EditProfile::class)
+                : Livewire::test(EditUser::class, ['record' => $this->user->getKey()]);
+        };
+    });
+
+    it('shows and keeps the existing avatar', function (string $panel) {
+        $page = ($this->avatarPage)($panel);
+        $files = $page->instance()->form->getComponentByStatePath('avatar', withHidden: true)->getUploadedFiles();
+
+        expect(array_values($files)[0]['url'] ?? null)->toContain($this->avatar);
+
+        $page->call('save')->assertHasNoErrors();
+        Storage::disk('public')->assertExists($this->avatar);
+    })->with(['app', 'admin']);
+
+    it('does not accept the avatar of another user', function (string $panel) {
+        $page = ($this->avatarPage)($panel)->set('data.avatar', ['file' => 'avatars/other.png']);
+        $files = $page->instance()->form->getComponentByStatePath('avatar', withHidden: true)->getUploadedFiles();
+
+        expect($files['file'])->toBeNull();
+
+        $page->call('save')->assertHasErrors('data.avatar');
+        Storage::disk('public')->assertExists('avatars/other.png');
+    })->with(['app', 'admin']);
+
+    it('stores a new avatar under the user id and can save again', function (string $panel) {
+        $new = UploadedFile::fake()->image('new.png', 50, 50);
+        $content = $new->getContent();
+
+        ($this->avatarPage)($panel)
+            ->set('data.avatar', [$new])
+            ->call('save')
+            ->assertHasNoErrors()
+            ->call('save')
+            ->assertHasNoErrors();
+
+        expect(Storage::disk('public')->get($this->avatar))->toBe($content)
+            ->and(Storage::disk('public')->files('avatars'))->toHaveCount(2);
+    })->with(['app', 'admin']);
+});

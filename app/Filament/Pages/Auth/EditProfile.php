@@ -213,6 +213,7 @@ class EditProfile extends BaseEditProfile
                         ->directory('avatars')
                         ->disk('public')
                         ->getUploadedFileNameForStorageUsing(fn () => $this->getUser()->id . '.png')
+                        ->preventFilePathTampering(allowFilePathUsing: fn (FileUpload $fileUpload, string $file) => $file === $fileUpload->getDirectory() . '/' . $this->getUser()->id . '.png')
                         ->formatStateUsing(function (FileUpload $fileUpload) {
                             $path = $fileUpload->getDirectory() . '/' . $this->getUser()->id . '.png';
                             if ($fileUpload->getDisk()->exists($path)) {

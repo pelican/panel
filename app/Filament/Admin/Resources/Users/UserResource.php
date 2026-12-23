@@ -288,8 +288,11 @@ class UserResource extends Resource
                                 ->visible(fn (?User $user, FileUpload $fileUpload) => $user ? $fileUpload->getDisk()->exists($fileUpload->getDirectory() . '/' . $user->id . '.png') : false)
                                 ->columnSpanFull()
                                 ->avatar()
+                                ->acceptedFileTypes(['image/png'])
                                 ->directory('avatars')
                                 ->disk('public')
+                                ->getUploadedFileNameForStorageUsing(fn (User $user) => $user->id . '.png')
+                                ->preventFilePathTampering(allowFilePathUsing: fn (FileUpload $fileUpload, string $file, ?User $user) => $user && $file === $fileUpload->getDirectory() . '/' . $user->id . '.png')
                                 ->formatStateUsing(function (FileUpload $fileUpload, ?User $user) {
                                     if (!$user) {
                                         return null;
