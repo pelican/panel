@@ -153,6 +153,10 @@ class ApiKeyResource extends Resource
                             ])
                             ->live()
                             ->afterStateUpdated(function ($state, callable $set, ?ApiKey $record) use ($permissionList) {
+                                if ($state === null) {
+                                    return;
+                                }
+
                                 foreach ($permissionList as $resource) {
                                     if (static::canSetPermission($record, $resource, (int) $state)) {
                                         $set('permissions_' . $resource, $state);
@@ -192,6 +196,7 @@ class ApiKeyResource extends Resource
                         )->all(),
                     ),
                 TagsInput::make('allowed_ips')
+                    ->disabled(fn (?ApiKey $record) => $record?->exists && !static::canChangeAllowedIps($record, $record->permissions))
                     ->placeholder(trans('admin/apikey.whitelist_placeholder'))
                     ->label(trans('admin/apikey.whitelist'))
                     ->helperText(trans('admin/apikey.whitelist_help'))
@@ -224,6 +229,29 @@ class ApiKeyResource extends Resource
 
         if ($key?->exists) {
             return $key->user !== null && AdminAcl::canGrant($key->user, $resource, $permission);
+        }
+
+        return true;
+    }
+
+    /**
+     * Determine if the current user may change which IPs can use a key. That widens or narrows
+     * the reach of every permission the key has, so the admin editing it and its owner must
+     * both be able to grant all of them.
+     *
+     * @param  array<string, int>  $permissions
+     */
+    public static function canChangeAllowedIps(ApiKey $key, array $permissions): bool
+    {
+        $user = user();
+        if (!$user || $key->user === null) {
+            return false;
+        }
+
+        foreach ($permissions as $resource => $permission) {
+            if (!AdminAcl::canGrant($user, $resource, $permission) || !AdminAcl::canGrant($key->user, $resource, $permission)) {
+                return false;
+            }
         }
 
         return true;

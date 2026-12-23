@@ -12,6 +12,7 @@ use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
+use Livewire\Attributes\Locked;
 
 /**
  * Edits an application API key's permissions, allowed IPs and description. The key itself
@@ -23,6 +24,15 @@ class EditApiKey extends EditRecord
     use CanCustomizeHeaderWidgets;
 
     protected static string $resource = ApiKeyResource::class;
+
+    /**
+     * What the form was filled with. Only fields that differ from it are saved, so a stale form
+     * never restores a value another admin has changed since.
+     *
+     * @var array<string, mixed>
+     */
+    #[Locked]
+    public array $loaded = [];
 
     /** @return array<Action|ActionGroup> */
     protected function getDefaultHeaderActions(): array
@@ -56,6 +66,8 @@ class EditApiKey extends EditRecord
         // Only preselect "set all" when every resource already has the same level.
         $data['permissions_all'] = count(array_unique($levels)) === 1 ? reset($levels) : null;
 
+        $this->loaded = $data;
+
         return $data;
     }
 
@@ -66,21 +78,35 @@ class EditApiKey extends EditRecord
         $permissions = $record->permissions;
 
         foreach (ApiKey::getPermissionList() as $resource) {
-            if (!isset($data['permissions_' . $resource])) {
+            $field = 'permissions_' . $resource;
+            if (!isset($data[$field]) || $this->isUnchanged($data, $field)) {
                 continue;
             }
 
-            $level = intval($data['permissions_' . $resource]);
+            $level = intval($data[$field]);
             abort_unless(ApiKeyResource::canSetPermission($record, $resource, $level), 403);
             $permissions[$resource] = $level;
         }
 
-        $record->update([
-            'permissions' => $permissions,
-            'allowed_ips' => $data['allowed_ips'] ?? [],
-            'memo' => $data['memo'],
-        ]);
+        $changes = ['permissions' => $permissions];
+
+        if (array_key_exists('allowed_ips', $data) && !$this->isUnchanged($data, 'allowed_ips')) {
+            abort_unless(ApiKeyResource::canChangeAllowedIps($record, $permissions), 403);
+            $changes['allowed_ips'] = $data['allowed_ips'] ?? [];
+        }
+
+        if (!$this->isUnchanged($data, 'memo')) {
+            $changes['memo'] = $data['memo'];
+        }
+
+        $record->update($changes);
 
         return $record;
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function isUnchanged(array $data, string $field): bool
+    {
+        return array_key_exists($field, $this->loaded) && $data[$field] == $this->loaded[$field];
     }
 }

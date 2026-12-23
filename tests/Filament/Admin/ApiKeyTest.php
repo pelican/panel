@@ -430,3 +430,69 @@ it('does not let a root admin raise a key beyond its owner\'s access', function 
     expect($apiKey->refresh()->permissions['egg'])->toBe(1)
         ->and($apiKey->permissions['server'] ?? 0)->toBe(0);
 });
+
+it('only saves the fields that were changed, so a stale form does not restore a revoked permission', function () {
+    $apiKey = ApiKey::factory()->create([
+        'key_type' => ApiKey::TYPE_APPLICATION,
+        'user_id' => $this->admin->id,
+        'memo' => 'sync key',
+        'permissions' => ['plugin' => 3, 'user' => 1],
+    ]);
+
+    $page = livewire(EditApiKey::class, ['record' => $apiKey->getRouteKey()]);
+
+    // Another admin revokes plugin write while the form is open.
+    $apiKey->update(['permissions' => ['plugin' => 0, 'user' => 1]]);
+
+    $page->fillForm(['memo' => 'renamed'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $apiKey->refresh();
+    expect($apiKey->memo)->toBe('renamed')
+        ->and($apiKey->permissions['plugin'])->toBe(0)
+        ->and($apiKey->permissions['user'])->toBe(1);
+});
+
+it('leaves the permissions alone when the set all selection is cleared', function () {
+    $apiKey = ApiKey::factory()->create([
+        'key_type' => ApiKey::TYPE_APPLICATION,
+        'user_id' => $this->admin->id,
+        'permissions' => ['user' => 3, 'server' => 1],
+    ]);
+
+    livewire(EditApiKey::class, ['record' => $apiKey->getRouteKey()])
+        ->fillForm(['permissions_all' => null])
+        ->assertSchemaStateSet(['permissions_user' => 3, 'permissions_server' => 1])
+        ->call('save')
+        ->assertHasNoFormErrors();
+});
+
+it('does not let a non root admin change the allowed ips of a key with more access than theirs', function () {
+    $role = Role::factory()->create(['name' => 'Key Editor', 'guard_name' => 'web']);
+    $role->givePermissionTo(array_map(fn (string $permission) => Permission::findOrCreate($permission, 'web'), [
+        RolePermissionModels::ApiKey->viewAny(),
+        RolePermissionModels::ApiKey->view(),
+        RolePermissionModels::ApiKey->update(),
+        RolePermissionModels::Egg->viewAny(),
+        RolePermissionModels::Egg->view(),
+    ]));
+    [$user] = generateTestAccount();
+    $user->syncRoles($role);
+
+    $apiKey = ApiKey::factory()->create([
+        'key_type' => ApiKey::TYPE_APPLICATION,
+        'user_id' => $user->id,
+        'permissions' => ['plugin' => 3],
+        'allowed_ips' => ['10.0.0.1'],
+    ]);
+
+    // Changing where the key can be used from changes the reach of its plugin write too.
+    $this->actingAs($user);
+    livewire(EditApiKey::class, ['record' => $apiKey->getRouteKey()])
+        ->assertFormFieldDisabled('allowed_ips')
+        ->fillForm(['allowed_ips' => []])
+        ->call('save');
+
+    expect($apiKey->refresh()->allowed_ips)->toBe(['10.0.0.1']);
+});
