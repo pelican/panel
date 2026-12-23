@@ -492,6 +492,30 @@ it('searches the values displayed in the activity, but not the hidden ones', fun
     }
 });
 
+it('searches the fallback text of activity that is not translated', function () {
+    /** @var User $user */
+    $user = User::factory()->create(['username' => 'viewer', 'language' => 'xx']);
+    $renamed = Activity::event('user:session.rename')->actor($user)->subject($user)->property(['old' => 'Laptop', 'new' => 'Workstation'])->log();
+    $created = Activity::event('user:api-key.create')->actor($user)->subject($user)->property('identifier', 'pacc_test')->log();
+
+    // A made up language, as the missing lines of a real one get translated over time.
+    app('translator')->addLines(['activity.user.api-key.create' => 'Translated <b>:identifier</b>'], 'xx');
+    app()->setLocale('xx');
+
+    $this->actingAs($user);
+
+    $table = livewire(UserActivityTable::class, ['record' => $user]);
+
+    foreach (['Renamed device' => $renamed, 'Workstation' => $renamed, 'Translated' => $created, 'pacc_test' => $created] as $search => $match) {
+        $table->searchTable($search)
+            ->assertCanSeeTableRecords([$match])
+            ->assertCountTableRecords(1);
+    }
+
+    // The English text is not displayed for an event that is translated.
+    $table->searchTable('Created new')->assertCountTableRecords(0);
+});
+
 it('shows users only their own ips in the activity on the profile page', function () {
     /** @var User $user */
     $user = User::factory()->create();

@@ -56,16 +56,29 @@ class UserActivityTable extends TableComponent
     }
 
     /**
+     * The text of every event as it is displayed, which is the fallback language's for those not translated yet.
+     *
+     * @return array<string, string>
+     */
+    private function eventTexts(): array
+    {
+        return collect(Arr::dot(trans('activity', locale: config('app.fallback_locale'))))
+            ->merge(Arr::dot(trans('activity')))
+            ->filter(fn ($text) => is_string($text))
+            ->mapWithKeys(fn (string $text, string $key) => [Str::replaceFirst('.', ':', $key) => $text])
+            ->all();
+    }
+
+    /**
      * The events whose displayed text contains the search, as only the event name is stored.
      *
      * @return string[]
      */
     private function eventsMatching(string $search): array
     {
-        return collect(Arr::dot(trans('activity')))
-            ->filter(fn ($text) => is_string($text) && Str::contains(preg_replace('/:[\w.-]+/', '', strip_tags($text)), $search, true))
+        return collect($this->eventTexts())
+            ->filter(fn (string $text) => Str::contains(preg_replace('/:[\w.-]+/', '', strip_tags($text)), $search, true))
             ->keys()
-            ->map(fn (string $key) => Str::replaceFirst('.', ':', $key))
             ->all();
     }
 
@@ -78,14 +91,10 @@ class UserActivityTable extends TableComponent
     private function whereDisplayedValueMatches(Builder $query, string $search): void
     {
         $events = [];
-        foreach (Arr::dot(trans('activity')) as $key => $text) {
-            if (!is_string($text)) {
-                continue;
-            }
-
+        foreach ($this->eventTexts() as $event => $text) {
             preg_match_all('/:(\w+)/', strip_tags($text), $matches);
             foreach (array_diff(array_unique($matches[1]), ['count']) as $property) {
-                $events[$property][] = Str::replaceFirst('.', ':', $key);
+                $events[$property][] = $event;
             }
         }
 
