@@ -4,6 +4,7 @@ use App\Enums\RolePermissionModels;
 use App\Enums\ServerState;
 use App\Filament\Admin\Resources\Users\Pages\CreateUser;
 use App\Filament\Admin\Resources\Users\Pages\EditUser;
+use App\Filament\Admin\Resources\Users\Pages\ViewUser;
 use App\Filament\Admin\Resources\Users\RelationManagers\ServersRelationManager;
 use App\Models\Role;
 use App\Models\Subuser;
@@ -176,4 +177,35 @@ it('only suspends and unsuspends servers on nodes a restricted admin can access'
 
     expect($accessible->refresh()->isSuspended())->toBeFalse()
         ->and($otherSuspended->refresh()->isSuspended())->toBeTrue();
+});
+
+it('only lets admins who can update a user unlink their oauth', function () {
+    $user = User::factory()->create(['oauth' => ['discord' => '123456']]);
+    $unlink = TestAction::make('oauth_discord')->schemaComponent('oauth');
+
+    $role = Role::factory()->create(['name' => 'User Viewer', 'guard_name' => 'web']);
+    $role->givePermissionTo(collect([RolePermissionModels::User->viewAny(), RolePermissionModels::User->view()])
+        ->map(fn (string $permission) => Permission::findOrCreate($permission, 'web')));
+    [$viewer] = generateTestAccount();
+    $viewer->syncRoles($role);
+    $this->actingAs($viewer->fresh());
+
+    // Mounted directly, since a disabled button does not stop a crafted request.
+    livewire(ViewUser::class, ['record' => $user->getKey()])
+        ->assertActionVisible($unlink)
+        ->assertActionDisabled($unlink)
+        ->mountAction($unlink)
+        ->assertActionNotMounted()
+        ->call('callMountedAction');
+
+    expect($user->refresh()->oauth)->toBe(['discord' => '123456']);
+
+    $role->givePermissionTo(Permission::findOrCreate(RolePermissionModels::User->update(), 'web'));
+    $this->actingAs($viewer->fresh());
+
+    livewire(EditUser::class, ['record' => $user->getKey()])
+        ->assertActionEnabled($unlink)
+        ->callAction($unlink);
+
+    expect($user->refresh()->oauth)->toBeEmpty();
 });

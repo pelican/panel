@@ -345,6 +345,7 @@ class UserResource extends Resource
                                     ->icon(TablerIcon::Unlink)
                                     ->requiresConfirmation()
                                     ->color($color)
+                                    ->disabled(fn () => !user()?->can('update', $user))
                                     ->action(function ($livewire) use ($oauthService, $user, $name, $schema) {
                                         $oauthService->unlinkUser($user, $schema);
                                         $livewire->form->fill($user->attributesToArray());
