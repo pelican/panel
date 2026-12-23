@@ -18,6 +18,7 @@ use App\Models\Subuser;
 use App\Models\Task;
 use App\Models\User;
 use App\Tests\Integration\Api\Client\ClientApiIntegrationTestCase;
+use App\Tests\Traits\Integration\RefusesDatabaseHostConnections;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -32,6 +33,8 @@ use Spatie\Permission\Models\Permission;
  */
 class PermissionMatrixTest extends ClientApiIntegrationTestCase
 {
+    use RefusesDatabaseHostConnections;
+
     private Server $server;
 
     private Allocation $extraAllocation;
@@ -51,16 +54,20 @@ class PermissionMatrixTest extends ClientApiIntegrationTestCase
         parent::setUp();
 
         Http::fake(['*' => Http::response([], 200)]);
+        $this->refuseDatabaseHostConnections();
     }
 
     #[DataProvider('endpointProvider')]
     public function test_endpoint_authorization(string $method, string $path, ?string $permission, array $extra, array $body): void
     {
         $mismatches = [];
+        $fixturesChanged = true;
 
         foreach (self::ACTORS as $actor) {
             $this->resetAuthentication();
-            $this->buildFixtures();
+            if ($fixturesChanged) {
+                $this->buildFixtures();
+            }
 
             $expected = $this->expectationFor($actor, $path, $permission);
             $this->authenticateAs($actor, $permission, $extra);
@@ -68,6 +75,9 @@ class PermissionMatrixTest extends ClientApiIntegrationTestCase
             $url = "/api/client/servers/{$this->server->uuid}" . $this->resolvePath($path);
             $response = $this->json($method, $url, $body);
             $status = $response->getStatusCode();
+
+            // Building the fixtures is most of this test's run time, and only a write that was let through can change them.
+            $fixturesChanged = $method !== 'GET' && !in_array($status, [401, 403, 404]);
 
             $this->record($actor, $method, $path, $permission, $expected, $status);
 
