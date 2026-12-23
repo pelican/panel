@@ -141,6 +141,12 @@ class CreateApiKey extends CreateRecord
             ->send();
     }
 
+    /** The new key is shown in the list, so go back there rather than to its edit page. */
+    protected function getRedirectUrl(): string
+    {
+        return static::getResource()::getUrl('index');
+    }
+
     protected function handleRecordCreation(array $data): Model
     {
         $data['identifier'] = ApiKey::generateTokenIdentifier(ApiKey::TYPE_APPLICATION);

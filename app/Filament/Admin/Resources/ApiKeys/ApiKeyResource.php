@@ -4,6 +4,7 @@ namespace App\Filament\Admin\Resources\ApiKeys;
 
 use App\Enums\TablerIcon;
 use App\Filament\Admin\Resources\ApiKeys\Pages\CreateApiKey;
+use App\Filament\Admin\Resources\ApiKeys\Pages\EditApiKey;
 use App\Filament\Admin\Resources\ApiKeys\Pages\ListApiKeys;
 use App\Filament\Admin\Resources\Users\Pages\EditUser;
 use App\Filament\Components\Tables\Columns\DateTimeColumn;
@@ -18,6 +19,7 @@ use BackedEnum;
 use Exception;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\ToggleButtons;
@@ -102,6 +104,7 @@ class ApiKeyResource extends Resource
                     ->url(fn (ApiKey $apiKey) => user()?->can('update', $apiKey->user) ? EditUser::getUrl(['record' => $apiKey->user]) : null),
             ])
             ->recordActions([
+                EditAction::make(),
                 DeleteAction::make(),
             ])
             ->toolbarActions([
@@ -128,7 +131,8 @@ class ApiKeyResource extends Resource
                         ToggleButtons::make('permissions_all')
                             ->hiddenLabel()
                             ->inline()
-                            ->required()
+                            // Existing keys can mix levels, so there is nothing to require when editing.
+                            ->required(fn (string $operation) => $operation === 'create')
                             ->options([
                                 0 => trans('admin/apikey.permissions.none'),
                                 1 => trans('admin/apikey.permissions.read'),
@@ -145,9 +149,9 @@ class ApiKeyResource extends Resource
                                 3 => 'danger',
                             ])
                             ->live()
-                            ->afterStateUpdated(function ($state, callable $set) use ($permissionList) {
+                            ->afterStateUpdated(function ($state, callable $set, ?ApiKey $record) use ($permissionList) {
                                 foreach ($permissionList as $resource) {
-                                    if (AdminAcl::canGrant(user(), $resource, (int) $state)) {
+                                    if (static::canSetPermission($record, $resource, (int) $state)) {
                                         $set('permissions_' . $resource, $state);
                                     }
                                 }
@@ -175,7 +179,7 @@ class ApiKeyResource extends Resource
                                 3 => 'danger',
                             ])
                             ->required()
-                            ->disableOptionWhen(fn (int $value) => !AdminAcl::canGrant(user(), $resource, $value))
+                            ->disableOptionWhen(fn (int $value, ?ApiKey $record) => !static::canSetPermission($record, $resource, $value))
                             ->columnSpan([
                                 'default' => 1,
                                 'sm' => 1,
@@ -198,12 +202,37 @@ class ApiKeyResource extends Resource
             ]);
     }
 
+    /**
+     * Determine if the current user may set a key's permission for a resource to the given level.
+     * A new key may never get more than its creator's own access. When an existing key is edited,
+     * a level it already has may be kept, and a new level must be within the access of both the
+     * admin editing the key and the key's owner, since the owner can still use the key.
+     */
+    public static function canSetPermission(?ApiKey $key, string $resource, int $permission): bool
+    {
+        if ($key?->exists && $key->getPermission($resource) === $permission) {
+            return true;
+        }
+
+        $user = user();
+        if (!$user || !AdminAcl::canGrant($user, $resource, $permission)) {
+            return false;
+        }
+
+        if ($key?->exists) {
+            return $key->user !== null && AdminAcl::canGrant($key->user, $resource, $permission);
+        }
+
+        return true;
+    }
+
     /** @return array<string, PageRegistration> */
     public static function getDefaultPages(): array
     {
         return [
             'index' => ListApiKeys::route('/'),
             'create' => CreateApiKey::route('/create'),
+            'edit' => EditApiKey::route('/{record}/edit'),
         ];
     }
 }

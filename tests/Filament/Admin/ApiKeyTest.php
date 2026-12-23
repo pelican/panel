@@ -2,6 +2,7 @@
 
 use App\Enums\RolePermissionModels;
 use App\Filament\Admin\Resources\ApiKeys\Pages\CreateApiKey;
+use App\Filament\Admin\Resources\ApiKeys\Pages\EditApiKey;
 use App\Filament\Admin\Resources\ApiKeys\Pages\ListApiKeys;
 use App\Models\ApiKey;
 use App\Models\Node;
@@ -300,3 +301,132 @@ it('only lets an admin who can update nodes give a key read access to nodes', fu
     $canUpdate ? $page->assertHasNoFormErrors() : $page->assertHasFormErrors(['permissions_node']);
     expect(ApiKey::query()->where('memo', 'node key')->exists())->toBe($canUpdate);
 })->with(['with update' => [true], 'without update' => [false]]);
+
+it('can edit the permissions, allowed ips and description of an application api key', function () {
+    $apiKey = ApiKey::factory()->create([
+        'key_type' => ApiKey::TYPE_APPLICATION,
+        'user_id' => $this->admin->id,
+        'memo' => 'sync key',
+        'permissions' => ['user' => 3, 'server' => 0],
+    ]);
+    $identifier = $apiKey->identifier;
+    $token = $apiKey->token;
+
+    livewire(EditApiKey::class, ['record' => $apiKey->getRouteKey()])
+        ->assertSchemaStateSet(['memo' => 'sync key', 'permissions_user' => 3, 'permissions_server' => 0])
+        ->fillForm([
+            'memo' => 'sync key (servers too)',
+            'permissions_server' => 1,
+            'allowed_ips' => ['10.0.0.0/8'],
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $apiKey->refresh();
+    expect($apiKey->permissions['server'])->toBe(1)
+        ->and($apiKey->permissions['user'])->toBe(3)
+        ->and($apiKey->memo)->toBe('sync key (servers too)')
+        ->and($apiKey->allowed_ips)->toBe(['10.0.0.0/8'])
+        // The key itself and its owner never change, so integrations keep working.
+        ->and($apiKey->identifier)->toBe($identifier)
+        ->and($apiKey->token)->toBe($token)
+        ->and($apiKey->user_id)->toBe($this->admin->id);
+});
+
+it('does not let an admin without the update permission edit api keys', function () {
+    $apiKey = ApiKey::factory()->create([
+        'key_type' => ApiKey::TYPE_APPLICATION,
+        'user_id' => $this->admin->id,
+    ]);
+
+    $role = Role::factory()->create(['name' => 'Key Creator', 'guard_name' => 'web']);
+    $role->givePermissionTo(array_map(fn (string $permission) => Permission::findOrCreate($permission, 'web'), [
+        RolePermissionModels::ApiKey->viewAny(),
+        RolePermissionModels::ApiKey->view(),
+        RolePermissionModels::ApiKey->create(),
+    ]));
+    [$user] = generateTestAccount();
+    $user->syncRoles($role);
+
+    $this->actingAs($user);
+    livewire(EditApiKey::class, ['record' => $apiKey->getRouteKey()])->assertForbidden();
+});
+
+it('lets a non root admin keep a level they cannot grant, but not raise one', function () {
+    $role = Role::factory()->create(['name' => 'Key Editor', 'guard_name' => 'web']);
+    $role->givePermissionTo(array_map(fn (string $permission) => Permission::findOrCreate($permission, 'web'), [
+        RolePermissionModels::ApiKey->viewAny(),
+        RolePermissionModels::ApiKey->view(),
+        RolePermissionModels::ApiKey->update(),
+        RolePermissionModels::Egg->viewAny(),
+        RolePermissionModels::Egg->view(),
+    ]));
+    [$user] = generateTestAccount();
+    $user->syncRoles($role);
+
+    $apiKey = ApiKey::factory()->create([
+        'key_type' => ApiKey::TYPE_APPLICATION,
+        'user_id' => $user->id,
+        'memo' => 'old key',
+        'permissions' => ['plugin' => 3, 'egg' => 0],
+    ]);
+
+    $this->actingAs($user);
+
+    // Plugin write was given before the role changed: it may stay while something else changes.
+    livewire(EditApiKey::class, ['record' => $apiKey->getRouteKey()])
+        ->fillForm(['memo' => 'renamed key', 'permissions_egg' => 1])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $apiKey->refresh();
+    expect($apiKey->memo)->toBe('renamed key')
+        ->and($apiKey->permissions['plugin'])->toBe(3)
+        ->and($apiKey->permissions['egg'])->toBe(1);
+
+    // But no level beyond the role can be newly given.
+    livewire(EditApiKey::class, ['record' => $apiKey->getRouteKey()])
+        ->fillForm(['permissions_server' => 1])
+        ->call('save')
+        ->assertHasFormErrors(['permissions_server']);
+
+    livewire(EditApiKey::class, ['record' => $apiKey->getRouteKey()])
+        ->fillForm(['permissions_egg' => 3])
+        ->call('save')
+        ->assertHasFormErrors(['permissions_egg']);
+
+    expect($apiKey->refresh()->permissions['egg'])->toBe(1)
+        ->and($apiKey->permissions['server'] ?? 0)->toBe(0);
+});
+
+it('does not let a root admin raise a key beyond its owner\'s access', function () {
+    $role = Role::factory()->create(['name' => 'Egg Viewer', 'guard_name' => 'web']);
+    $role->givePermissionTo(array_map(fn (string $permission) => Permission::findOrCreate($permission, 'web'), [
+        RolePermissionModels::ApiKey->viewAny(),
+        RolePermissionModels::ApiKey->create(),
+        RolePermissionModels::Egg->viewAny(),
+        RolePermissionModels::Egg->view(),
+    ]));
+    [$owner] = generateTestAccount();
+    $owner->syncRoles($role);
+
+    $apiKey = ApiKey::factory()->create([
+        'key_type' => ApiKey::TYPE_APPLICATION,
+        'user_id' => $owner->id,
+        'permissions' => ['egg' => 0],
+    ]);
+
+    // The owner can still use the key, so it must stay within what they could have created.
+    livewire(EditApiKey::class, ['record' => $apiKey->getRouteKey()])
+        ->fillForm(['permissions_server' => 3])
+        ->call('save')
+        ->assertHasFormErrors(['permissions_server']);
+
+    livewire(EditApiKey::class, ['record' => $apiKey->getRouteKey()])
+        ->fillForm(['permissions_egg' => 1])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($apiKey->refresh()->permissions['egg'])->toBe(1)
+        ->and($apiKey->permissions['server'] ?? 0)->toBe(0);
+});

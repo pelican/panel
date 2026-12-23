@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Filament\Admin\Resources\ApiKeys\Pages;
+
+use App\Enums\TablerIcon;
+use App\Filament\Admin\Resources\ApiKeys\ApiKeyResource;
+use App\Models\ApiKey;
+use App\Traits\Filament\CanCustomizeHeaderActions;
+use App\Traits\Filament\CanCustomizeHeaderWidgets;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Resources\Pages\EditRecord;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Edits an application API key's permissions, allowed IPs and description. The key itself
+ * (identifier and token) and its owner never change, so integrations keep working.
+ */
+class EditApiKey extends EditRecord
+{
+    use CanCustomizeHeaderActions;
+    use CanCustomizeHeaderWidgets;
+
+    protected static string $resource = ApiKeyResource::class;
+
+    /** @return array<Action|ActionGroup> */
+    protected function getDefaultHeaderActions(): array
+    {
+        return [
+            DeleteAction::make(),
+            Action::make('save')
+                ->hiddenLabel()
+                ->action('save')
+                ->keyBindings(['mod+s'])
+                ->tooltip(trans('filament-panels::resources/pages/edit-record.form.actions.save.label'))
+                ->icon(TablerIcon::DeviceFloppy),
+        ];
+    }
+
+    protected function getFormActions(): array
+    {
+        return [];
+    }
+
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        /** @var ApiKey $key */
+        $key = $this->getRecord();
+
+        $levels = [];
+        foreach (ApiKey::getPermissionList() as $resource) {
+            $levels[$resource] = $data['permissions_' . $resource] = $key->getPermission($resource);
+        }
+
+        // Only preselect "set all" when every resource already has the same level.
+        $data['permissions_all'] = count(array_unique($levels)) === 1 ? reset($levels) : null;
+
+        return $data;
+    }
+
+    /** @param  array<string, mixed>  $data */
+    protected function handleRecordUpdate(Model $record, array $data): Model
+    {
+        /** @var ApiKey $record */
+        $permissions = $record->permissions;
+
+        foreach (ApiKey::getPermissionList() as $resource) {
+            if (!isset($data['permissions_' . $resource])) {
+                continue;
+            }
+
+            $level = intval($data['permissions_' . $resource]);
+            abort_unless(ApiKeyResource::canSetPermission($record, $resource, $level), 403);
+            $permissions[$resource] = $level;
+        }
+
+        $record->update([
+            'permissions' => $permissions,
+            'allowed_ips' => $data['allowed_ips'] ?? [],
+            'memo' => $data['memo'],
+        ]);
+
+        return $record;
+    }
+}
