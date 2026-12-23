@@ -2,6 +2,7 @@
 
 use App\Facades\Activity;
 use App\Filament\Pages\Auth\EditProfile;
+use App\Livewire\UserActivityTable;
 use App\Models\ActivityLog;
 use App\Models\ApiKey;
 use App\Models\Role;
@@ -372,4 +373,115 @@ it('does not log account changes when only other settings are saved', function (
         ->assertHasNoFormErrors();
 
     expect(ActivityLog::query()->where('event', 'like', 'user:account.%')->exists())->toBeFalse();
+});
+
+it('does not send the ip of another user\'s activity to the profile page', function () {
+    /** @var User $user */
+    $user = User::factory()->create();
+    $server = createServerModel();
+
+    $log = Activity::event('server:subuser.create')->actor($server->user)->subject($server, $user)->property('email', 'state-only@example.com')->log();
+    ActivityLog::query()->whereKey($log->id)->update(['ip' => '203.0.113.77']);
+
+    $this->actingAs($user);
+
+    $page = livewire(EditProfile::class)
+        ->assertSuccessful()
+        ->assertSee($server->user->username)
+        ->assertDontSee('203.0.113.77');
+
+    expect($page->html())->not->toContain('203.0.113.77')->not->toContain('state-only@example.com');
+});
+
+it('still shows activity ips on the profile page to users who can see them', function () {
+    /** @var User $user */
+    $user = User::factory()->create();
+    $user->syncRoles(Role::getRootAdmin());
+
+    $log = Activity::event('user:api-key.create')->actor($user)->subject($user)->property('identifier', 'pacc_test')->log();
+    ActivityLog::query()->whereKey($log->id)->update(['ip' => '203.0.113.77']);
+
+    $this->actingAs($user);
+
+    livewire(EditProfile::class)
+        ->assertSuccessful()
+        ->assertSee('203.0.113.77')
+        ->call('save')
+        ->assertHasNoFormErrors();
+});
+
+it('pages through the activity on the profile page', function () {
+    /** @var User $user */
+    $user = User::factory()->create();
+    foreach (range(1, 12) as $i) {
+        Activity::event('user:api-key.create')->actor($user)->subject($user)->property('identifier', "pacc_$i")->log();
+    }
+    $audit = Activity::event('audit:user.update')->actor($user)->subject($user)->log();
+    $logs = $user->activity()->where('event', 'user:api-key.create')->orderByDesc('timestamp')->orderByDesc('activity_logs.id')->pluck('activity_logs.id');
+
+    $this->actingAs($user);
+
+    livewire(UserActivityTable::class, ['record' => $user])
+        ->assertCanSeeTableRecords(ActivityLog::findMany($logs->take(10)))
+        ->assertCanNotSeeTableRecords(ActivityLog::findMany([...$logs->skip(10), $audit->id]))
+        ->call('nextPage', 'activityPage')
+        ->assertCanSeeTableRecords(ActivityLog::findMany($logs->skip(10)));
+});
+
+it('does not show another user\'s activity table', function (bool $adminView) {
+    $this->actingAs(User::factory()->create());
+
+    livewire(UserActivityTable::class, ['record' => User::factory()->create(), 'adminView' => $adminView])
+        ->assertForbidden();
+})->with([true, false]);
+
+it('searches and filters the activity on the profile page', function () {
+    /** @var User $user */
+    $user = User::factory()->create(['username' => 'viewer']);
+    /** @var User $other */
+    $other = User::factory()->create(['username' => 'somebody']);
+    $created = Activity::event('user:api-key.create')->actor($user)->subject($user)->property('identifier', 'pacc_test')->log();
+    $deleted = Activity::event('user:ssh-key.delete')->actor($other)->subject($user)->property('fingerprint', 'abc')->log();
+    $audit = Activity::event('audit:user.update')->actor($other)->subject($user)->log();
+    ActivityLog::query()->whereKey($deleted->id)->update(['ip' => '203.0.113.77']);
+
+    $this->actingAs($user);
+
+    $table = livewire(UserActivityTable::class, ['record' => $user]);
+
+    foreach (['api-key.create' => $created, 'Created new' => $created, 'Removed SSH' => $deleted, 'somebody' => $deleted] as $search => $match) {
+        $table->searchTable($search)
+            ->assertCanSeeTableRecords([$match])
+            ->assertCountTableRecords(1);
+    }
+
+    $table->searchTable('203.0.113')->assertCountTableRecords(0)
+        ->searchTable('audit')->assertCountTableRecords(0)
+        ->searchTable('');
+
+    $table->filterTable('event', ['user:api-key.create'])
+        ->assertCanSeeTableRecords([$created])
+        ->assertCanNotSeeTableRecords([$deleted, $audit])
+        ->resetTableFilters()
+        ->filterTable('actor_id', $other->id)
+        ->assertCanSeeTableRecords([$deleted])
+        ->assertCanNotSeeTableRecords([$created, $audit]);
+});
+
+it('shows users only their own ips in the activity on the profile page', function () {
+    /** @var User $user */
+    $user = User::factory()->create();
+    /** @var User $other */
+    $other = User::factory()->create();
+    foreach ([[$user, '198.51.100.10'], [$other, '203.0.113.77'], [null, '192.0.2.55']] as [$actor, $ip]) {
+        $log = Activity::event('user:api-key.delete')->subject($user)->property('identifier', 'pacc_test')->log();
+        ActivityLog::query()->whereKey($log->id)->update(['ip' => $ip, 'actor_id' => $actor?->id, 'actor_type' => $actor?->getMorphClass()]);
+    }
+
+    $this->actingAs($user);
+
+    expect(livewire(EditProfile::class)->html())
+        ->toContain('198.51.100.10')
+        ->not->toContain('203.0.113.77')
+        ->not->toContain('192.0.2.55');
 });

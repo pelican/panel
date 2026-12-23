@@ -2,10 +2,13 @@
 
 use App\Enums\RolePermissionModels;
 use App\Enums\ServerState;
+use App\Facades\Activity;
 use App\Filament\Admin\Resources\Users\Pages\CreateUser;
 use App\Filament\Admin\Resources\Users\Pages\EditUser;
 use App\Filament\Admin\Resources\Users\Pages\ViewUser;
 use App\Filament\Admin\Resources\Users\RelationManagers\ServersRelationManager;
+use App\Livewire\UserActivityTable;
+use App\Models\ActivityLog;
 use App\Models\Role;
 use App\Models\Subuser;
 use App\Models\User;
@@ -208,4 +211,46 @@ it('only lets admins who can update a user unlink their oauth', function () {
         ->callAction($unlink);
 
     expect($user->refresh()->oauth)->toBeEmpty();
+});
+
+it('does not send activity ips on the user pages to admins who cannot see them', function (string $page) {
+    $user = User::factory()->create();
+    $log = Activity::event('user:api-key.delete')->actor($this->admin)->subject($user)->property('identifier', 'pacc_test')->log();
+    ActivityLog::query()->whereKey($log->id)->update(['ip' => '203.0.113.77']);
+
+    livewire($page, ['record' => $user->getKey()])->assertSee('203.0.113.77');
+
+    $role = Role::factory()->create(['name' => 'User Admin', 'guard_name' => 'web']);
+    $role->givePermissionTo(collect([RolePermissionModels::User->viewAny(), RolePermissionModels::User->view(), RolePermissionModels::User->update()])
+        ->map(fn (string $permission) => Permission::findOrCreate($permission, 'web')));
+    [$admin] = generateTestAccount();
+    $admin->syncRoles($role);
+    $this->actingAs($admin->fresh());
+
+    $component = livewire($page, ['record' => $user->getKey()])
+        ->assertSee('user:api-key.delete')
+        ->assertDontSee('203.0.113.77');
+
+    expect($component->html())->not->toContain('203.0.113.77');
+})->with(['view' => ViewUser::class, 'edit' => EditUser::class]);
+
+it('can still save a user who has activity', function () {
+    $user = User::factory()->create();
+    Activity::event('user:api-key.delete')->actor($this->admin)->subject($user)->property('identifier', 'pacc_test')->log();
+
+    livewire(EditUser::class, ['record' => $user->getKey()])
+        ->fillForm(['username' => 'renamedactive'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($user->refresh()->username)->toBe('renamedactive');
+});
+
+it('stops showing the activity table once access to the user is revoked', function () {
+    $user = User::factory()->create();
+    $component = livewire(UserActivityTable::class, ['record' => $user, 'adminView' => true])->assertSuccessful();
+
+    $this->actingAs(User::factory()->create());
+
+    $component->call('$refresh')->assertForbidden();
 });

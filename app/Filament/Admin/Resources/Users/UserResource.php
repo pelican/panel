@@ -11,7 +11,7 @@ use App\Filament\Admin\Resources\Users\Pages\EditUser;
 use App\Filament\Admin\Resources\Users\Pages\ListUsers;
 use App\Filament\Admin\Resources\Users\Pages\ViewUser;
 use App\Filament\Admin\Resources\Users\RelationManagers\ServersRelationManager;
-use App\Models\ActivityLog;
+use App\Livewire\UserActivityTable;
 use App\Models\ApiKey;
 use App\Models\Role;
 use App\Models\User;
@@ -46,6 +46,7 @@ use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -59,7 +60,6 @@ use Filament\Tables\Table;
 use Illuminate\Auth\Events\PasswordResetLinkSent;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Password;
-use Illuminate\Support\HtmlString;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class UserResource extends Resource
@@ -506,20 +506,7 @@ class UserResource extends Resource
                 ->label(trans('profile.tabs.activity'))
                 ->icon(TablerIcon::History)
                 ->schema([
-                    Repeater::make('activity')
-                        ->hiddenLabel()
-                        ->inlineLabel(false)
-                        ->deletable(false)
-                        ->addable(false)
-                        ->relationship(null, function (Builder $query) {
-                            $query->with('actor')->orderByDesc('timestamp')->limit(50);
-                        })
-
-                        ->schema([
-                            TextEntry::make('log')
-                                ->hiddenLabel()
-                                ->state(fn (ActivityLog $record) => new HtmlString($record->htmlable())),
-                        ]),
+                    Livewire::make(UserActivityTable::class, ['adminView' => true]),
                 ]),
         ];
     }

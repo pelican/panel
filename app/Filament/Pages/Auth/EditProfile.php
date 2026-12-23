@@ -7,7 +7,7 @@ use App\Enums\TablerIcon;
 use App\Exceptions\DisplayException;
 use App\Extensions\OAuth\OAuthService;
 use App\Facades\Activity;
-use App\Models\ActivityLog;
+use App\Livewire\UserActivityTable;
 use App\Models\ApiKey;
 use App\Models\User;
 use App\Models\UserSession;
@@ -40,6 +40,7 @@ use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -49,7 +50,6 @@ use Filament\Schemas\Schema;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
 use Filament\Support\Exceptions\Halt;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Hash;
@@ -515,23 +515,7 @@ class EditProfile extends BaseEditProfile
                 ->label(trans('profile.tabs.activity'))
                 ->icon(TablerIcon::History)
                 ->schema([
-                    Repeater::make('activity') // TODO: move to a table
-                        ->label(trans('profile.activity_info'))
-                        ->inlineLabel(false)
-                        ->deletable(false)
-                        ->addable(false)
-                        ->relationship(null, function (Builder $query) {
-                            /** @var Builder<ActivityLog> $query */
-                            $query->with('actor')->visibleEvents()
-                                ->when(config('activity.hide_admin_activity'), fn (Builder $builder) => $builder->hideAdminActivityOnServers())
-                                ->orderByDesc('timestamp')->limit(50);
-
-                        })
-                        ->schema([
-                            TextEntry::make('log')
-                                ->hiddenLabel()
-                                ->state(fn (ActivityLog $record) => new HtmlString($record->htmlable())),
-                        ]),
+                    Livewire::make(UserActivityTable::class),
                 ]),
             Tab::make('customization')
                 ->label(trans('profile.tabs.customization'))
