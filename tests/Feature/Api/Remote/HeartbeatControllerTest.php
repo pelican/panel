@@ -2,7 +2,9 @@
 
 use App\Events\Node\HeartbeatReceived;
 use App\Models\Node;
+use App\Models\WebhookConfiguration;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
     $this->node = Node::factory()->create(['updated_at' => now()->subDay()]);
@@ -31,6 +33,19 @@ it('records when and from where a node last reported in', function () {
         ->and($other->fresh()->last_heartbeat_at)->toBeNull();
 
     Event::assertDispatched(HeartbeatReceived::class, fn ($event) => $event->node->is($this->node));
+});
+
+it('sends the address to webhooks', function () {
+    $webhook = WebhookConfiguration::factory()->create(['events' => [HeartbeatReceived::class]]);
+    Http::preventStrayRequests();
+    Http::fake([$webhook->endpoint => Http::response()]);
+
+    sendHeartbeat($this->node)->assertOk();
+
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($request) => $request['data']['ip'] === '203.0.113.9'
+        && $request['data']['node']['id'] === $this->node->id
+        && !array_key_exists('daemon_token', $request['data']['node']));
 });
 
 it('refuses a heartbeat without the token of the node', function () {

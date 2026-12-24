@@ -11,7 +11,7 @@ class HeartbeatReceived extends Event
     use SerializesModels;
 
     /**
-     * Create a new event instance.
+     * The address is passed along because the heartbeat fields of the node are hidden, so webhooks don't get them.
      */
-    public function __construct(public Node $node) {}
+    public function __construct(public Node $node, public string $ip) {}
 }

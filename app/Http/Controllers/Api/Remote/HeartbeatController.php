@@ -22,14 +22,16 @@ class HeartbeatController extends Controller
         /** @var Node $node */
         $node = $request->attributes->get('node');
 
+        $ip = (string) $request->ip();
+
         $node->timestamps = false;
         $node->forceFill([
             'last_heartbeat_at' => now(),
-            'last_heartbeat_ip' => $request->ip(),
+            'last_heartbeat_ip' => $ip,
         ])->saveQuietly();
 
-        Event::dispatch(new HeartbeatReceived($node));
+        Event::dispatch(new HeartbeatReceived($node, $ip));
 
-        return new JsonResponse(['ip' => $request->ip()]);
+        return new JsonResponse(['ip' => $ip]);
     }
 }
