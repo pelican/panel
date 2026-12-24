@@ -54,6 +54,8 @@ use Symfony\Component\Yaml\Yaml;
  * @property int $cpu_overallocate
  * @property string|null $daemon_sftp_alias
  * @property int $daemon_connect
+ * @property Carbon|null $last_heartbeat_at
+ * @property string|null $last_heartbeat_ip
  * @property-read Collection<int, Allocation> $allocations
  * @property-read int|null $allocations_count
  * @property-read Collection<int, DatabaseHost> $databaseHosts
@@ -94,6 +96,8 @@ use Symfony\Component\Yaml\Yaml;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Node whereDiskOverallocate($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Node whereFqdn($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Node whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Node whereLastHeartbeatAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Node whereLastHeartbeatIp($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Node whereMaintenanceMode($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Node whereMemory($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Node whereMemoryOverallocate($value)
@@ -286,6 +290,7 @@ class Node extends Model implements Validatable
             'maintenance_mode' => 'boolean',
             'tags' => 'array',
             'daemon_config' => DaemonConfigCast::class,
+            'last_heartbeat_at' => 'datetime',
         ];
     }
 
