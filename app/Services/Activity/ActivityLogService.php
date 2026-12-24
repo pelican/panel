@@ -203,7 +203,7 @@ class ActivityLogService
 
         $this->activity = new ActivityLog([
             'ip' => config('panel.demo') ? '132.132.132.132' : Request::ip(),
-            'properties' => Collection::make([]),
+            'properties' => Collection::make($this->targetable->via() ? ['via' => $this->targetable->via()] : []),
             'api_key_id' => $this->targetable->apiKeyId(),
         ]);
 

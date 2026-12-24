@@ -18,6 +18,7 @@
         "guzzlehttp/guzzle": "^8.2",
         "laravel/framework": "^13.48",
         "laravel/helpers": "^1.10",
+        "laravel/mcp": "^1.4",
         "laravel/passkeys": "^0.3",
         "laravel/sanctum": "^4.5",
         "laravel/socialite": "^5.33",

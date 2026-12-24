@@ -144,6 +144,14 @@ return [
             'days' => 'Days',
             'log_admin' => 'Hide admin activities?',
         ],
+        'mcp' => [
+            'title' => 'MCP (AI assistants)',
+            'helper' => 'Let AI assistants like Claude, ChatGPT or Cursor manage servers through the Model Context Protocol. They sign in with an account API key and can only do what its user can do.',
+            'enabled' => 'Enable MCP',
+            'enabled_helper' => 'Endpoint: :url',
+            'ratelimit_title' => 'MCP Ratelimit',
+            'ratelimit_helper' => 'Ratelimit is per API key',
+        ],
         'api' => [
             'title' => 'API',
             'helper' => 'Defines the rate limit for the number of requests that can be executed per configured period.',

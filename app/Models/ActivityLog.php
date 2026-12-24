@@ -195,8 +195,20 @@ class ActivityLog extends Model implements HasIcon, HasLabel
         static::deleting(fn () => throw new LogicException('Activity logs are append-only and cannot be deleted.'));
     }
 
+    /**
+     * Whether an AI assistant did this through the MCP endpoint.
+     */
+    public function isViaMcp(): bool
+    {
+        return $this->properties?->get('via') === 'mcp';
+    }
+
     public function getIcon(): BackedEnum
     {
+        if ($this->isViaMcp()) {
+            return TablerIcon::Robot;
+        }
+
         if ($this->apiKey) {
             return TablerIcon::Api;
         }
@@ -327,7 +339,7 @@ class ActivityLog extends Model implements HasIcon, HasLabel
 
         preg_match_all('/:(?<key>[\w.-]+\w)(?:[^\w:]?|$)/', $event, $matches);
 
-        $exclude = array_merge($matches['key'], ['ip', 'useragent', 'using_sftp']);
+        $exclude = array_merge($matches['key'], ['ip', 'useragent', 'using_sftp', 'via']);
         foreach ($this->properties->keys() as $key) {
             if (!in_array($key, $exclude, true)) {
                 return true;

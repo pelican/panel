@@ -11,6 +11,9 @@ return [
     | certain other endpoints over a defined period (1 minute for most)
     */
     'rate_limit' => [
+        'mcp_period' => env('APP_API_MCP_RATELIMIT_PERIOD', 1),
+        'mcp' => env('APP_API_MCP_RATELIMIT', 120),
+
         'client_period' => env('APP_API_CLIENT_RATELIMIT_PERIOD', 1),
         'client' => env('APP_API_CLIENT_RATELIMIT', 256),
 
