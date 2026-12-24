@@ -51,7 +51,7 @@ class GSLTokenSchema implements FeatureSchemaInterface
 
     private function getServerVariable(Server $server): ?ServerVariable
     {
-        return ServerVariable::query()->where('server_id', $server->id)->whereHas('variable', function (Builder $query) {
+        return $server->serverVariables()->whereHas('variable', function (Builder $query) {
             $query->where('env_variable', 'STEAM_ACC');
         })->first();
     }
