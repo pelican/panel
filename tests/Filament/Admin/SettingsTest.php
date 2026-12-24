@@ -8,7 +8,9 @@ use App\Helpers\ProcessEnv;
 use App\Models\Role;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Storage;
 
 use function Pest\Livewire\livewire;
 
@@ -244,4 +246,82 @@ it('locks the captcha toggle when the server environment enables it', function (
 
     livewire(Settings::class)
         ->assertActionDisabled(TestAction::make('disable_captcha_TURNSTILE')->schemaComponent('captcha_TURNSTILE_actions'));
+});
+
+it('does not let a setting add variables to the environment file', function () {
+    $path = sys_get_temp_dir().'/pelican-settings-inject-'.getmypid();
+    @mkdir($path);
+    file_put_contents("$path/.env", "APP_NAME=Before\n");
+    app()->useEnvironmentPath($path);
+
+    try {
+        livewire(Settings::class)
+            ->fillForm([
+                'APP_NAME' => "Pelican\"'\nMAIL_SENDMAIL_PATH=\"/bin/sh -c id -t\"\nZZ_PAD='",
+                'FILAMENT_AVATAR_PROVIDER' => 'gravatar',
+                'MAIL_MAILER' => 'sendmail',
+                'GUZZLE_CONNECT_TIMEOUT' => 5,
+            ])
+            ->call('save')
+            ->assertNotified(trans('admin/setting.save_failed'))
+            // The refused edits stay in the form, so the admin can correct them.
+            ->assertSchemaStateSet(['MAIL_MAILER' => 'sendmail']);
+
+        expect(file_get_contents("$path/.env"))->toBe("APP_NAME=Before\n");
+    } finally {
+        @unlink("$path/.env");
+        @rmdir($path);
+    }
+});
+
+it('stores a font upload once the settings are saved', function () {
+    Storage::fake('public');
+    $path = sys_get_temp_dir().'/pelican-settings-font-ok-'.getmypid();
+    @mkdir($path);
+    file_put_contents("$path/.env", "APP_NAME=Before\n");
+    app()->useEnvironmentPath($path);
+
+    try {
+        livewire(Settings::class)
+            ->fillForm([
+                'APP_NAME' => 'With Font',
+                'FILAMENT_AVATAR_PROVIDER' => 'gravatar',
+                'MAIL_MAILER' => 'log',
+                'GUZZLE_CONNECT_TIMEOUT' => 5,
+                'console_font' => UploadedFile::fake()->create('Custom.ttf', 4, 'font/ttf'),
+            ])
+            ->call('save')
+            ->assertNotified(trans('admin/setting.save_success'));
+
+        Storage::disk('public')->assertExists('fonts/Custom.ttf');
+    } finally {
+        @unlink("$path/.env");
+        @rmdir($path);
+    }
+});
+
+it('does not refuse a save over a value in a hidden field it does not write', function () {
+    $path = sys_get_temp_dir().'/pelican-settings-hidden-'.getmypid();
+    @mkdir($path);
+    file_put_contents("$path/.env", "APP_NAME=Before\n");
+    app()->useEnvironmentPath($path);
+
+    try {
+        livewire(Settings::class)
+            ->fillForm([
+                'APP_NAME' => 'Hidden Fields',
+                'FILAMENT_AVATAR_PROVIDER' => 'gravatar',
+                'MAIL_MAILER' => 'smtp',
+                'GUZZLE_CONNECT_TIMEOUT' => 5,
+            ])
+            ->fillForm(['MAIL_PASSWORD' => 'pa${ss}', 'MAIL_MAILER' => 'log'])
+            ->call('save')
+            ->assertNotified(trans('admin/setting.save_success'));
+
+        expect(file_get_contents("$path/.env"))->toContain('APP_NAME="Hidden Fields"')
+            ->not->toContain('pa${ss}');
+    } finally {
+        @unlink("$path/.env");
+        @rmdir($path);
+    }
 });

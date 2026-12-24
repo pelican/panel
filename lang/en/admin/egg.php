@@ -28,6 +28,7 @@ return [
         'import_icon' => 'Import Icon',
         'delete_icon' => 'Delete Icon',
         'no_local_ip' => 'Local IP Addresses are not allowed',
+        'egg_host_not_allowed' => 'Eggs can only be downloaded from public addresses. Hosts on your own network can be allowed with APP_EGG_ALLOWED_HOSTS in the .env file.',
         'unsupported_format' => 'Unsupported Format. Supported Formats: :formats',
         'invalid_url' => 'The provided URL is invalid',
         'unknown_extension' => 'Unknown icon extension (:extension)',

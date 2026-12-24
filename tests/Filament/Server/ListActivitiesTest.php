@@ -1,10 +1,12 @@
 <?php
 
+use App\Enums\SubuserPermission;
 use App\Filament\Server\Resources\Activities\Pages\ListActivities;
 use App\Models\ActivityLog;
 use App\Models\Role;
 use App\Models\Server;
 use App\Models\User;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;
@@ -15,12 +17,13 @@ beforeEach(fn () => Filament::setCurrentPanel('server'));
 
 afterEach(fn () => Filament::setCurrentPanel(null));
 
-function createServerActivity(Server $server, ?User $actor): ActivityLog
+/** @param  array<string, mixed>  $properties */
+function createServerActivity(Server $server, ?User $actor, string $ip = '127.0.0.1', array $properties = []): ActivityLog
 {
     $log = new ActivityLog([
         'event' => 'server:file.read',
-        'ip' => '127.0.0.1',
-        'properties' => [],
+        'ip' => $ip,
+        'properties' => $properties,
     ]);
 
     if ($actor) {
@@ -119,4 +122,38 @@ it('lists only actors of this server in the user filter', function () {
     $options = livewire(ListActivities::class)->instance()->getTable()->getFilter('actor_id')->getOptions();
 
     expect($options)->toEqual([$actor->id => $actor->username]);
+});
+
+it('only sends the fields its view modal shows to a subuser', function () {
+    // A subuser with only activity.read, looking at an entry of the server owner.
+    [$subuser, $server] = generateTestAccount([SubuserPermission::ActivityRead]);
+
+    $log = createServerActivity($server, $server->user, '172.29.0.6', ['ip' => '172.29.0.6', 'old' => 'a', 'new' => 'b']);
+
+    $this->actingAs($subuser);
+    Filament::setTenant($server);
+
+    $page = livewire(ListActivities::class)
+        ->mountAction(TestAction::make('view')->table($log))
+        ->assertActionDataSet(['properties' => ['old' => 'a', 'new' => 'b']]);
+
+    // The action's data is in the Livewire snapshot the browser receives.
+    $data = $page->instance()->mountedActions[0]['data'];
+
+    expect($data)->not->toHaveKeys(['ip', 'actor_id', 'actor_type', 'api_key_id', 'id', 'event'])
+        ->and(json_encode($data))->not->toContain('172.29.0.6');
+});
+
+it('shows request IPs in the view modal with seeIps activityLog', function () {
+    [$owner, $server] = generateTestAccount();
+    $admin = User::factory()->create()->syncRoles(Role::getRootAdmin());
+
+    $log = createServerActivity($server, $owner, '172.29.0.6', ['ip' => '172.29.0.6']);
+
+    $this->actingAs($admin);
+    Filament::setTenant($server);
+
+    livewire(ListActivities::class)
+        ->mountAction(TestAction::make('view')->table($log))
+        ->assertActionDataSet(['properties' => ['ip' => '172.29.0.6']]);
 });

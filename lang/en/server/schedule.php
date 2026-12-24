@@ -141,5 +141,7 @@ return [
         'add_url' => 'New URL',
         'import_failed' => 'Import Failed',
         'import_success' => 'Import Success',
+        'no_local_ip' => 'The URL must point to a public address',
+        'invalid_url' => 'The schedule could not be downloaded from this URL',
     ],
 ];

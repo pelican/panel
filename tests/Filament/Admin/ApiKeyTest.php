@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\RolePermissionModels;
+use App\Filament\Admin\Resources\ApiKeys\ApiKeyResource;
 use App\Filament\Admin\Resources\ApiKeys\Pages\CreateApiKey;
 use App\Filament\Admin\Resources\ApiKeys\Pages\ListApiKeys;
 use App\Models\ApiKey;
@@ -8,6 +9,7 @@ use App\Models\Node;
 use App\Models\Role;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
@@ -300,3 +302,114 @@ it('only lets an admin who can update nodes give a key read access to nodes', fu
     $canUpdate ? $page->assertHasNoFormErrors() : $page->assertHasFormErrors(['permissions_node']);
     expect(ApiKey::query()->where('memo', 'node key')->exists())->toBe($canUpdate);
 })->with(['with update' => [true], 'without update' => [false]]);
+
+it('only shows the start of a key to admins who are not root admins', function () {
+    [$owner] = generateTestAccount();
+    $otherKey = ApiKey::factory()->create([
+        'key_type' => ApiKey::TYPE_APPLICATION,
+        'user_id' => $owner->id,
+        'permissions' => ['user' => 3, 'node' => 3],
+    ]);
+
+    $role = Role::factory()->create(['name' => 'Key Viewer', 'guard_name' => 'web']);
+    $role->givePermissionTo(Permission::findOrCreate(RolePermissionModels::ApiKey->viewAny(), 'web'));
+    [$user] = generateTestAccount();
+    $user->syncRoles($role);
+
+    $this->actingAs($user);
+    livewire(ListApiKeys::class)
+        ->assertCanSeeTableRecords([$otherKey])
+        ->assertTableColumnStateSet('key', substr($otherKey->identifier, 0, ApiKeyResource::VISIBLE_KEY_LENGTH) . '…', $otherKey)
+        ->assertDontSee($otherKey->token)
+        ->assertDontSee($otherKey->identifier);
+});
+
+it('does not list root admins\' keys to admins who are not root admins', function () {
+    $rootKey = ApiKey::factory()->create([
+        'key_type' => ApiKey::TYPE_APPLICATION,
+        'user_id' => $this->admin->id,
+    ]);
+    [$owner] = generateTestAccount();
+    $otherKey = ApiKey::factory()->create([
+        'key_type' => ApiKey::TYPE_APPLICATION,
+        'user_id' => $owner->id,
+    ]);
+
+    $role = Role::factory()->create(['name' => 'Key Viewer', 'guard_name' => 'web']);
+    $role->givePermissionTo(Permission::findOrCreate(RolePermissionModels::ApiKey->viewAny(), 'web'));
+    [$user] = generateTestAccount();
+    $user->syncRoles($role);
+
+    $this->actingAs($user);
+    livewire(ListApiKeys::class)
+        ->assertCanSeeTableRecords([$otherKey])
+        ->assertCanNotSeeTableRecords([$rootKey]);
+
+    expect(ApiKeyResource::getEloquentQuery()->pluck('id')->all())->toBe([$otherKey->id]);
+});
+
+it('only lets admins who are not root admins delete keys of users they can target', function () {
+    $rootKey = ApiKey::factory()->create([
+        'key_type' => ApiKey::TYPE_APPLICATION,
+        'user_id' => $this->admin->id,
+    ]);
+    [$owner] = generateTestAccount();
+    $otherKey = ApiKey::factory()->create([
+        'key_type' => ApiKey::TYPE_APPLICATION,
+        'user_id' => $owner->id,
+    ]);
+
+    $role = Role::factory()->create(['name' => 'Key Deleter', 'guard_name' => 'web']);
+    $role->givePermissionTo(array_map(fn (string $permission) => Permission::findOrCreate($permission, 'web'), [
+        RolePermissionModels::ApiKey->viewAny(),
+        RolePermissionModels::ApiKey->delete(),
+    ]));
+    [$user] = generateTestAccount();
+    $user->syncRoles($role);
+
+    expect($user->can('delete', $rootKey))->toBeFalse()
+        ->and($user->can('view', $rootKey))->toBeFalse()
+        ->and($user->can('delete', $otherKey))->toBeTrue()
+        ->and($this->admin->can('delete', $rootKey))->toBeTrue();
+
+    $this->actingAs($user);
+    livewire(ListApiKeys::class)
+        ->callAction(TestAction::make('delete')->table($otherKey));
+
+    $this->assertDatabaseMissing('api_keys', ['id' => $otherKey->id]);
+    $this->assertDatabaseHas('api_keys', ['id' => $rootKey->id]);
+});
+
+it('shows the whole key to root admins', function () {
+    $apiKey = ApiKey::factory()->create([
+        'key_type' => ApiKey::TYPE_APPLICATION,
+        'user_id' => $this->admin->id,
+    ]);
+
+    livewire(ListApiKeys::class)
+        ->assertTableColumnStateSet('key', $apiKey->identifier . $apiKey->token, $apiKey);
+});
+
+it('shows a new key once after it is created', function () {
+    $role = Role::factory()->create(['name' => 'Key Creator', 'guard_name' => 'web']);
+    $role->givePermissionTo(array_map(fn (string $permission) => Permission::findOrCreate($permission, 'web'), [
+        RolePermissionModels::ApiKey->viewAny(),
+        RolePermissionModels::ApiKey->create(),
+    ]));
+    [$user] = generateTestAccount();
+    $user->syncRoles($role);
+
+    $this->actingAs($user);
+    $page = livewire(CreateApiKey::class)
+        ->fillForm(['memo' => 'my key'])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $apiKey = ApiKey::query()->where('memo', 'my key')->firstOrFail();
+
+    $page->assertNotified(Notification::make()
+        ->title(trans('admin/apikey.created'))
+        ->body($apiKey->identifier . $apiKey->token)
+        ->persistent()
+        ->status('success'));
+});

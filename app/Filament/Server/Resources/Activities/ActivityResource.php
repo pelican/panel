@@ -28,7 +28,6 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
-use Illuminate\Support\Arr;
 use Illuminate\Support\HtmlString;
 
 class ActivityResource extends Resource
@@ -94,6 +93,7 @@ class ActivityResource extends Resource
             ->recordActions([
                 ViewAction::make()
                     //->visible(fn (ActivityLog $activityLog) => $activityLog->hasAdditionalMetadata())
+                    ->mutateRecordDataUsing(fn (array $data) => ActivityLog::viewActionData($data))
                     ->schema([
                         TextEntry::make('event')
                             ->label(trans('server/activity.event'))
@@ -128,8 +128,7 @@ class ActivityResource extends Resource
                         DateTimePicker::make('timestamp')
                             ->label(trans('server/activity.timestamp')),
                         KeyValue::make('properties')
-                            ->label(trans('server/activity.metadata'))
-                            ->formatStateUsing(fn ($state) => Arr::dot($state)),
+                            ->label(trans('server/activity.metadata')),
                     ]),
             ])
             ->filters([
