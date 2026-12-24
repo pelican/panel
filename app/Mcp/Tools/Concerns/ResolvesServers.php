@@ -60,7 +60,8 @@ trait ResolvesServers
      */
     protected function serverSummary(Server $server, User $user): array
     {
-        return [
+        // Like the client API, descriptions are left out when they are turned off.
+        $summary = [
             'id' => $server->uuid_short,
             'uuid' => $server->uuid,
             'name' => $server->name,
@@ -77,5 +78,11 @@ trait ResolvesServers
                 'cpu_percent' => $server->cpu,
             ],
         ];
+
+        if (!config('panel.editable_server_descriptions')) {
+            unset($summary['description']);
+        }
+
+        return $summary;
     }
 }

@@ -39,7 +39,8 @@ class ListServers extends Tool
 
         if (isset($validated['search']) && $validated['search'] !== '') {
             $search = '%' . str_replace(['%', '_'], ['\%', '\_'], $validated['search']) . '%';
-            $query->where(fn (Builder $builder) => $builder->where('servers.name', 'like', $search)->orWhere('servers.description', 'like', $search));
+            $query->where(fn (Builder $builder) => $builder->where('servers.name', 'like', $search)
+                ->when(config('panel.editable_server_descriptions'), fn (Builder $builder) => $builder->orWhere('servers.description', 'like', $search)));
         }
 
         /** @var Collection<int, Server> $servers */

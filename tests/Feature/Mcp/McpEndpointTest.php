@@ -154,6 +154,20 @@ it('refuses suspended servers like the client api, except for their details', fu
         ->assertSee($server->name);
 });
 
+it('leaves descriptions out when they are turned off', function () {
+    config()->set('panel.editable_server_descriptions', false);
+    [$user, $server] = generateTestAccount();
+    $server->update(['name' => 'alpha', 'description' => 'secret-description']);
+
+    PelicanServer::actingAs($user)->tool(GetServer::class, ['server' => $server->uuid_short])
+        ->assertOk()
+        ->assertDontSee('secret-description');
+
+    PelicanServer::actingAs($user)->tool(ListServers::class, ['search' => 'secret'])
+        ->assertOk()
+        ->assertDontSee('alpha');
+});
+
 it('filters servers by a search of "0"', function () {
     [$user, $server] = generateTestAccount();
     $server->update(['name' => 'alpha']);
