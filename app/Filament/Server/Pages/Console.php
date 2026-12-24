@@ -7,6 +7,7 @@ use App\Enums\ContainerStatus;
 use App\Enums\SubuserPermission;
 use App\Enums\TablerIcon;
 use App\Exceptions\Http\Server\ServerStateConflictException;
+use App\Extensions\Features\FeatureSchemaInterface;
 use App\Extensions\Features\FeatureService;
 use App\Filament\Server\Widgets\ServerConsole;
 use App\Filament\Server\Widgets\ServerCpuChart;
@@ -76,12 +77,17 @@ class Console extends Page
         $server = Filament::getTenant();
 
         foreach ($featureService->getActiveSchemas($server->egg->features) as $feature) {
-            if (!$feature->authorize(user(), $server)) {
+            if (!$this->canUseFeature($feature, $server)) {
                 continue;
             }
 
             $this->cacheAction($feature->getAction());
         }
+    }
+
+    protected function canUseFeature(FeatureSchemaInterface $feature, Server $server): bool
+    {
+        return !$server->isInConflictState() && $feature->authorize(user(), $server);
     }
 
     #[On('mount-feature')]
@@ -98,7 +104,7 @@ class Console extends Page
         /** @var Server $server */
         $server = Filament::getTenant();
 
-        if (!$feature->authorize(user(), $server)) {
+        if (!$this->canUseFeature($feature, $server)) {
             return;
         }
 

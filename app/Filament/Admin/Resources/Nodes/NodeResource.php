@@ -920,6 +920,9 @@ class NodeResource extends Resource
                                     ->color('primary')
                                     ->modalHeading(trans('admin/node.auto_deploy'))
                                     ->icon(TablerIcon::Rocket)
+                                    // The command carries an API key that reads every node's daemon token.
+                                    ->disabled(fn (NodeAutoDeployService $service) => !user() || !$service->isAvailableTo(user()))
+                                    ->tooltip(fn (Action $action) => $action->isDisabled() ? trans('admin/node.auto_unavailable') : null)
                                     ->modalSubmitAction(false)
                                     ->modalCancelAction(false)
                                     ->modalFooterActionsAlignment(Alignment::Center)
@@ -945,6 +948,7 @@ class NodeResource extends Resource
                                             ->label(trans('admin/node.auto_command'))
                                             ->readOnly()
                                             ->autosize()
+                                            ->placeholder(trans('admin/node.auto_unavailable'))
                                             ->hintCopy()
                                             ->formatStateUsing(fn (NodeAutoDeployService $service, Node $node, Set $set, Get $get) => $set('generatedToken', $service->handle(request(), $node, $get('docker')))),
                                     ])

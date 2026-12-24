@@ -185,6 +185,7 @@ return [
     'standalone' => 'Standalone',
     'docker' => 'Docker',
     'auto_command' => 'To auto-configure your node run the following command:',
+    'auto_unavailable' => 'Your account cannot create the API key this command needs. Use the configuration file above instead.',
     'reset_token' => 'Reset Authorization Token',
     'token_reset' => 'The daemon token has been reset.',
     'reset_help' => 'Resetting the daemon token will void any request coming from the old token. This token is used for all sensitive operations on the daemon including server creation and deletion. We suggest changing this token regularly for security.',

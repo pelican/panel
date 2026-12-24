@@ -376,6 +376,7 @@ class Server extends Model implements HasAvatar, Validatable
             });
     }
 
+    /** @return HasMany<ServerVariable, $this> */
     public function serverVariables(): HasMany
     {
         return $this->hasMany(ServerVariable::class);

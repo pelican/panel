@@ -5,6 +5,7 @@ namespace App\Services\Nodes;
 use App\Exceptions\Model\DataValidationException;
 use App\Models\ApiKey;
 use App\Models\Node;
+use App\Models\User;
 use App\Services\Acl\Api\AdminAcl;
 use App\Services\Api\KeyCreationService;
 use Illuminate\Http\Request;
@@ -19,25 +20,29 @@ class NodeAutoDeployService
     ) {}
 
     /**
-     * Generates a new API key for the logged-in user with only permission to read
-     * nodes, and returns that as the deployment key for a node.
+     * Returns a deployment command for a node, using an application API key of the logged-in
+     * user that may only read nodes, and creating one if they have none yet.
+     *
+     * Read on nodes lets a key download every node's configuration with its daemon token, so
+     * only users who may grant that permission get a key, and never one owned by someone else.
+     * A new key is only created for users who may create API keys.
      *
      * @throws DataValidationException
      */
     public function handle(Request $request, Node $node, ?bool $docker = false): ?string
     {
-        /** @var ApiKey|null $key */
-        $key = ApiKey::query()
-            ->where('key_type', ApiKey::TYPE_APPLICATION)
-            ->whereJsonContains('permissions->' . Node::RESOURCE_NAME, AdminAcl::READ)
-            ->first();
+        $user = $request->user();
 
-        // We couldn't find a key that exists for this user with only permission for
-        // reading nodes. Go ahead and create it now.
+        if (!$user || !$this->isAvailableTo($user)) {
+            return null;
+        }
+
+        $key = $this->findReusableKey($user);
+
         if (!$key) {
             $key = $this->keyCreationService->setKeyType(ApiKey::TYPE_APPLICATION)->handle([
                 'memo' => 'Automatically generated node deployment key.',
-                'user_id' => $request->user()->id,
+                'user_id' => $user->id,
                 'permissions' => [Node::RESOURCE_NAME => AdminAcl::READ],
             ]);
         }
@@ -56,5 +61,27 @@ class NodeAutoDeployService
             $node->id,
             $request->isSecure() ? '' : ' --allow-insecure'
         );
+    }
+
+    /**
+     * Determine if a user can get a deployment command: they must be allowed to grant read on
+     * nodes, and either be allowed to create API keys or already own a key that can be reused.
+     */
+    public function isAvailableTo(User $user): bool
+    {
+        return AdminAcl::canGrant($user, Node::RESOURCE_NAME, AdminAcl::READ)
+            && ($user->can('create', ApiKey::class) || $this->findReusableKey($user) !== null);
+    }
+
+    /**
+     * Only reuse a key that can do nothing but read nodes, since it ends up in a shell command,
+     * and that has no IP restrictions, since Wings would be refused if its host is not allowed.
+     */
+    private function findReusableKey(User $user): ?ApiKey
+    {
+        return $user->apiKeys(ApiKey::TYPE_APPLICATION)
+            ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+            ->get()
+            ->first(fn (ApiKey $key) => empty($key->allowed_ips) && array_filter($key->permissions) === [Node::RESOURCE_NAME => AdminAcl::READ]);
     }
 }

@@ -1057,6 +1057,9 @@ class Settings extends Page implements HasSchemas
             unset($state['console_font']);
             $data = $this->toEnvironmentValues($state);
 
+            // Refused before the form is refilled, so the admin's edits stay for them to correct.
+            $this->assertWritableToEnvironment($data);
+
             // Refilling gives the values the page loaded with, so only real changes are logged.
             $this->form->fill();
             $original = $this->form->getRawState();

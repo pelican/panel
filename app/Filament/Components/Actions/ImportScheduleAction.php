@@ -6,7 +6,9 @@ use App\Enums\SubuserPermission;
 use App\Enums\TablerIcon;
 use App\Exceptions\Http\HttpForbiddenException;
 use App\Models\Server;
+use App\Services\Helpers\ExternalUrlFetcher;
 use App\Services\Schedules\Sharing\ScheduleImporterService;
+use Closure;
 use Exception;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -73,6 +75,12 @@ class ImportScheduleAction extends Action
                                         ->label(trans('server/schedule.import_action.url'))
                                         ->url()
                                         ->endsWith('.json')
+                                        // The Panel downloads the link, so it may not point at its own network.
+                                        ->rule(fn (ExternalUrlFetcher $fetcher) => function (string $attribute, mixed $value, Closure $fail) use ($fetcher) {
+                                            if (is_string($value) && !$fetcher->isPublicUrl($value)) {
+                                                $fail(trans('server/schedule.import_action.no_local_ip'));
+                                            }
+                                        })
                                         ->validationAttribute(trans('server/schedule.import_action.url')),
                                 ]),
                         ]),
