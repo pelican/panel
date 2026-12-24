@@ -8,9 +8,14 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // Each column is checked first, so a migration that failed halfway can be run again.
         Schema::table('nodes', function (Blueprint $table) {
-            $table->timestamp('last_heartbeat_at')->nullable();
-            $table->string('last_heartbeat_ip', 45)->nullable();
+            if (!Schema::hasColumn('nodes', 'last_heartbeat_at')) {
+                $table->timestamp('last_heartbeat_at')->nullable();
+            }
+            if (!Schema::hasColumn('nodes', 'last_heartbeat_ip')) {
+                $table->string('last_heartbeat_ip', 45)->nullable();
+            }
         });
     }
 
