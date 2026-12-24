@@ -5,14 +5,9 @@ namespace App\Services\Backups;
 use App\Extensions\BackupAdapter\BackupAdapterService;
 use App\Extensions\BackupAdapter\Schemas\S3BackupSchema;
 use App\Extensions\BackupAdapter\Schemas\WingsBackupSchema;
-use App\Helpers\OutboundUrlGuard;
+use App\Services\Helpers\ExternalUrlFetcher;
 use Exception;
-use GuzzleHttp\Handler\CurlHandler;
-use GuzzleHttp\Psr7\Uri;
-use GuzzleHttp\Psr7\UriResolver;
 use Illuminate\Support\Facades\Http;
-use InvalidArgumentException;
-use Psr\Http\Message\ResponseInterface;
 
 /**
  * Finds the .pelicanconfig for a restore source. Wings stores it as the first
@@ -37,7 +32,7 @@ class BackupConfigResolver
 
     public function __construct(
         private readonly BackupAdapterService $backupAdapterService,
-        private readonly OutboundUrlGuard $urlGuard,
+        private readonly ExternalUrlFetcher $externalUrlFetcher,
     ) {}
 
     /**
@@ -122,7 +117,7 @@ class BackupConfigResolver
      */
     public function isPublicUrl(string $url): bool
     {
-        return $this->urlGuard->resolve($url) !== null;
+        return $this->externalUrlFetcher->isPublicUrl($url);
     }
 
     /**
@@ -157,103 +152,19 @@ class BackupConfigResolver
     }
 
     /**
-     * Reads the start of an administrator's link over cURL, the only Guzzle handler
-     * that can connect to the address that was checked. Redirects are followed by
-     * hand, so each address they lead to is checked and connected to the same way;
-     * download links on GitHub and many CDNs redirect to the file.
+     * Reads the start of an administrator's link, see ExternalUrlFetcher.
      */
     private function readExternal(string $url): ?string
     {
-        if (!function_exists('curl_init')) {
-            return null;
-        }
-
-        $deadline = microtime(true) + self::READ_DEADLINE;
-        for ($hop = 0; $hop <= self::MAX_REDIRECTS; $hop++) {
-            $remaining = $deadline - microtime(true);
-            $resolve = $this->urlGuard->resolve($url);
-            if ($resolve === null || $remaining <= 0) {
-                return null;
-            }
-
-            $result = $this->readExternalOnce($url, $resolve, $remaining);
-            if (!is_array($result)) {
-                return $result;
-            }
-
-            try {
-                $url = (string) UriResolver::resolve(new Uri($url), new Uri($result['location']));
-            } catch (InvalidArgumentException) {
-                // A redirect to a location that is not a link gives nothing to read.
-                return null;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Reads the start of one link at the checked address. The download is stopped
-     * once enough of it has arrived. Returns the bytes read, null when the link
-     * gave nothing usable, or the location of a redirect.
-     *
-     * @param  string[]  $resolve
-     * @return string|array{location: string}|null
-     */
-    private function readExternalOnce(string $url, array $resolve, float $timeout): string|array|null
-    {
-        $sink = fopen('php://temp', 'w+b');
-        if ($sink === false) {
-            return null;
-        }
-
-        $successful = false;
-        $response = null;
-
-        try {
-            $response = Http::setHandler(new CurlHandler())
-                ->timeout((int) ceil($timeout))
-                ->connectTimeout(5)
-                ->withHeaders(['Range' => 'bytes=0-' . (self::MAX_READ_BYTES - 1)])
-                ->withOptions([
-                    'allow_redirects' => false,
-                    'curl' => [CURLOPT_RESOLVE => $resolve],
-                    'sink' => $sink,
-                    'on_headers' => function (ResponseInterface $response) use (&$successful) {
-                        $status = $response->getStatusCode();
-                        $successful = $status >= 200 && $status < 300;
-                        if (!$successful && ($status < 300 || $status >= 400)) {
-                            throw new Exception('The archive could not be downloaded.');
-                        }
-                    },
-                    'progress' => function ($total, int $downloaded) {
-                        if ($downloaded >= self::MAX_READ_BYTES) {
-                            throw new Exception('Enough of the archive was downloaded.');
-                        }
-                    },
-                ])
-                ->get($url);
-        } catch (Exception) {
-            // Stopping the download, or the deadline, ends the request with an error.
-            // What arrived before that is still in the sink.
-        }
-
-        if ($response?->redirect() && $response->header('Location') !== '') {
-            fclose($sink);
-
-            return ['location' => $response->header('Location')];
-        }
-
-        if ($response !== null) {
-            // The response body is the sink.
-            $compressed = $response->successful() ? substr($response->body(), 0, self::MAX_READ_BYTES) : false;
-        } else {
-            rewind($sink);
-            $compressed = $successful ? stream_get_contents($sink, self::MAX_READ_BYTES) : false;
-        }
-        fclose($sink);
-
-        return is_string($compressed) && $compressed !== '' ? $compressed : null;
+        return $this->externalUrlFetcher->fetch(
+            $url,
+            self::MAX_READ_BYTES,
+            self::MAX_REDIRECTS,
+            ['Range' => 'bytes=0-' . (self::MAX_READ_BYTES - 1)],
+            self::READ_DEADLINE,
+            // Past the deadline the partial start is still read, the configuration may be in it.
+            allowPartial: true,
+        );
     }
 
     /**

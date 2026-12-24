@@ -5,21 +5,21 @@ namespace App\Console\Commands\Egg;
 use App\Enums\EggFormat;
 use App\Models\Egg;
 use App\Services\Eggs\Sharing\EggExporterService;
+use App\Services\Eggs\Sharing\EggImporterService;
 use Exception;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Http;
 use Symfony\Component\Yaml\Yaml;
 
 class CheckEggUpdatesCommand extends Command
 {
     protected $signature = 'p:egg:check-updates';
 
-    public function handle(EggExporterService $exporterService): void
+    public function handle(EggExporterService $exporterService, EggImporterService $importerService): void
     {
         $eggs = Egg::all();
         foreach ($eggs as $egg) {
             try {
-                $this->check($egg, $exporterService);
+                $this->check($egg, $exporterService, $importerService);
             } catch (Exception $exception) {
                 $this->error("$egg->name: Error ({$exception->getMessage()})");
             }
@@ -27,7 +27,7 @@ class CheckEggUpdatesCommand extends Command
     }
 
     /** @throws Exception */
-    private function check(Egg $egg, EggExporterService $exporterService): void
+    private function check(Egg $egg, EggExporterService $exporterService, EggImporterService $importerService): void
     {
         if (is_null($egg->update_url)) {
             $this->comment("$egg->name: Skipping (no update url set)");
@@ -45,11 +45,8 @@ class CheckEggUpdatesCommand extends Command
             ? Yaml::parse($exporterService->handle($egg->id, EggFormat::YAML))
             : json_decode($exporterService->handle($egg->id, EggFormat::JSON), true);
 
-        $remote = Http::timeout(5)->connectTimeout(1)->get($egg->update_url);
-
-        throw_if($remote->failed(), new Exception("HTTP request returned status code {$remote->status()}"));
-
-        $remote = $remote->body();
+        // Downloaded the same way as an import, so the link may not point at the Panel's own network.
+        $remote = $importerService->download($egg->update_url);
         $remote = $isYaml ? Yaml::parse($remote) : json_decode($remote, true);
 
         unset($local['exported_at'], $remote['exported_at']);
