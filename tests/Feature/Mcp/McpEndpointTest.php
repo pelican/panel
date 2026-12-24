@@ -1,11 +1,13 @@
 <?php
 
+use App\Enums\ServerState;
 use App\Enums\SubuserPermission;
 use App\Facades\Activity;
 use App\Facades\LogTarget;
 use App\Mcp\Servers\PelicanServer;
 use App\Mcp\Tools\GetServer;
 use App\Mcp\Tools\GetServerActivity;
+use App\Mcp\Tools\ListServers;
 use App\Models\ApiKey;
 use App\Models\User;
 use Illuminate\Support\Facades\RateLimiter;
@@ -47,6 +49,8 @@ it('does not exist while disabled', function () {
     $user = User::factory()->create();
 
     mcpCall(mcpKey($user), 'tools/list')->assertNotFound();
+    $this->getJson('/mcp')->assertNotFound();
+    $this->deleteJson('/mcp')->assertNotFound();
 });
 
 it('requires an api key', function () {
@@ -134,6 +138,30 @@ it('requires the activity permission to read the activity', function () {
         ->tool(GetServerActivity::class, ['server' => $ownServer->uuid_short])
         ->assertOk()
         ->assertSee('server:power.start');
+});
+
+it('refuses suspended servers like the client api, except for their details', function () {
+    [$user, $server] = generateTestAccount();
+    $server->update(['status' => ServerState::Suspended]);
+
+    PelicanServer::actingAs($user)
+        ->tool(GetServerActivity::class, ['server' => $server->uuid_short])
+        ->assertHasErrors(['suspended']);
+
+    PelicanServer::actingAs($user)
+        ->tool(GetServer::class, ['server' => $server->uuid_short])
+        ->assertOk()
+        ->assertSee($server->name);
+});
+
+it('filters servers by a search of "0"', function () {
+    [$user, $server] = generateTestAccount();
+    $server->update(['name' => 'alpha']);
+
+    PelicanServer::actingAs($user)
+        ->tool(ListServers::class, ['search' => '0'])
+        ->assertOk()
+        ->assertDontSee('alpha');
 });
 
 it('marks activity logged through mcp', function () {

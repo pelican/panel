@@ -28,7 +28,7 @@ class GetServer extends Tool
 
         /** @var User $user */
         $user = $request->user();
-        $server = $this->resolveServer($request, $user);
+        $server = $this->resolveServer($request, $user, anyState: true);
         $server->loadMissing(['node', 'egg', 'allocation', 'allocations']);
 
         return Response::json($this->serverSummary($server, $user) + [

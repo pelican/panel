@@ -3,6 +3,7 @@
 namespace App\Mcp\Tools\Concerns;
 
 use App\Enums\SubuserPermission;
+use App\Exceptions\Http\Server\ServerStateConflictException;
 use App\Models\Server;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -16,9 +17,13 @@ trait ResolvesServers
      * rules as the client API: owner, subuser, or an admin allowed to view it. An optional
      * subuser permission is then required on top.
      *
+     * Like the client API, a server that is suspended, installing, restoring or being
+     * transferred is refused, unless $anyState is set (the client API also shows a
+     * server's details in those states).
+     *
      * @throws AuthorizationException
      */
-    protected function resolveServer(Request $request, User $user, ?SubuserPermission $permission = null): Server
+    protected function resolveServer(Request $request, User $user, ?SubuserPermission $permission = null, bool $anyState = false): Server
     {
         $identifier = trim((string) $request->get('server'));
 
@@ -37,6 +42,14 @@ trait ResolvesServers
 
         if ($permission) {
             throw_unless($user->can($permission, $server), new AuthorizationException("You are missing the \"$permission->value\" permission on this server."));
+        }
+
+        if (!$anyState) {
+            try {
+                $server->validateCurrentState();
+            } catch (ServerStateConflictException $exception) {
+                throw new AuthorizationException($exception->getMessage(), previous: $exception);
+            }
         }
 
         return $server;

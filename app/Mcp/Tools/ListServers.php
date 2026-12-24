@@ -37,7 +37,7 @@ class ListServers extends Tool
             ? $user->accessibleServers()
             : $user->directAccessibleServers();
 
-        if (!empty($validated['search'])) {
+        if (isset($validated['search']) && $validated['search'] !== '') {
             $search = '%' . str_replace(['%', '_'], ['\%', '\_'], $validated['search']) . '%';
             $query->where(fn (Builder $builder) => $builder->where('servers.name', 'like', $search)->orWhere('servers.description', 'like', $search));
         }
