@@ -40,7 +40,20 @@ class GSLTokenSchema implements FeatureSchemaInterface
 
     public function authorize(User $user, Server $server): bool
     {
-        return $user->can(SubuserPermission::StartupUpdate, $server);
+        if (!$user->can(SubuserPermission::StartupUpdate, $server) || !$user->can(SubuserPermission::ControlRestart, $server)) {
+            return false;
+        }
+
+        $variable = $this->getServerVariable($server)?->variable;
+
+        return $variable && $variable->user_viewable && $variable->user_editable;
+    }
+
+    private function getServerVariable(Server $server): ?ServerVariable
+    {
+        return $server->serverVariables()->whereHas('variable', function (Builder $query) {
+            $query->where('env_variable', 'STEAM_ACC');
+        })->first();
     }
 
     /**
@@ -52,9 +65,7 @@ class GSLTokenSchema implements FeatureSchemaInterface
         $server = Filament::getTenant();
 
         /** @var ServerVariable $serverVariable */
-        $serverVariable = $server->serverVariables()->whereHas('variable', function (Builder $query) {
-            $query->where('env_variable', 'STEAM_ACC');
-        })->first();
+        $serverVariable = $this->getServerVariable($server);
 
         return Action::make($this->getId())
             ->requiresConfirmation()

@@ -37,7 +37,8 @@ class JavaVersionSchema implements FeatureSchemaInterface
 
     public function authorize(User $user, Server $server): bool
     {
-        return $user->can(SubuserPermission::StartupDockerImage, $server);
+        return $user->can(SubuserPermission::StartupDockerImage, $server)
+            && $user->can(SubuserPermission::ControlRestart, $server);
     }
 
     public function getAction(): Action
