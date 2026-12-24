@@ -64,7 +64,10 @@ class OutboundUrlGuard
     {
         // The global range also leaves out shared (100.64.0.0/10) and benchmarking (198.18.0.0/15)
         // addresses, isPrivateIp() looks at IPv4 addresses embedded in IPv6 ones.
-        return filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) !== false && !IpUtils::isPrivateIp($address);
+        // SIIT (::ffff:0:0:0/96) translates to IPv4 addresses on the local network but is in neither list.
+        return filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) !== false
+            && !IpUtils::isPrivateIp($address)
+            && !IpUtils::checkIp($address, '::ffff:0:0:0/96');
     }
 
     /** @return string[] */

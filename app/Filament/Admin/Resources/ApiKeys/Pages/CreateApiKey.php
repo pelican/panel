@@ -115,7 +115,13 @@ class CreateApiKey extends CreateRecord
 
         parent::create($another);
 
-        if ($this->returnUrl === null || !$this->record instanceof ApiKey) {
+        if (!$this->record instanceof ApiKey) {
+            return;
+        }
+
+        if ($this->returnUrl === null) {
+            $this->notifyKey(trans('admin/apikey.created'));
+
             return;
         }
 
@@ -135,9 +141,23 @@ class CreateApiKey extends CreateRecord
             return;
         }
 
+        $this->notifyKey(trans('admin/apikey.return_failed', ['host' => parse_url($this->returnUrl, PHP_URL_HOST)]), warning: true);
+    }
+
+    /**
+     * Shows the new key once, like account API keys: the list shows it only to root
+     * admins, so this is the only time other admins can copy their own key.
+     */
+    private function notifyKey(string $title, bool $warning = false): void
+    {
+        /** @var ApiKey $key */
+        $key = $this->record;
+
         Notification::make()
-            ->title(trans('admin/apikey.return_failed', ['host' => parse_url($this->returnUrl, PHP_URL_HOST)]))
-            ->warning()
+            ->title($title)
+            ->body($key->identifier . $key->token)
+            ->persistent()
+            ->status($warning ? 'warning' : 'success')
             ->send();
     }
 

@@ -6,12 +6,12 @@ use App\Enums\EggFormat;
 use App\Exceptions\Service\InvalidFileUploadException;
 use App\Models\Egg;
 use App\Models\EggVariable;
+use App\Services\Helpers\ExternalUrlFetcher;
 use Exception;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Http;
 use JsonException;
 use Ramsey\Uuid\Uuid;
 use stdClass;
@@ -31,7 +31,16 @@ class EggImporterService
         'server.build.environment.' => 'server.environment.',
     ];
 
-    public function __construct(protected ConnectionInterface $connection) {}
+    /** The largest egg that is downloaded from a link. */
+    public const MAX_DOWNLOAD_BYTES = 5 * 1024 * 1024;
+
+    /** How many redirects of a link are followed, GitHub's raw links redirect to raw.githubusercontent.com. */
+    public const MAX_REDIRECTS = 3;
+
+    public function __construct(
+        protected ConnectionInterface $connection,
+        protected ExternalUrlFetcher $externalUrlFetcher,
+    ) {}
 
     /**
      * Take a JSON or YAML as string and parse it into a new egg.
@@ -87,9 +96,29 @@ class EggImporterService
             default => throw new InvalidFileUploadException('Unsupported file format.'),
         };
 
-        $content = Http::timeout(5)->connectTimeout(1)->get($url)->throw()->body();
+        $content = $this->download($url);
 
         return $this->fromContent($content, $format, $egg);
+    }
+
+    /**
+     * Downloads an egg from a link, which may not point at the Panel's own network
+     * unless its host is in APP_EGG_ALLOWED_HOSTS.
+     *
+     * @throws InvalidFileUploadException
+     */
+    public function download(string $url): string
+    {
+        $allowed = config('panel.eggs.allowed_hosts', []);
+
+        throw_unless($this->externalUrlFetcher->isPublicUrl($url, $allowed), new InvalidFileUploadException(trans('admin/egg.import.egg_host_not_allowed')));
+
+        // One byte past the limit tells an egg that is too large from one that fits.
+        $content = $this->externalUrlFetcher->fetch($url, self::MAX_DOWNLOAD_BYTES + 1, self::MAX_REDIRECTS, deadline: 10, allowed: $allowed);
+
+        throw_if($content === null || strlen($content) > self::MAX_DOWNLOAD_BYTES, new InvalidFileUploadException(trans('admin/egg.import.invalid_url')));
+
+        return $content;
     }
 
     /**

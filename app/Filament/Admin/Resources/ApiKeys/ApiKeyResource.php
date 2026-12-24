@@ -9,6 +9,8 @@ use App\Filament\Admin\Resources\ApiKeys\Pages\ListApiKeys;
 use App\Filament\Admin\Resources\Users\Pages\EditUser;
 use App\Filament\Components\Tables\Columns\DateTimeColumn;
 use App\Models\ApiKey;
+use App\Models\Role;
+use App\Models\User;
 use App\Rules\IpRange;
 use App\Services\Acl\Api\AdminAcl;
 use App\Traits\Filament\CanCustomizePages;
@@ -41,6 +43,9 @@ class ApiKeyResource extends Resource
 
     protected static ?string $model = ApiKey::class;
 
+    /** How much of a key admins who are not root admins see in the list. */
+    public const VISIBLE_KEY_LENGTH = 10;
+
     protected static string|BackedEnum|null $navigationIcon = TablerIcon::Key;
 
     public static function getNavigationLabel(): string
@@ -67,7 +72,10 @@ class ApiKeyResource extends Resource
     {
         $query = parent::getEloquentQuery();
 
-        return $query->where('key_type', ApiKey::TYPE_APPLICATION);
+        return $query->where('key_type', ApiKey::TYPE_APPLICATION)
+            // Like ApiKeyPolicy, only list keys of users the admin can target: root
+            // admins' keys are left out for everyone else.
+            ->when(!user()?->isRootAdmin(), fn (Builder $query) => $query->whereNotIn('user_id', User::role(Role::ROOT_ADMIN)->select('id')));
     }
 
     public static function getNavigationGroup(): ?string
@@ -83,14 +91,19 @@ class ApiKeyResource extends Resource
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['user.roles']))
             ->columns([
+                // The full key is a bearer secret with the key's permissions, which may be
+                // more than the viewer holds, so only root admins see and copy it. Others see
+                // the start of the public identifier, enough to tell keys apart.
                 TextColumn::make('key')
                     ->label(trans('admin/apikey.table.key'))
-                    ->icon(TablerIcon::ClipboardText)
-                    ->state(fn (ApiKey $key) => $key->identifier . $key->token)
+                    ->icon(fn () => user()?->isRootAdmin() ? TablerIcon::ClipboardText : null)
+                    ->state(fn (ApiKey $key) => user()?->isRootAdmin()
+                        ? $key->identifier . $key->token
+                        : substr($key->identifier, 0, self::VISIBLE_KEY_LENGTH) . '…')
                     // The key has no spaces, so let it break anywhere rather than push the row actions out.
                     ->wrap()
                     ->extraAttributes(['class' => 'break-all'])
-                    ->copyable(),
+                    ->copyable(fn () => user()?->isRootAdmin() ?? false),
                 TextColumn::make('memo')
                     ->label(trans('admin/apikey.table.description'))
                     ->wrap()
