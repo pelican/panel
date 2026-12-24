@@ -238,7 +238,7 @@ class ActivityLog extends Model implements HasIcon, HasLabel
 
     public function getIp(): ?string
     {
-        return user()?->can('seeIps activityLog') ? $this->ip : null;
+        return $this->actor?->is(user()) || user()?->can('seeIps activityLog') ? $this->ip : null;
     }
 
     /**
