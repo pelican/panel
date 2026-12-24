@@ -94,6 +94,11 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true
         },
+        "audit": {
+            "ignore": {
+                "PKSA-fzw3-cjhk-3239": "Fixed in openspout 4.33.1, but the advisory still lists all of 4.x as affected"
+            }
+        },
         "platform": {
             "php": "8.4"
         }
