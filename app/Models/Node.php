@@ -181,7 +181,7 @@ class Node extends Model implements Validatable
     /**
      * The attributes excluded from the model's JSON form.
      */
-    protected $hidden = ['daemon_token_id', 'daemon_token'];
+    protected $hidden = ['daemon_token_id', 'daemon_token', 'last_heartbeat_at', 'last_heartbeat_ip'];
 
     /**
      * Fields that are mass assignable.
