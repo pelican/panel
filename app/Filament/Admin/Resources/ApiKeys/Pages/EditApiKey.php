@@ -10,6 +10,7 @@ use App\Traits\Filament\CanCustomizeHeaderWidgets;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -97,15 +98,19 @@ class EditApiKey extends EditRecord
             $key->permissions = $permissions;
 
             if (array_key_exists('allowed_ips', $data) && !$this->isUnchanged($data, 'allowed_ips')) {
+                // Someone else changed the list since this form was opened. Saving this one would undo
+                // their change, and merging both could leave an empty list, which allows every IP.
+                if ($key->allowed_ips !== ($this->loaded['allowed_ips'] ?? [])) {
+                    Notification::make()
+                        ->title(trans('admin/apikey.whitelist_changed'))
+                        ->danger()
+                        ->send();
+
+                    $this->halt();
+                }
+
                 abort_unless(ApiKeyResource::canChangeAllowedIps($key, $permissions), 403);
-                // Apply only what this form added or removed, so an address another admin removed
-                // since the form was opened stays removed.
-                $before = $this->loaded['allowed_ips'] ?? [];
-                $after = $data['allowed_ips'] ?? [];
-                $key->allowed_ips = array_values(array_unique([
-                    ...array_diff($key->allowed_ips ?? [], array_diff($before, $after)),
-                    ...array_diff($after, $before),
-                ]));
+                $key->allowed_ips = $data['allowed_ips'] ?? [];
             }
 
             if (array_key_exists('memo', $data) && !$this->isUnchanged($data, 'memo')) {

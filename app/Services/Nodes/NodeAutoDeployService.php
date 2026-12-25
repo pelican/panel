@@ -33,13 +33,19 @@ class NodeAutoDeployService
     {
         $user = $request->user();
 
-        if (!$user || !$this->isAvailableTo($user)) {
+        if (!$user || !AdminAcl::canGrant($user, Node::RESOURCE_NAME, AdminAcl::READ)) {
             return null;
         }
 
+        // Look the key up once: if it was edited or expired since the page was shown, a new one is
+        // only created for users who may create keys.
         $key = $this->findReusableKey($user);
 
         if (!$key) {
+            if (!$user->can('create', ApiKey::class)) {
+                return null;
+            }
+
             $key = $this->keyCreationService->setKeyType(ApiKey::TYPE_APPLICATION)->handle([
                 'memo' => 'Automatically generated node deployment key.',
                 'user_id' => $user->id,

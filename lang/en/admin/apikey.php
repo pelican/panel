@@ -5,6 +5,7 @@ return [
     'empty' => 'No API keys',
     'whitelist' => 'Whitelisted IPv4 Addresses',
     'whitelist_help' => 'API keys can be restricted to only work from specific IPv4 addresses. Enter each address on a new line.',
+    'whitelist_changed' => 'The whitelisted addresses were changed by someone else since you opened this page. Reload it and make your change again.',
     'whitelist_placeholder' => 'Example: 127.0.0.1 or 192.168.1.1',
     'description' => 'Description',
     'description_help' => 'A brief description of what this key is for.',

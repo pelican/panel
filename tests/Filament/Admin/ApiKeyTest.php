@@ -646,23 +646,27 @@ it('compares against what was last saved when the same form is saved again', fun
         ->and($apiKey->memo)->toBe('0123');
 });
 
-it('applies only the allowed ips this form added or removed', function () {
+it('asks for a reload instead of saving allowed ips someone else changed meanwhile', function () {
     $apiKey = ApiKey::factory()->create([
         'key_type' => ApiKey::TYPE_APPLICATION,
         'user_id' => $this->admin->id,
         'allowed_ips' => ['10.0.0.1', '10.0.0.2'],
     ]);
 
-    $page = livewire(EditApiKey::class, ['record' => $apiKey->getRouteKey()]);
+    $first = livewire(EditApiKey::class, ['record' => $apiKey->getRouteKey()]);
+    $second = livewire(EditApiKey::class, ['record' => $apiKey->getRouteKey()]);
 
-    // Another admin removes an address while the form is open.
-    $apiKey->update(['allowed_ips' => ['10.0.0.1']]);
-
-    $page->fillForm(['allowed_ips' => ['10.0.0.1', '10.0.0.2', '10.0.0.3']])
+    $first->fillForm(['allowed_ips' => ['10.0.0.2']])
         ->call('save')
         ->assertHasNoFormErrors();
 
-    expect($apiKey->refresh()->allowed_ips)->toBe(['10.0.0.1', '10.0.0.3']);
+    // The second form still shows both addresses: saving it would restore 10.0.0.1, and merging
+    // both removals would leave an empty list, which allows every IP.
+    $second->fillForm(['allowed_ips' => ['10.0.0.1']])
+        ->call('save')
+        ->assertNotified(trans('admin/apikey.whitelist_changed'));
+
+    expect($apiKey->refresh()->allowed_ips)->toBe(['10.0.0.2']);
 });
 
 it('still saves a form whose unchanged level was revoked since it was opened', function () {
