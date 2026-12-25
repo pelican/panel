@@ -43,9 +43,42 @@ class CreateServerScheduleTest extends ClientApiIntegrationTestCase
         $this->assertSame('1', $schedule->cron_month);
         $this->assertSame('*', $schedule->cron_day_of_month);
         $this->assertSame('Test Schedule', $schedule->name);
+        $this->assertSame('UTC', $schedule->timezone);
 
         $this->assertJsonTransformedWith($response->json('attributes'), $schedule);
         $response->assertJsonCount(0, 'attributes.relationships.tasks.data');
+    }
+
+    /**
+     * Test that the cron of a new schedule is evaluated in the given timezone.
+     */
+    public function test_schedule_can_be_created_with_timezone(): void
+    {
+        [$user, $server] = $this->generateTestAccount();
+
+        $data = [
+            'name' => 'Test Schedule',
+            'minute' => '0',
+            'hour' => '5',
+            'day_of_month' => '*',
+            'month' => '*',
+            'day_of_week' => '*',
+        ];
+
+        $response = $this->actingAs($user)
+            ->postJson("/api/client/servers/$server->uuid/schedules", array_merge($data, ['timezone' => 'America/New_York']))
+            ->assertOk()
+            ->assertJsonPath('attributes.timezone', 'America/New_York');
+
+        /** @var Schedule $schedule */
+        $schedule = Schedule::query()->findOrFail($response->json('attributes.id'));
+        $this->assertSame('America/New_York', $schedule->timezone);
+        $this->assertSame('05:00', $schedule->next_run_at->timezone('America/New_York')->format('H:i'));
+
+        $this->actingAs($user)
+            ->postJson("/api/client/servers/$server->uuid/schedules", array_merge($data, ['timezone' => 'Not/AZone']))
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.0.meta.source_field', 'timezone');
     }
 
     /**
