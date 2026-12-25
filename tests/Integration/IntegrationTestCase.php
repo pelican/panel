@@ -10,6 +10,8 @@ use App\Tests\Traits\Integration\CreatesTestModels;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
+use Illuminate\Foundation\Testing\WithCachedConfig;
+use Illuminate\Foundation\Testing\WithCachedRoutes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
@@ -18,6 +20,8 @@ abstract class IntegrationTestCase extends TestCase
     use AssertsActivityLogged;
     use CreatesTestModels;
     use DatabaseTruncation;
+    use WithCachedConfig;
+    use WithCachedRoutes;
 
     protected $seed = true;
 
@@ -40,6 +44,16 @@ abstract class IntegrationTestCase extends TestCase
         return CarbonImmutable::createFromFormat(CarbonInterface::DEFAULT_TO_STRING_FORMAT, $timestamp)
             ->setTimezone(ApiResource::RESPONSE_TIMEZONE)
             ->toAtomString();
+    }
+
+    /**
+     * The test database is thrown away, so do not wait for every write to reach the disk.
+     */
+    protected function beforeTruncatingDatabase(): void
+    {
+        if (DB::getDriverName() === 'sqlite') {
+            DB::statement('pragma synchronous = off');
+        }
     }
 
     /**

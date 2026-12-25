@@ -18,6 +18,7 @@ use App\Models\WebhookConfiguration;
 use App\Services\Acl\Api\AdminAcl;
 use App\Tests\Integration\IntegrationTestCase;
 use App\Tests\Traits\Integration\CreatesTestModels;
+use App\Tests\Traits\Integration\RefusesDatabaseHostConnections;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -34,6 +35,7 @@ use Spatie\Permission\Models\Permission;
 class PermissionMatrixTest extends IntegrationTestCase
 {
     use CreatesTestModels;
+    use RefusesDatabaseHostConnections;
 
     private array $ids = [];
 
@@ -42,25 +44,32 @@ class PermissionMatrixTest extends IntegrationTestCase
         parent::setUp();
 
         Http::fake(['*' => Http::response([], 200)]);
+        $this->refuseDatabaseHostConnections();
     }
 
     #[DataProvider('endpointProvider')]
     public function test_endpoint_authorization(string $method, string $path, string $resource, int $level, ?string $roleModel, array $body, array $needs): void
     {
         $mismatches = [];
+        $fixturesChanged = true;
 
         foreach (self::ACTORS as $actor) {
             $this->flushHeaders();
             $this->app['auth']->forgetGuards();
             // Fixtures fire the audit observer, which would otherwise resolve the guard from the previous request's token.
             $this->app->instance('request', Request::create('/'));
-            $this->buildFixtures();
+            if ($fixturesChanged) {
+                $this->buildFixtures();
+            }
 
             $expected = $this->expectationFor($actor, $level, $roleModel);
             $this->authenticateAs($actor, $path, $resource, $roleModel, $needs);
 
             $response = $this->json($method, '/api/application' . strtr($path, $this->ids), $body);
             $status = $response->getStatusCode();
+
+            // Building the fixtures is most of this test's run time, and only a write that was let through can change them.
+            $fixturesChanged = $method !== 'GET' && !in_array($status, [401, 403, 404]);
 
             $this->record($actor, $method, $path, $resource, $level, $expected, $status);
 
