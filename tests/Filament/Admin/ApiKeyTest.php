@@ -669,6 +669,23 @@ it('asks for a reload instead of saving allowed ips someone else changed meanwhi
     expect($apiKey->refresh()->allowed_ips)->toBe(['10.0.0.2']);
 });
 
+it('does not treat reordered allowed ips as a change by someone else', function () {
+    $apiKey = ApiKey::factory()->create([
+        'key_type' => ApiKey::TYPE_APPLICATION,
+        'user_id' => $this->admin->id,
+        'allowed_ips' => ['10.0.0.1', '10.0.0.2'],
+    ]);
+
+    $page = livewire(EditApiKey::class, ['record' => $apiKey->getRouteKey()]);
+    $apiKey->update(['allowed_ips' => ['10.0.0.2', '10.0.0.1']]);
+
+    $page->fillForm(['allowed_ips' => ['10.0.0.1', '10.0.0.2', '10.0.0.3']])
+        ->call('save')
+        ->assertNotNotified(trans('admin/apikey.whitelist_changed'));
+
+    expect($apiKey->refresh()->allowed_ips)->toBe(['10.0.0.1', '10.0.0.2', '10.0.0.3']);
+});
+
 it('still saves a form whose unchanged level was revoked since it was opened', function () {
     $role = Role::factory()->create(['name' => 'Key Editor', 'guard_name' => 'web']);
     $role->givePermissionTo(array_map(fn (string $permission) => Permission::findOrCreate($permission, 'web'), [

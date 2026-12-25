@@ -100,7 +100,12 @@ class EditApiKey extends EditRecord
             if (array_key_exists('allowed_ips', $data) && !$this->isUnchanged($data, 'allowed_ips')) {
                 // Someone else changed the list since this form was opened. Saving this one would undo
                 // their change, and merging both could leave an empty list, which allows every IP.
-                if ($key->allowed_ips !== ($this->loaded['allowed_ips'] ?? [])) {
+                // The order of the addresses does not matter, so a reorder alone is not a conflict.
+                $stored = $key->allowed_ips ?? [];
+                $opened = $this->loaded['allowed_ips'] ?? [];
+                sort($stored);
+                sort($opened);
+                if ($stored !== $opened) {
                     Notification::make()
                         ->title(trans('admin/apikey.whitelist_changed'))
                         ->danger()
