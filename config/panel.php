@@ -90,6 +90,11 @@ return [
 
     'editable_server_descriptions' => env('PANEL_EDITABLE_SERVER_DESCRIPTIONS', true),
 
+    'mcp' => [
+        // The /mcp endpoint for AI assistants (Model Context Protocol). Off until an admin turns it on.
+        'enabled' => env('PANEL_MCP_ENABLED', false),
+    ],
+
     'api' => [
         'key_limit' => env('API_KEYS_LIMIT', 25),
         'key_expire_time' => env('API_KEYS_EXPIRE_TIME', 720),

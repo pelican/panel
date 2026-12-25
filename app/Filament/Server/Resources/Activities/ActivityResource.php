@@ -61,7 +61,7 @@ class ActivityResource extends Resource
                 TextColumn::make('event')
                     ->label(trans('server/activity.event'))
                     ->html()
-                    ->description(fn ($state) => $state)
+                    ->description(fn ($state, ActivityLog $activityLog) => $activityLog->isViaMcp() ? $state . ' · ' . trans('server/activity.via_mcp') : $state)
                     ->icon(fn (ActivityLog $activityLog) => $activityLog->getIcon())
                     ->formatStateUsing(fn (ActivityLog $activityLog) => $activityLog->getLabel()),
                 TextColumn::make('user')

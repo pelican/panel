@@ -785,6 +785,40 @@ class Settings extends Page implements HasSchemas
                         ->stateCast(new BooleanStateCast(false))
                         ->default(config('activity.hide_admin_activity')),
                 ]),
+            Section::make(trans('admin/setting.misc.mcp.title'))
+                ->description(trans('admin/setting.misc.mcp.helper'))
+                ->columns()
+                ->collapsible()
+                ->collapsed()
+                ->schema([
+                    Toggle::make('PANEL_MCP_ENABLED')
+                        ->label(trans('admin/setting.misc.mcp.enabled'))
+                        ->helperText(fn () => trans('admin/setting.misc.mcp.enabled_helper', ['url' => url('/mcp')]))
+                        ->inline(false)
+                        ->onIcon(TablerIcon::Check)
+                        ->offIcon(TablerIcon::X)
+                        ->onColor('success')
+                        ->offColor('danger')
+                        ->stateCast(new BooleanStateCast(false))
+                        ->default(config('panel.mcp.enabled')),
+                    Fieldset::make()
+                        ->label(trans('admin/setting.misc.mcp.ratelimit_title'))
+                        ->schema([
+                            TextInput::make('APP_API_MCP_RATELIMIT')
+                                ->label(trans('admin/setting.misc.api.requests_per_period'))
+                                ->required()
+                                ->numeric()
+                                ->minValue(1)
+                                ->suffix(trans('admin/setting.misc.api.requests'))->default(config('http.rate_limit.mcp')),
+                            TextInput::make('APP_API_MCP_RATELIMIT_PERIOD')
+                                ->label(trans('admin/setting.misc.api.period_length'))
+                                ->required()
+                                ->numeric()
+                                ->minValue(1)
+                                ->suffix(trans('admin/setting.misc.api.minutes'))->default(config('http.rate_limit.mcp_period')),
+                            Text::make(trans('admin/setting.misc.mcp.ratelimit_helper')),
+                        ]),
+                ]),
             Section::make(trans('admin/setting.misc.api.title'))
                 ->description(trans('admin/setting.misc.api.helper'))
                 ->columns(1)

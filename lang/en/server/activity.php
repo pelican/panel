@@ -8,4 +8,5 @@ return [
     'system' => 'System',
     'timestamp' => 'Timestamp',
     'metadata' => 'Metadata',
+    'via_mcp' => 'via MCP',
 ];

@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Enums\ResourceLimit;
 use App\Http\Controllers\HealthController;
+use App\Models\ApiKey;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Http\Middleware\TrimStrings;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider as ServiceProvider;
@@ -89,6 +90,17 @@ class RouteServiceProvider extends ServiceProvider
             return Limit::perMinutes(
                 config('http.rate_limit.application_period'),
                 config('http.rate_limit.application')
+            )->by($key);
+        });
+
+        // MCP requests are limited per API key, so one assistant cannot use up the user's whole quota.
+        RateLimiter::for('api.mcp', function (Request $request) {
+            $token = $request->user()?->currentAccessToken();
+            $key = $token instanceof ApiKey ? 'key:' . $token->id : ($request->user()?->uuid ?: $request->ip());
+
+            return Limit::perMinutes(
+                config('http.rate_limit.mcp_period'),
+                config('http.rate_limit.mcp')
             )->by($key);
         });
 
