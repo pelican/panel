@@ -8,6 +8,7 @@ use App\Mcp\Servers\PelicanServer;
 use App\Mcp\Tools\GetServer;
 use App\Mcp\Tools\GetServerActivity;
 use App\Mcp\Tools\ListServers;
+use App\Models\ActivityLog;
 use App\Models\ApiKey;
 use App\Models\User;
 use Illuminate\Support\Facades\RateLimiter;
@@ -189,6 +190,36 @@ it('marks activity logged through mcp', function () {
     expect($log->refresh()->isViaMcp())->toBeTrue()
         ->and($log->hasAdditionalMetadata())->toBeFalse()
         ->and($other->refresh()->isViaMcp())->toBeFalse();
+});
+
+it('does not let a node mark its events as mcp', function () {
+    [, $server] = generateTestAccount();
+
+    $this->withHeader('Authorization', 'Bearer ' . $server->node->daemon_token_id . '.' . $server->node->daemon_token)
+        ->postJson('/api/remote/activity', ['data' => [[
+            'user' => null,
+            'server' => $server->uuid,
+            'event' => 'server:file.write',
+            'metadata' => ['via' => 'mcp', 'file' => 'eula.txt'],
+            'ip' => '127.0.0.1',
+            'timestamp' => now()->utc()->format('Y-m-d\\TH:i:s\\Z'),
+        ]]])
+        ->assertSuccessful();
+
+    $log = ActivityLog::query()->where('event', 'server:file.write')->sole();
+
+    expect($log->properties->get('via'))->toBe('mcp')
+        ->and($log->isViaMcp())->toBeFalse();
+});
+
+it('marks a key refused for its ip as mcp', function () {
+    $user = User::factory()->create();
+    $token = mcpKey($user);
+    ApiKey::query()->where('user_id', $user->id)->sole()->update(['allowed_ips' => ['203.0.113.10']]);
+
+    mcpCall($token, 'tools/list')->assertForbidden();
+
+    expect(ActivityLog::query()->where('event', 'auth:ip-blocked')->sole()->isViaMcp())->toBeTrue();
 });
 
 it('limits requests per api key', function () {

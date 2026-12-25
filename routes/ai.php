@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\Mcp\EnsureMcpIsEnabled;
+use App\Http\Middleware\Mcp\MarkActivityAsMcp;
 use App\Http\Middleware\Mcp\RequireMcpApiKey;
 use App\Mcp\Servers\PelicanServer;
 use Illuminate\Support\Facades\Route;
@@ -11,6 +12,6 @@ use Laravel\Mcp\Facades\Mcp;
 // GET and DELETE routes laravel/mcp registers next to the POST one.
 Route::middleware(EnsureMcpIsEnabled::class)->group(function () {
     Mcp::web('/mcp', PelicanServer::class)
-        ->middleware(['api', RequireMcpApiKey::class, 'throttle:api.mcp'])
+        ->middleware([MarkActivityAsMcp::class, 'api', RequireMcpApiKey::class, 'throttle:api.mcp'])
         ->name('mcp');
 });

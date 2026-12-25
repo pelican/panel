@@ -203,9 +203,14 @@ class ActivityLogService
 
         $this->activity = new ActivityLog([
             'ip' => config('panel.demo') ? '132.132.132.132' : Request::ip(),
-            'properties' => Collection::make($this->targetable->via() ? ['via' => $this->targetable->via()] : []),
+            'properties' => Collection::make([]),
             'api_key_id' => $this->targetable->apiKeyId(),
         ]);
+
+        // Only when set: older migrations log activity before this column exists.
+        if ($via = $this->targetable->via()) {
+            $this->activity->via = $via;
+        }
 
         if ($subject = $this->targetable->subject()) {
             $this->subject($subject);
