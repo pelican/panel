@@ -199,7 +199,10 @@ class ApiKeyResource extends Resource
                                 3 => 'danger',
                             ])
                             ->required()
-                            ->disableOptionWhen(fn (int $value, ?ApiKey $record) => !static::canSetPermission($record, $resource, $value))
+                            // The level the form was opened with stays selectable: saving skips it while unchanged,
+                            // so a level revoked in the meantime is not restored and the rest of the form still saves.
+                            ->disableOptionWhen(fn (int $value, ?ApiKey $record, $livewire) => !static::canSetPermission($record, $resource, $value)
+                                && !($livewire instanceof EditApiKey && intval($livewire->loaded['permissions_' . $resource] ?? -1) === $value))
                             ->columnSpan([
                                 'default' => 1,
                                 'sm' => 1,

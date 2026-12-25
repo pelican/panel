@@ -98,10 +98,17 @@ class EditApiKey extends EditRecord
 
             if (array_key_exists('allowed_ips', $data) && !$this->isUnchanged($data, 'allowed_ips')) {
                 abort_unless(ApiKeyResource::canChangeAllowedIps($key, $permissions), 403);
-                $key->allowed_ips = $data['allowed_ips'] ?? [];
+                // Apply only what this form added or removed, so an address another admin removed
+                // since the form was opened stays removed.
+                $before = $this->loaded['allowed_ips'] ?? [];
+                $after = $data['allowed_ips'] ?? [];
+                $key->allowed_ips = array_values(array_unique([
+                    ...array_diff($key->allowed_ips ?? [], array_diff($before, $after)),
+                    ...array_diff($after, $before),
+                ]));
             }
 
-            if (!$this->isUnchanged($data, 'memo')) {
+            if (array_key_exists('memo', $data) && !$this->isUnchanged($data, 'memo')) {
                 $key->memo = $data['memo'];
             }
 

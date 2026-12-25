@@ -15,6 +15,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 use function Pest\Livewire\livewire;
 
@@ -644,3 +645,93 @@ it('compares against what was last saved when the same form is saved again', fun
         // Descriptions are compared as strings, so "0123" is not the same as "123".
         ->and($apiKey->memo)->toBe('0123');
 });
+
+it('applies only the allowed ips this form added or removed', function () {
+    $apiKey = ApiKey::factory()->create([
+        'key_type' => ApiKey::TYPE_APPLICATION,
+        'user_id' => $this->admin->id,
+        'allowed_ips' => ['10.0.0.1', '10.0.0.2'],
+    ]);
+
+    $page = livewire(EditApiKey::class, ['record' => $apiKey->getRouteKey()]);
+
+    // Another admin removes an address while the form is open.
+    $apiKey->update(['allowed_ips' => ['10.0.0.1']]);
+
+    $page->fillForm(['allowed_ips' => ['10.0.0.1', '10.0.0.2', '10.0.0.3']])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($apiKey->refresh()->allowed_ips)->toBe(['10.0.0.1', '10.0.0.3']);
+});
+
+it('still saves a form whose unchanged level was revoked since it was opened', function () {
+    $role = Role::factory()->create(['name' => 'Key Editor', 'guard_name' => 'web']);
+    $role->givePermissionTo(array_map(fn (string $permission) => Permission::findOrCreate($permission, 'web'), [
+        RolePermissionModels::ApiKey->viewAny(),
+        RolePermissionModels::ApiKey->view(),
+        RolePermissionModels::ApiKey->update(),
+    ]));
+    [$user] = generateTestAccount();
+    $user->syncRoles($role);
+
+    $apiKey = ApiKey::factory()->create([
+        'key_type' => ApiKey::TYPE_APPLICATION,
+        'user_id' => $user->id,
+        'memo' => 'sync key',
+        'permissions' => ['plugin' => 3],
+    ]);
+
+    $this->actingAs($user);
+    $page = livewire(EditApiKey::class, ['record' => $apiKey->getRouteKey()]);
+
+    // Another admin revokes plugin write while the form is open.
+    $apiKey->update(['permissions' => ['plugin' => 0]]);
+
+    $page->fillForm(['memo' => 'renamed'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $apiKey->refresh();
+    expect($apiKey->memo)->toBe('renamed')
+        ->and($apiKey->permissions['plugin'])->toBe(0);
+});
+
+it('refuses on save a change the editor or owner may not make', function (string $case) {
+    $role = Role::factory()->create(['name' => 'Egg Viewer', 'guard_name' => 'web']);
+    $role->givePermissionTo(array_map(fn (string $permission) => Permission::findOrCreate($permission, 'web'), [
+        RolePermissionModels::ApiKey->viewAny(),
+        RolePermissionModels::ApiKey->view(),
+        RolePermissionModels::ApiKey->update(),
+        RolePermissionModels::Egg->viewAny(),
+        RolePermissionModels::Egg->view(),
+    ]));
+    [$user] = generateTestAccount();
+    $user->syncRoles($role);
+
+    $apiKey = ApiKey::factory()->create([
+        'key_type' => ApiKey::TYPE_APPLICATION,
+        'user_id' => $user->id,
+        'permissions' => ['plugin' => $case === 'ips' ? 3 : 0],
+        'allowed_ips' => ['10.0.0.1'],
+    ]);
+
+    // The root admin edits for the owner case, the limited owner for the other two.
+    if ($case !== 'owner') {
+        $this->actingAs($user);
+    }
+
+    $data = match ($case) {
+        'editor', 'owner' => ['permissions_server' => 1],
+        'ips' => ['allowed_ips' => []],
+    };
+
+    // Call the save step directly, as the form's own checks would already refuse these values.
+    $page = livewire(EditApiKey::class, ['record' => $apiKey->getRouteKey()])->instance();
+    expect(fn () => (fn () => $this->handleRecordUpdate($this->getRecord(), $data))->call($page))
+        ->toThrow(fn (HttpException $e) => expect($e->getStatusCode())->toBe(403));
+
+    $apiKey->refresh();
+    expect($apiKey->permissions['server'] ?? 0)->toBe(0)
+        ->and($apiKey->allowed_ips)->toBe(['10.0.0.1']);
+})->with(['editor', 'owner', 'ips']);
