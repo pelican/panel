@@ -15,9 +15,6 @@ use Webmozart\Assert\Assert;
 
 class FindAssignableAllocationService
 {
-    /**
-     * FindAssignableAllocationService constructor.
-     */
     public function __construct(private AssignmentService $service) {}
 
     /**

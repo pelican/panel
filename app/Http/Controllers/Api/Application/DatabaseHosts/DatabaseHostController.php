@@ -21,9 +21,6 @@ use Throwable;
 
 class DatabaseHostController extends ApplicationApiController
 {
-    /**
-     * DatabaseHostController constructor.
-     */
     public function __construct(
         private HostCreationService $creationService,
         private HostUpdateService $updateService

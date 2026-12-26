@@ -13,9 +13,6 @@ class DetailsModificationService
 {
     use ReturnsUpdatedModels;
 
-    /**
-     * DetailsModificationService constructor.
-     */
     public function __construct(private ConnectionInterface $connection) {}
 
     /**

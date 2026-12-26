@@ -11,9 +11,6 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class DataValidationException extends PanelException implements HttpExceptionInterface, MessageProvider
 {
-    /**
-     * DataValidationException constructor.
-     */
     public function __construct(protected Validator $validator, protected Model $model)
     {
         $message = sprintf(

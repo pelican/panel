@@ -6,9 +6,6 @@ use App\Exceptions\DisplayException;
 
 class TooManyBackupsException extends DisplayException
 {
-    /**
-     * TooManyBackupsException constructor.
-     */
     public function __construct(int $backupLimit)
     {
         parent::__construct(

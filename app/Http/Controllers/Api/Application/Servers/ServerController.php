@@ -29,9 +29,6 @@ use Throwable;
 #[Group('Server', weight: 0)]
 class ServerController extends ApplicationApiController
 {
-    /**
-     * ServerController constructor.
-     */
     public function __construct(
         private ServerCreationService $creationService,
         private ServerDeletionService $deletionService

@@ -15,9 +15,6 @@ use Illuminate\Support\Carbon;
 #[Group('Server', weight: 3)]
 class ResourceUtilizationController extends ClientApiController
 {
-    /**
-     * ResourceUtilizationController constructor.
-     */
     public function __construct(private Repository $cache, private DaemonServerRepository $repository)
     {
         parent::__construct();

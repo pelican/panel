@@ -16,9 +16,6 @@ abstract class ApplicationApiController extends Controller
 
     protected PanelResponse $response;
 
-    /**
-     * ApplicationApiController constructor.
-     */
     public function __construct()
     {
         Container::getInstance()->call([$this, 'loadDependencies']);

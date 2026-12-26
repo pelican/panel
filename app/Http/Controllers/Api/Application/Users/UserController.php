@@ -25,9 +25,6 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 #[Group('User', weight: 0)]
 class UserController extends ApplicationApiController
 {
-    /**
-     * UserController constructor.
-     */
     public function __construct(
         private UserCreationService $creationService,
         private UserUpdateService $updateService

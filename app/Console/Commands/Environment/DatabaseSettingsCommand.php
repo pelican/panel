@@ -27,9 +27,6 @@ class DatabaseSettingsCommand extends Command
     /** @var array<array-key, mixed> */
     protected array $variables = [];
 
-    /**
-     * DatabaseSettingsCommand constructor.
-     */
     public function __construct(private DatabaseManager $database, private Kernel $console)
     {
         parent::__construct();

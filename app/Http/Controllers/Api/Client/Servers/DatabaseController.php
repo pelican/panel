@@ -23,9 +23,6 @@ use Throwable;
 #[Group('Server - Database')]
 class DatabaseController extends ClientApiController
 {
-    /**
-     * DatabaseController constructor.
-     */
     public function __construct(
         private DeployServerDatabaseService $deployDatabaseService,
         private DatabaseManagementService $managementService,

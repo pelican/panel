@@ -25,9 +25,6 @@ class PluginController extends ApplicationApiController
 {
     use EnvironmentWriterTrait;
 
-    /**
-     * PluginController constructor.
-     */
     public function __construct(private readonly PluginService $pluginService)
     {
         parent::__construct();

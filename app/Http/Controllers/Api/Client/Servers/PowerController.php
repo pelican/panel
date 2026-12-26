@@ -13,9 +13,6 @@ use Illuminate\Http\Response;
 #[Group('Server', weight: 2)]
 class PowerController extends ClientApiController
 {
-    /**
-     * PowerController constructor.
-     */
     public function __construct(private DaemonServerRepository $repository)
     {
         parent::__construct();

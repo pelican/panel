@@ -21,9 +21,6 @@ use Illuminate\Http\JsonResponse;
 #[Group('Server - Allocation')]
 class NetworkAllocationController extends ClientApiController
 {
-    /**
-     * NetworkAllocationController constructor.
-     */
     public function __construct(
         private FindAssignableAllocationService $assignableAllocationService,
     ) {

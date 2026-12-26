@@ -25,9 +25,6 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 #[Group('Server - Schedule', weight: 1)]
 class ScheduleTaskController extends ClientApiController
 {
-    /**
-     * ScheduleTaskController constructor.
-     */
     public function __construct(
         private ConnectionInterface $connection,
         private TaskService $taskService,

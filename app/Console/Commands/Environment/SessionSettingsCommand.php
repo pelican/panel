@@ -28,9 +28,6 @@ class SessionSettingsCommand extends Command
                             {--redis-pass= : Password used to connect to redis.}
                             {--redis-port= : Port to connect to redis over.}';
 
-    /**
-     * SessionSettingsCommand constructor.
-     */
     public function __construct(private Kernel $console)
     {
         parent::__construct();

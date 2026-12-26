@@ -15,9 +15,6 @@ use Illuminate\Http\JsonResponse;
 #[Group('Server - File', weight: 1)]
 class FileUploadController extends ClientApiController
 {
-    /**
-     * FileUploadController constructor.
-     */
     public function __construct(
         private NodeJWTService $jwtService
     ) {

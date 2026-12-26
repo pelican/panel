@@ -23,9 +23,6 @@ use Throwable;
 #[Group('Node', weight: 0)]
 class NodeController extends ApplicationApiController
 {
-    /**
-     * NodeController constructor.
-     */
     public function __construct(
         private NodeDeletionService $deletionService,
         private NodeUpdateService $updateService
