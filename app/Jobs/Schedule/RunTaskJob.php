@@ -21,9 +21,6 @@ class RunTaskJob implements ShouldQueue
     use Queueable;
     use SerializesModels;
 
-    /**
-     * RunTaskJob constructor.
-     */
     public function __construct(public Task $task, public bool $manualRun = false) {}
 
     /**

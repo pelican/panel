@@ -30,9 +30,6 @@ use Throwable;
 #[Group('Server - File', weight: 0)]
 class FileController extends ClientApiController
 {
-    /**
-     * FileController constructor.
-     */
     public function __construct(
         private NodeJWTService $jwtService,
         private DaemonFileRepository $fileRepository

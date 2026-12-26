@@ -23,9 +23,6 @@ use Throwable;
 #[Group('Server', weight: 4)]
 class ServerManagementController extends ApplicationApiController
 {
-    /**
-     * ServerManagementController constructor.
-     */
     public function __construct(
         private ReinstallServerService $reinstallServerService,
         private SuspensionService $suspensionService,

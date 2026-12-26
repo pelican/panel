@@ -21,9 +21,6 @@ use Throwable;
 
 class BackupStatusController extends Controller
 {
-    /**
-     * BackupStatusController constructor.
-     */
     public function __construct(private BackupAdapterService $backupService, private ServerRestoreService $restoreService) {}
 
     /**

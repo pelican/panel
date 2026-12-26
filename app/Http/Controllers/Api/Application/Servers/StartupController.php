@@ -16,9 +16,6 @@ use Illuminate\Validation\ValidationException;
 #[Group('Server', weight: 3)]
 class StartupController extends ApplicationApiController
 {
-    /**
-     * StartupController constructor.
-     */
     public function __construct(private StartupModificationService $modificationService)
     {
         parent::__construct();

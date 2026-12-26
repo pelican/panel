@@ -24,9 +24,6 @@ class BackupRemoteUploadController extends Controller
 
     public const MAX_CONCURRENT_UPLOADS = 10;
 
-    /**
-     * BackupRemoteUploadController constructor.
-     */
     public function __construct(private BackupAdapterService $backupService) {}
 
     /**

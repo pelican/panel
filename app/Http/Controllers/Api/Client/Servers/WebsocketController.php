@@ -17,9 +17,6 @@ use Illuminate\Http\JsonResponse;
 #[Group('Server - Websocket')]
 class WebsocketController extends ClientApiController
 {
-    /**
-     * WebsocketController constructor.
-     */
     public function __construct(
         private NodeJWTService $jwtService,
         private GetUserPermissionsService $permissionsService

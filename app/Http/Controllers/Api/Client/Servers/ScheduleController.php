@@ -28,9 +28,6 @@ use Throwable;
 #[Group('Server - Schedule', weight: 0)]
 class ScheduleController extends ClientApiController
 {
-    /**
-     * ScheduleController constructor.
-     */
     public function __construct(private ProcessScheduleService $service)
     {
         parent::__construct();

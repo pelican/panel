@@ -9,9 +9,6 @@ use Illuminate\Support\Str;
 
 class EggConfigurationService
 {
-    /**
-     * EggConfigurationService constructor.
-     */
     public function __construct(private ServerConfigurationStructureService $configurationStructureService) {}
 
     /**

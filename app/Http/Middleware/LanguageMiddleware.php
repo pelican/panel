@@ -8,9 +8,6 @@ use Illuminate\Http\Request;
 
 class LanguageMiddleware
 {
-    /**
-     * LanguageMiddleware constructor.
-     */
     public function __construct(private Application $app) {}
 
     /**

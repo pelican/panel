@@ -24,9 +24,6 @@ class AccountController extends ClientApiController
      */
     private const EMAIL_UPDATE_THROTTLE = 60 * 60 * 24;
 
-    /**
-     * AccountController constructor.
-     */
     public function __construct(private AuthManager $manager, private UserUpdateService $updateService)
     {
         parent::__construct();

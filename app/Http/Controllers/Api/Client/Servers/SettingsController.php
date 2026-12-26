@@ -19,9 +19,6 @@ use Throwable;
 #[Group('Server - Settings')]
 class SettingsController extends ClientApiController
 {
-    /**
-     * SettingsController constructor.
-     */
     public function __construct(
         private ReinstallServerService $reinstallServerService
     ) {

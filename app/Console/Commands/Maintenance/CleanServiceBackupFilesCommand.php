@@ -18,9 +18,6 @@ class CleanServiceBackupFilesCommand extends Command
 
     protected Filesystem $disk;
 
-    /**
-     * CleanServiceBackupFilesCommand constructor.
-     */
     public function __construct(FilesystemFactory $filesystem)
     {
         parent::__construct();

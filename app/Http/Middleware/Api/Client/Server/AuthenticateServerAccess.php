@@ -21,9 +21,6 @@ class AuthenticateServerAccess
         'api:client:server.files.*',
     ];
 
-    /**
-     * AuthenticateServerAccess constructor.
-     */
     public function __construct() {}
 
     /**

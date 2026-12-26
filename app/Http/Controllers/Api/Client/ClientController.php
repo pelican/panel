@@ -15,9 +15,6 @@ use Spatie\QueryBuilder\QueryBuilder;
 #[Group('Base')]
 class ClientController extends ClientApiController
 {
-    /**
-     * ClientController constructor.
-     */
     public function __construct()
     {
         parent::__construct();

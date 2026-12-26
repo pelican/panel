@@ -13,9 +13,6 @@ use Throwable;
 
 class BuildModificationService
 {
-    /**
-     * BuildModificationService constructor.
-     */
     public function __construct(
         private ConnectionInterface $connection,
         private DaemonServerRepository $daemonServerRepository,
