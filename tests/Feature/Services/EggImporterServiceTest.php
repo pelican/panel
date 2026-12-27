@@ -1,0 +1,71 @@
+<?php
+
+use App\Enums\EggFormat;
+use App\Services\Eggs\Sharing\EggImporterService;
+
+it('imports a legacy egg when the variables key is omitted', function () {
+    $payload = json_encode([
+        'meta' => [
+            'version' => 'PTDL_v1',
+        ],
+        'name' => 'Legacy Egg Without Variables',
+        'author' => 'test@example.com',
+        'description' => 'Old egg without a variables key',
+        'image' => 'ghcr.io/pelican-eggs/yolks:debian',
+        'startup' => './start.sh',
+        'config' => [
+            'files' => '{}',
+            'startup' => '{}',
+            'logs' => '{}',
+            'stop' => '^C',
+        ],
+        'scripts' => [
+            'installation' => [
+                'script' => '#!/bin/bash',
+                'container' => 'ghcr.io/pelican-eggs/installers:debian',
+                'entrypoint' => 'bash',
+            ],
+        ],
+    ], JSON_THROW_ON_ERROR);
+
+    $egg = app(EggImporterService::class)->fromContent($payload, EggFormat::JSON);
+
+    expect($egg->exists)->toBeTrue()
+        ->and($egg->name)->toBe('Legacy Egg Without Variables')
+        ->and($egg->variables)->toHaveCount(0);
+});
+
+it('imports an egg when variables is null', function () {
+    $payload = json_encode([
+        'meta' => [
+            'version' => 'PTDL_v2',
+        ],
+        'name' => 'Legacy Egg With Null Variables',
+        'author' => 'test@example.com',
+        'description' => 'Old egg with null variables',
+        'docker_images' => [
+            'Debian' => 'ghcr.io/pelican-eggs/yolks:debian',
+        ],
+        'startup' => './start.sh',
+        'config' => [
+            'files' => '{}',
+            'startup' => '{}',
+            'logs' => '{}',
+            'stop' => '^C',
+        ],
+        'scripts' => [
+            'installation' => [
+                'script' => '#!/bin/bash',
+                'container' => 'ghcr.io/pelican-eggs/installers:debian',
+                'entrypoint' => 'bash',
+            ],
+        ],
+        'variables' => null,
+    ], JSON_THROW_ON_ERROR);
+
+    $egg = app(EggImporterService::class)->fromContent($payload, EggFormat::JSON);
+
+    expect($egg->exists)->toBeTrue()
+        ->and($egg->name)->toBe('Legacy Egg With Null Variables')
+        ->and($egg->variables)->toHaveCount(0);
+});

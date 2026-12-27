@@ -141,14 +141,16 @@ class EggImporterService
                 'config_from' => null,
             ]);
 
-            for ($i = 0; $i < count($parsed['variables']); $i++) {
-                unset($parsed['variables'][$i]['field_type']);
+            $variables = is_array($parsed['variables'] ?? null) ? array_values($parsed['variables']) : [];
+
+            for ($i = 0; $i < count($variables); $i++) {
+                unset($variables[$i]['field_type']);
             }
 
             $egg = $this->fillFromParsed($egg, $parsed);
             $egg->save();
 
-            foreach ($parsed['variables'] ?? [] as $variable) {
+            foreach ($variables as $variable) {
                 EggVariable::unguarded(function () use ($egg, $variable) {
                     $variable['rules'] = is_array($variable['rules']) ? $variable['rules'] : explode('|', $variable['rules']);
 
@@ -158,7 +160,7 @@ class EggImporterService
                 });
             }
 
-            $imported = array_map(fn ($value) => $value['env_variable'], $parsed['variables'] ?? []);
+            $imported = array_map(fn ($value) => $value['env_variable'], $variables);
             $egg->variables()->whereNotIn('env_variable', $imported)->delete();
 
             return $egg->refresh();
@@ -218,17 +220,17 @@ class EggImporterService
             }
         }
 
+        $parsed['variables'] = is_array($parsed['variables'] ?? null) ? array_values($parsed['variables']) : [];
+
         // Convert YAML booleans to strings to prevent Laravel from converting them to 1/0
         // when saving to TEXT field. Required for validation rules like "in:true,false".
-        if (isset($parsed['variables'])) {
-            $parsed['variables'] = array_map(function ($variable) {
-                if (isset($variable['default_value']) && is_bool($variable['default_value'])) {
-                    $variable['default_value'] = $variable['default_value'] ? 'true' : 'false';
-                }
+        $parsed['variables'] = array_map(function ($variable) {
+            if (isset($variable['default_value']) && is_bool($variable['default_value'])) {
+                $variable['default_value'] = $variable['default_value'] ? 'true' : 'false';
+            }
 
-                return $variable;
-            }, $parsed['variables']);
-        }
+            return $variable;
+        }, $parsed['variables']);
 
         // Reserved env var name handling
         [$forbidden, $allowed] = collect($parsed['variables'])
