@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\EggFormat;
+use App\Exceptions\Service\InvalidFileUploadException;
 use App\Services\Eggs\Sharing\EggImporterService;
 
 it('imports a legacy egg when the variables key is omitted', function () {
@@ -68,4 +69,36 @@ it('imports an egg when variables is null', function () {
     expect($egg->exists)->toBeTrue()
         ->and($egg->name)->toBe('Legacy Egg With Null Variables')
         ->and($egg->variables)->toHaveCount(0);
+});
+
+it('rejects malformed non-array variables during import', function () {
+    $payload = json_encode([
+        'meta' => [
+            'version' => 'PTDL_v2',
+        ],
+        'name' => 'Malformed Egg Variables',
+        'author' => 'test@example.com',
+        'description' => 'Egg with malformed variables',
+        'docker_images' => [
+            'Debian' => 'ghcr.io/pelican-eggs/yolks:debian',
+        ],
+        'startup' => './start.sh',
+        'config' => [
+            'files' => '{}',
+            'startup' => '{}',
+            'logs' => '{}',
+            'stop' => '^C',
+        ],
+        'scripts' => [
+            'installation' => [
+                'script' => '#!/bin/bash',
+                'container' => 'ghcr.io/pelican-eggs/installers:debian',
+                'entrypoint' => 'bash',
+            ],
+        ],
+        'variables' => 'invalid',
+    ], JSON_THROW_ON_ERROR);
+
+    expect(fn () => app(EggImporterService::class)->fromContent($payload, EggFormat::JSON))
+        ->toThrow(InvalidFileUploadException::class);
 });

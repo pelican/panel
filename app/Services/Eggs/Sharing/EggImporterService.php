@@ -141,7 +141,11 @@ class EggImporterService
                 'config_from' => null,
             ]);
 
-            $variables = is_array($parsed['variables'] ?? null) ? array_values($parsed['variables']) : [];
+            if (isset($parsed['variables']) && !is_array($parsed['variables'])) {
+                throw new InvalidFileUploadException('The egg variables must be an array.');
+            }
+
+            $variables = isset($parsed['variables']) ? array_values($parsed['variables']) : [];
 
             for ($i = 0; $i < count($variables); $i++) {
                 unset($variables[$i]['field_type']);
@@ -220,7 +224,11 @@ class EggImporterService
             }
         }
 
-        $parsed['variables'] = is_array($parsed['variables'] ?? null) ? array_values($parsed['variables']) : [];
+        if (isset($parsed['variables']) && !is_array($parsed['variables'])) {
+            throw new InvalidFileUploadException('The egg variables must be an array.');
+        }
+
+        $parsed['variables'] = isset($parsed['variables']) ? array_values($parsed['variables']) : [];
 
         // Convert YAML booleans to strings to prevent Laravel from converting them to 1/0
         // when saving to TEXT field. Required for validation rules like "in:true,false".
