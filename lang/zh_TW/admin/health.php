@@ -3,7 +3,7 @@
 return [
     'title' => '健康狀態',
     'results_refreshed' => '健康檢查結果已更新',
-    'checked' => '已檢查來自 :time 的結果',
+    'checked' => ':time 的檢查結果',
     'refresh' => '重新整理',
     'results' => [
         'cache' => [
@@ -35,6 +35,8 @@ return [
             'no_nodes' => '沒有節點',
             'all_up_to_date' => '全部已是最新版本',
             'outdated' => '有 :outdated / :all 個已過時',
+            'incompatible' => ':incompatible/:all 不相容',
+            'failed_incompatible' => ':incompatible/:all 個節點執行的 Wings 版本低於 :min，即此面板支援的最低版本',
         ],
         'panelversion' => [
             'label' => '面板版本',
@@ -48,7 +50,7 @@ return [
         'schedule' => [
             'label' => '排程',
             'ok' => '正常',
-            'failed_last_ran' => '排程的最後一次執行是在 :time 分鐘之前',
+            'failed_last_ran' => '排程最後一次執行距今已超過 :time 分鐘',
             'failed_not_ran' => '排程尚未執行。',
         ],
         'useddiskspace' => [

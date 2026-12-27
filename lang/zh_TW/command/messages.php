@@ -7,18 +7,18 @@ return [
         'deleted' => '已成功從面板刪除使用者。',
         'confirm_delete' => '您確定要從面板刪除此使用者嗎？',
         'no_users_found' => '找不到符合所提供搜尋字詞的使用者。',
-        'multiple_found' => '為所提供的使用者找到了多個帳號，由於使用了 --no-interaction 標記，無法刪除使用者。',
+        'multiple_found' => '找到該使用者的多個帳戶，由於使用了 --no-interaction 標記，無法刪除使用者。',
         'ask_admin' => '此使用者是管理員嗎？',
         'ask_email' => '電子郵件位址',
         'ask_username' => '使用者名稱',
         'ask_password' => '密碼',
-        'ask_password_tip' => '如果您想要建立一個帶有隨機密碼並透過電子郵件發送給使用者的帳號，請重新執行此指令（CTRL+C）並傳遞 `--no-password` 標記。',
+        'ask_password_tip' => '如果您想建立帳戶並將隨機密碼透過電子郵件寄給使用者，請重新執行此指令（CTRL+C）並加上 `--no-password` 參數。',
         'ask_password_help' => '密碼長度必須至少為 8 個字元，並包含至少一個大寫字母與數字。',
-        '2fa_help_text' => '如果已啟用，此指令將會停用使用者帳號的雙重身分驗證。這僅應在使用者被鎖定在帳號外時，作為帳號復原指令使用。如果這不是您想要執行的操作，請按 CTRL+C 以退出此程序。',
+        '2fa_help_text' => '如果已啟用，此指令將停用使用者帳戶的雙重驗證。這僅應在使用者無法登入帳戶時，作為帳戶復原指令使用。如果這不是您想要執行的操作，請按 CTRL+C 退出此程序。',
         '2fa_disabled' => '已為 :email 停用雙重身分驗證。',
     ],
     'schedule' => [
-        'output_line' => '正在分派 `:schedule` (:id) 中的第一個任務作業。',
+        'output_line' => '正在為 `:schedule` (:id) 的第一個任務分派作業。',
     ],
     'maintenance' => [
         'deleting_service_backup' => '正在刪除服務備份檔案 :file。',
@@ -35,6 +35,7 @@ return [
         ],
     ],
     'environment' => [
+        'env_locked' => ':key 已在伺服器環境中設定，其優先級永遠高於 .env，因此未儲存。',
         'mail' => [
             'ask_smtp_host' => 'SMTP 主機（例如 smtp.gmail.com）',
             'ask_smtp_port' => 'SMTP 連接埠',
@@ -46,9 +47,9 @@ return [
             'ask_mandrill_secret' => 'Mandrill 秘密金鑰',
             'ask_postmark_username' => 'Postmark API 金鑰',
             'ask_driver' => '應使用哪個驅動程式來傳送電子郵件？',
-            'ask_mail_from' => '電子郵件應發送自的電子郵件位址',
-            'ask_mail_name' => '電子郵件應顯示的發件人名稱',
-            'ask_encryption' => '要使用的加密方法',
+            'ask_mail_from' => '寄件者電子郵件位址',
+            'ask_mail_name' => '電子郵件應顯示的寄件者名稱',
+            'ask_scheme' => '郵件傳送方式',
         ],
     ],
 ];

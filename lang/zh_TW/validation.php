@@ -17,7 +17,7 @@ return [
     'after' => ':attribute 必須是 :date 之後的日期。',
     'after_or_equal' => ':attribute 必須是等於或晚於 :date 的日期。',
     'alpha' => ':attribute 只能包含字母。',
-    'alpha_dash' => ':attribute 只能包含字母、數字與破折號。',
+    'alpha_dash' => ':attribute 只能包含字母、數字與連字號。',
     'alpha_num' => ':attribute 只能包含字母與數字。',
     'array' => ':attribute 必須是陣列。',
     'before' => ':attribute 必須是 :date 之前的日期。',
@@ -96,6 +96,6 @@ return [
     // Internal validation logic for Panel
     'internal' => [
         'variable_value' => ':env 變數',
-        'invalid_password' => '提供的密碼對此帳號無效。',
+        'invalid_password' => '為此帳戶提供的密碼無效。',
     ],
 ];
