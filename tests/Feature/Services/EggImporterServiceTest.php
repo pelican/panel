@@ -2,6 +2,8 @@
 
 use App\Enums\EggFormat;
 use App\Exceptions\Service\InvalidFileUploadException;
+use App\Models\Egg;
+use App\Models\EggVariable;
 use App\Services\Eggs\Sharing\EggImporterService;
 
 it('imports a legacy egg when the variables key is omitted', function () {
@@ -101,4 +103,43 @@ it('rejects malformed non-array variables during import', function () {
 
     expect(fn () => app(EggImporterService::class)->fromContent($payload, EggFormat::JSON))
         ->toThrow(InvalidFileUploadException::class);
+});
+
+it('preserves existing variables when updating an egg from a file with omitted or null variables', function () {
+    $egg = Egg::factory()->create();
+    $variable = EggVariable::factory()->for($egg)->create([
+        'env_variable' => 'CUSTOM_VAR',
+    ]);
+
+    $payload = json_encode([
+        'meta' => [
+            'version' => 'PTDL_v2',
+        ],
+        'uuid' => $egg->uuid,
+        'name' => 'Updated Legacy Egg',
+        'author' => 'test@example.com',
+        'description' => 'Updated description without variables key',
+        'docker_images' => [
+            'Debian' => 'ghcr.io/pelican-eggs/yolks:debian',
+        ],
+        'startup' => './start.sh',
+        'config' => [
+            'files' => '{}',
+            'startup' => '{}',
+            'logs' => '{}',
+            'stop' => '^C',
+        ],
+        'scripts' => [
+            'installation' => [
+                'script' => '#!/bin/bash',
+                'container' => 'ghcr.io/pelican-eggs/installers:debian',
+                'entrypoint' => 'bash',
+            ],
+        ],
+    ], JSON_THROW_ON_ERROR);
+
+    $updated = app(EggImporterService::class)->fromContent($payload, EggFormat::JSON, $egg);
+
+    expect($updated->name)->toBe('Updated Legacy Egg')
+        ->and($updated->variables->pluck('id')->all())->toBe([$variable->id]);
 });
