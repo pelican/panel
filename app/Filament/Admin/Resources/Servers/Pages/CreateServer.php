@@ -694,8 +694,19 @@ class CreateServer extends CreateRecord
                         ->acceptedFileTypes(array_values(Server::$iconFormats))
                         ->storeFiles(false)
                         ->dehydrated(false)
-                        // Runs once the server is created, as the icon is stored under its uuid.
-                        ->saveRelationshipsUsing(fn (Server $record, ?TemporaryUploadedFile $state) => $state && $record->writeIcon($state->guessExtension(), $state->getContent())),
+                        // Runs once the server is created, as the icon is stored under its uuid. The
+                        // server exists by then, so a problem with the icon must not fail its creation.
+                        ->saveRelationshipsUsing(function (Server $record, ?TemporaryUploadedFile $state) {
+                            try {
+                                $state && $record->writeIcon($state->guessExtension(), $state->getContent());
+                            } catch (Exception $exception) {
+                                Notification::make()
+                                    ->title(trans('admin/egg.import.could_not_write'))
+                                    ->body($exception->getMessage())
+                                    ->warning()
+                                    ->send();
+                            }
+                        }),
                 ]),
 
             Step::make(trans('admin/server.tabs.egg_configuration'))

@@ -75,18 +75,22 @@ it('can create a server', function () {
     ]);
 });
 
-it('can create a server with an icon', function (bool $fails) {
+it('can create a server with an icon', function (bool $nodeFails, bool $diskFails) {
     Storage::fake('public');
+    if ($diskFails) {
+        // A file in place of the directory the icons are stored in.
+        Storage::disk('public')->put('icons', '');
+    }
     $node = Node::factory()->create();
     $icon = UploadedFile::fake()->image('icon.jpeg', 32, 32);
 
     $daemon = Mockery::mock(DaemonServerRepository::class);
     $daemon->shouldReceive('setServer')->andReturnSelf();
     $daemon->shouldReceive('delete');
-    $fails ? $daemon->expects('create')->andThrow(new ConnectionException()) : $daemon->expects('create')->andReturnUndefined();
+    $nodeFails ? $daemon->expects('create')->andThrow(new ConnectionException()) : $daemon->expects('create')->andReturnUndefined();
     $this->swap(DaemonServerRepository::class, $daemon);
 
-    livewire(CreateServer::class)
+    $page = livewire(CreateServer::class)
         ->fillForm([
             'icon' => $icon,
             'name' => 'icon-server',
@@ -101,8 +105,16 @@ it('can create a server with an icon', function (bool $fails) {
         ->assertHasNoFormErrors();
 
     $server = Server::query()->where('name', 'icon-server')->first();
-    expect(Storage::disk('public')->allFiles())->toBe($fails ? [] : ["icons/server/$server->uuid.jpg"]);
-})->with(['created' => false, 'node offline' => true]);
+    if ($nodeFails) {
+        expect($server)->toBeNull()->and(Storage::disk('public')->allFiles())->toBeEmpty();
+    } elseif ($diskFails) {
+        // The server exists on the node by now, so only the icon is reported.
+        $page->assertNotified(trans('admin/egg.import.could_not_write'))->assertRedirect();
+        expect($server)->not->toBeNull();
+    } else {
+        expect(Storage::disk('public')->allFiles())->toBe(["icons/server/$server->uuid.jpg"]);
+    }
+})->with(['created' => [false, false], 'node offline' => [true, false], 'icon not stored' => [false, true]]);
 
 it('can edit a server', function () {
     $server = Server::factory()->withNode()->create();
