@@ -112,7 +112,7 @@ class ScheduleTaskController extends ClientApiController
 
         $this->authorizeTask($request, $schedule);
 
-        $this->connection->transaction(function () use ($request, $schedule, $task) {
+        $this->connection->transaction(function () use ($request, $schedule, $task): void {
             $sequenceId = $request->integer('sequence_id', $task->sequence_id);
             // Ensure that the sequence id is at least 1.
             if ($sequenceId < 1) {

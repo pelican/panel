@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Http;
 use Spatie\TemporaryDirectory\TemporaryDirectory;
 use Symfony\Component\Process\Process;
 
-it('does not fetch links to internal addresses', function (string $url) {
+it('does not fetch links to internal addresses', function (string $url): void {
     Http::fake();
     $fetcher = app(ExternalUrlFetcher::class);
 
@@ -31,7 +31,7 @@ it('does not fetch links to internal addresses', function (string $url) {
     'local-use NAT64' => 'http://[64:ff9b:1::808:808]/icon.png',
 ]);
 
-it('does not fetch links that are not http or carry credentials', function (string $url) {
+it('does not fetch links that are not http or carry credentials', function (string $url): void {
     Http::fake();
     $fetcher = app(ExternalUrlFetcher::class);
 
@@ -47,7 +47,7 @@ it('does not fetch links that are not http or carry credentials', function (stri
     'username only' => 'http://user@93.184.215.14/icon.png',
 ]);
 
-it('accepts public addresses', function (string $url) {
+it('accepts public addresses', function (string $url): void {
     expect(app(ExternalUrlFetcher::class)->isPublicUrl($url))->toBeTrue();
 })->with([
     'IPv4' => 'https://93.184.215.14/icon.png',
@@ -55,19 +55,19 @@ it('accepts public addresses', function (string $url) {
     'NAT64 of a public address' => 'http://[64:ff9b::808:808]/icon.png',
 ]);
 
-it('reads a public link', function () {
+it('reads a public link', function (): void {
     Http::fake(['https://93.184.215.14/schedule.json' => Http::response('{"name":"Test"}')]);
 
     expect(app(ExternalUrlFetcher::class)->fetch('https://93.184.215.14/schedule.json', 1024))->toBe('{"name":"Test"}');
 });
 
-it('cuts a download off at the limit', function () {
+it('cuts a download off at the limit', function (): void {
     Http::fake(['*' => Http::response(str_repeat('a', 4096))]);
 
     expect(app(ExternalUrlFetcher::class)->fetch('https://93.184.215.14/big', 100))->toHaveLength(100);
 });
 
-it('does not follow redirects unless asked to', function () {
+it('does not follow redirects unless asked to', function (): void {
     Http::fake([
         'https://93.184.215.14/*' => Http::response('', 302, ['Location' => 'https://1.1.1.1/icon.png']),
         '*' => Http::response('should not be requested'),
@@ -78,7 +78,7 @@ it('does not follow redirects unless asked to', function () {
     Http::assertSentCount(1);
 });
 
-it('does not follow a redirect to an internal address', function () {
+it('does not follow a redirect to an internal address', function (): void {
     Http::fake([
         'https://93.184.215.14/*' => Http::response('', 302, ['Location' => 'http://127.0.0.1:9123/after-redirect']),
         '*' => Http::response('should not be requested'),
@@ -89,14 +89,14 @@ it('does not follow a redirect to an internal address', function () {
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '127.0.0.1'));
 });
 
-it('gives nothing for an error response', function () {
+it('gives nothing for an error response', function (): void {
     Http::fake(['*' => Http::response('Not Found', 404)]);
 
     expect(app(ExternalUrlFetcher::class)->fetch('https://93.184.215.14/missing.json', 1024))->toBeNull();
 });
 
-describe('a download that breaks off', function () {
-    beforeEach(function () {
+describe('a download that breaks off', function (): void {
+    beforeEach(function (): void {
         // A server that promises 1000 bytes and sends 10, so cURL fails after the headers.
         $this->serverDir = TemporaryDirectory::make();
         file_put_contents($this->serverDir->path('router.php'), '<?php header("Content-Length: 1000"); echo str_repeat("a", 10); flush(); exit;');
@@ -124,20 +124,20 @@ describe('a download that breaks off', function () {
         });
     });
 
-    afterEach(function () {
+    afterEach(function (): void {
         $this->server->stop();
         $this->serverDir->delete();
     });
 
-    it('gives nothing for it', function () {
+    it('gives nothing for it', function (): void {
         expect(app(ExternalUrlFetcher::class)->fetch($this->url, 1024))->toBeNull();
     });
 
-    it('gives what arrived when the caller can use a partial download', function () {
+    it('gives what arrived when the caller can use a partial download', function (): void {
         expect(app(ExternalUrlFetcher::class)->fetch($this->url, 1024, allowPartial: true))->toBe(str_repeat('a', 10));
     });
 
-    it('gives the start of a download it stopped at the limit', function () {
+    it('gives the start of a download it stopped at the limit', function (): void {
         expect(app(ExternalUrlFetcher::class)->fetch($this->url, 5))->toBe('aaaaa');
     });
 });

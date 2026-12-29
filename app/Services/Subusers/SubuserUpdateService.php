@@ -37,7 +37,7 @@ class SubuserUpdateService
         // Only update the database and hit up the daemon instance to invalidate JTI's if the permissions
         // have actually changed for the user.
         if ($cleanedPermissions !== $current) {
-            $log->transaction(function () use ($subuser, $cleanedPermissions, $server) {
+            $log->transaction(function () use ($subuser, $cleanedPermissions, $server): void {
                 $subuser->update(['permissions' => $cleanedPermissions]);
 
                 RevokeSftpAccessJob::dispatch($subuser->user->uuid, $server);

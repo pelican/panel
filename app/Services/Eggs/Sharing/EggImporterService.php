@@ -149,7 +149,7 @@ class EggImporterService
             $egg->save();
 
             foreach ($parsed['variables'] ?? [] as $variable) {
-                EggVariable::unguarded(function () use ($egg, $variable) {
+                EggVariable::unguarded(function () use ($egg, $variable): void {
                     $variable['rules'] = is_array($variable['rules']) ? $variable['rules'] : explode('|', $variable['rules']);
 
                     $egg->variables()->updateOrCreate([

@@ -18,24 +18,24 @@ function userWithUnavailableLanguage(): User
     return $user->fresh();
 }
 
-it('reads an unavailable language as the default locale', function () {
+it('reads an unavailable language as the default locale', function (): void {
     expect(userWithUnavailableLanguage()->language)->toBe(config('app.locale'));
 });
 
-it('keeps an available language', function () {
+it('keeps an available language', function (): void {
     $user = User::factory()->create(['language' => 'de']);
 
     expect($user->fresh()->language)->toBe('de');
 });
 
-it('does not treat a path as a language', function () {
+it('does not treat a path as a language', function (): void {
     $user = User::factory()->create();
     DB::table('users')->where('id', $user->id)->update(['language' => '..']);
 
     expect($user->fresh()->language)->toBe(config('app.locale'));
 });
 
-it('lets a user with an unavailable language save their profile', function () {
+it('lets a user with an unavailable language save their profile', function (): void {
     Filament::setCurrentPanel('app');
     $this->actingAs(userWithUnavailableLanguage());
 
@@ -44,7 +44,7 @@ it('lets a user with an unavailable language save their profile', function () {
         ->assertHasNoErrors();
 });
 
-it('lets an admin save a user with an unavailable language', function () {
+it('lets an admin save a user with an unavailable language', function (): void {
     Filament::setCurrentPanel('admin');
     [$admin] = generateTestAccount([]);
     $admin->syncRoles(Role::getRootAdmin());

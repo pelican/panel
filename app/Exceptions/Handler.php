@@ -96,11 +96,11 @@ class Handler extends ExceptionHandler
             $this->dontReport = [];
         }
 
-        $this->reportable(function (PDOException $ex) {
+        $this->reportable(function (PDOException $ex): void {
             $ex = $this->generateCleanedExceptionStack($ex);
         });
 
-        $this->reportable(function (TransportException $ex) {
+        $this->reportable(function (TransportException $ex): void {
             $ex = $this->generateCleanedExceptionStack($ex);
         });
 

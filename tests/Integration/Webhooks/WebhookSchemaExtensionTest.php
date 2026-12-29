@@ -121,7 +121,7 @@ class WebhookSchemaExtensionTest extends IntegrationTestCase
     {
         $pluginEvent = 'eloquent.created: Pelican\\SomePlugin\\Models\\Thing';
 
-        Event::listen('global:webhook.events', function (array &$events) use ($pluginEvent) {
+        Event::listen('global:webhook.events', function (array &$events) use ($pluginEvent): void {
             $events[] = $pluginEvent;
         });
 

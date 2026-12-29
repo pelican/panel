@@ -87,7 +87,7 @@ class SftpAuthenticationController extends Controller
         return Server::query()
             ->where(fn ($builder) => $builder->where('uuid', $uuid)->orWhere('uuid_short', $uuid))
             ->where('node_id', $request->attributes->get('node')->id)
-            ->firstOr(function () use ($request) {
+            ->firstOr(function () use ($request): void {
                 $this->reject($request);
             });
     }
@@ -97,7 +97,7 @@ class SftpAuthenticationController extends Controller
      */
     protected function getUser(Request $request, string $username): User
     {
-        return User::where('username', str($username)->lower()->trim())->firstOr(function () use ($request) {
+        return User::where('username', str($username)->lower()->trim())->firstOr(function () use ($request): void {
             $this->reject($request);
         });
     }

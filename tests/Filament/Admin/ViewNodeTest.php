@@ -29,7 +29,7 @@ function nodeRole(string $name, array $abilities): Role
     return $role;
 }
 
-it('lets a user with view permission open the view page', function () {
+it('lets a user with view permission open the view page', function (): void {
     $node = Node::factory()->create();
 
     [$user] = generateTestAccount([]);
@@ -43,7 +43,7 @@ it('lets a user with view permission open the view page', function () {
         ->assertSuccessful();
 });
 
-it('forbids the view page without view permission', function () {
+it('forbids the view page without view permission', function (): void {
     $node = Node::factory()->create();
 
     [$user] = generateTestAccount([]);
@@ -56,7 +56,7 @@ it('forbids the view page without view permission', function () {
         ->assertForbidden();
 });
 
-it('forbids the edit page for a view-only user', function () {
+it('forbids the edit page for a view-only user', function (): void {
     $node = Node::factory()->create();
 
     [$user] = generateTestAccount([]);
@@ -70,7 +70,7 @@ it('forbids the edit page for a view-only user', function () {
         ->assertForbidden();
 });
 
-it('forbids the relation managers of the edit page for a view-only user', function () {
+it('forbids the relation managers of the edit page for a view-only user', function (): void {
     $node = Node::factory()->create();
 
     [$user] = generateTestAccount([]);
@@ -89,7 +89,7 @@ it('forbids the relation managers of the edit page for a view-only user', functi
         ->assertForbidden();
 });
 
-it('hides the reset-token action on the view page but keeps it on edit', function () {
+it('hides the reset-token action on the view page but keeps it on edit', function (): void {
     $node = Node::factory()->create();
 
     [$editor] = generateTestAccount([]);
@@ -114,7 +114,7 @@ it('hides the reset-token action on the view page but keeps it on edit', functio
         ->assertActionDoesNotExist(TestAction::make('exclude_resetKey')->schemaComponent(true));
 });
 
-it('does not expose the wings daemon token on the view page', function () {
+it('does not expose the wings daemon token on the view page', function (): void {
     $node = Node::factory()->create();
 
     [$viewer] = generateTestAccount([]);
@@ -129,7 +129,7 @@ it('does not expose the wings daemon token on the view page', function () {
         ->assertDontSee($node->daemon_token_id);
 });
 
-it('redacts the daemon token in the config preview on the view page', function () {
+it('redacts the daemon token in the config preview on the view page', function (): void {
     $node = Node::factory()->create();
 
     [$viewer] = generateTestAccount([]);
@@ -152,7 +152,7 @@ it('redacts the daemon token in the config preview on the view page', function (
         ->toContain($node->daemon_token);
 });
 
-it('keeps the real daemon token in the config preview on the edit page', function () {
+it('keeps the real daemon token in the config preview on the edit page', function (): void {
     $node = Node::factory()->create();
 
     [$editor] = generateTestAccount([]);
@@ -168,7 +168,7 @@ it('keeps the real daemon token in the config preview on the edit page', functio
         ->assertSee($node->daemon_token);
 });
 
-it('shows the real daemon token on the view page to a user who may update the node', function () {
+it('shows the real daemon token on the view page to a user who may update the node', function (): void {
     $node = Node::factory()->create();
 
     [$editor] = generateTestAccount([]);
@@ -186,7 +186,7 @@ it('shows the real daemon token on the view page to a user who may update the no
         ->assertSee($node->daemon_token_id);
 });
 
-it('shows the view row action only when the user cannot edit', function () {
+it('shows the view row action only when the user cannot edit', function (): void {
     $node = Node::factory()->create();
 
     [$viewer] = generateTestAccount([]);
@@ -213,7 +213,7 @@ it('shows the view row action only when the user cannot edit', function () {
         ->assertActionHidden(TestAction::make('view')->table($node));
 });
 
-it('keeps the node relation managers read-only on the view page', function () {
+it('keeps the node relation managers read-only on the view page', function (): void {
     $node = Node::factory()->create();
     $server = Server::factory()->withNode($node)->create();
     $allocation = Allocation::factory()->create([

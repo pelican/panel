@@ -56,7 +56,7 @@ class EditEgg extends EditRecord
             ExportEggAction::make(),
             ImportEggAction::make()
                 ->multiple(false)
-                ->after(function () {
+                ->after(function (): void {
                     $this->record->refresh();
                     $this->refreshForm();
                 }),

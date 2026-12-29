@@ -12,14 +12,14 @@ use Spatie\Permission\Models\Permission;
 
 use function Pest\Livewire\livewire;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
     Http::fake();
     $this->node = Node::factory()->create();
 });
 afterEach(fn () => Filament::setCurrentPanel(null));
 
-it('lets a root admin open the auto deploy command', function () {
+it('lets a root admin open the auto deploy command', function (): void {
     [$admin] = generateTestAccount();
     $admin->syncRoles(Role::getRootAdmin());
     $this->actingAs($admin);
@@ -32,7 +32,7 @@ it('lets a root admin open the auto deploy command', function () {
     expect(ApiKey::query()->where('user_id', $admin->id)->exists())->toBeTrue();
 });
 
-it('disables the auto deploy command for an admin limited to certain nodes', function () {
+it('disables the auto deploy command for an admin limited to certain nodes', function (): void {
     $role = Role::factory()->create(['name' => 'Node Admin', 'guard_name' => 'web']);
     $role->givePermissionTo(array_map(fn (string $permission) => Permission::findOrCreate($permission, 'web'), [
         RolePermissionModels::Node->viewAny(),
@@ -53,7 +53,7 @@ it('disables the auto deploy command for an admin limited to certain nodes', fun
     expect(ApiKey::query()->where('user_id', $admin->id)->exists())->toBeFalse();
 });
 
-it('disables the auto deploy command for an admin who may not create API keys', function () {
+it('disables the auto deploy command for an admin who may not create API keys', function (): void {
     $role = Role::factory()->create(['name' => 'Node Admin', 'guard_name' => 'web']);
     $role->givePermissionTo(array_map(fn (string $permission) => Permission::findOrCreate($permission, 'web'), [
         RolePermissionModels::Node->viewAny(),

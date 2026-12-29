@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [Client\ClientController::class, 'index'])->name('api:client.index');
 Route::get('/permissions', [Client\ClientController::class, 'permissions']);
 
-Route::prefix('/account')->middleware(AccountSubject::class)->group(function () {
+Route::prefix('/account')->middleware(AccountSubject::class)->group(function (): void {
     Route::get('/', [Client\AccountController::class, 'index'])->name('api:client.account');
 
     Route::put('/username', [Client\AccountController::class, 'updateUsername'])->name('api:client.account.update-username');
@@ -30,13 +30,13 @@ Route::prefix('/account')->middleware(AccountSubject::class)->group(function () 
 
     Route::get('/activity', Client\ActivityLogController::class)->name('api:client.account.activity');
 
-    Route::prefix('/api-keys')->group(function () {
+    Route::prefix('/api-keys')->group(function (): void {
         Route::get('/', [Client\ApiKeyController::class, 'index']);
         Route::post('/', [Client\ApiKeyController::class, 'store']);
         Route::delete('/{identifier}', [Client\ApiKeyController::class, 'delete']);
     });
 
-    Route::prefix('/ssh-keys')->group(function () {
+    Route::prefix('/ssh-keys')->group(function (): void {
         Route::get('/', [Client\SSHKeyController::class, 'index']);
         Route::post('/', [Client\SSHKeyController::class, 'store']);
         Route::delete('/{fingerprint}', [Client\SSHKeyController::class, 'delete']);
@@ -51,7 +51,7 @@ Route::prefix('/account')->middleware(AccountSubject::class)->group(function () 
 | Endpoint: /api/client/servers/{server}
 |
 */
-Route::prefix('/servers/{server:uuid}')->middleware([ServerSubject::class, AuthenticateServerAccess::class, ResourceBelongsToServer::class])->group(function () {
+Route::prefix('/servers/{server:uuid}')->middleware([ServerSubject::class, AuthenticateServerAccess::class, ResourceBelongsToServer::class])->group(function (): void {
     Route::get('/', [Client\Servers\ServerController::class, 'index'])->name('api:client:server.view');
     Route::middleware([ResourceLimit::Websocket->middleware()])
         ->get('/websocket', Client\Servers\WebsocketController::class)
@@ -62,7 +62,7 @@ Route::prefix('/servers/{server:uuid}')->middleware([ServerSubject::class, Authe
     Route::post('/command', [Client\Servers\CommandController::class, 'index']);
     Route::post('/power', [Client\Servers\PowerController::class, 'index']);
 
-    Route::prefix('/databases')->group(function () {
+    Route::prefix('/databases')->group(function (): void {
         Route::get('/', [Client\Servers\DatabaseController::class, 'index']);
         Route::middleware([ResourceLimit::DatabaseCreate->middleware()])
             ->post('/', [Client\Servers\DatabaseController::class, 'store']);
@@ -70,7 +70,7 @@ Route::prefix('/servers/{server:uuid}')->middleware([ServerSubject::class, Authe
         Route::delete('/{database}', [Client\Servers\DatabaseController::class, 'delete']);
     });
 
-    Route::prefix('/files')->name('api:client:server.files.')->group(function () {
+    Route::prefix('/files')->name('api:client:server.files.')->group(function (): void {
         Route::get('/list', [Client\Servers\FileController::class, 'directory'])->name('list');
         Route::get('/contents', [Client\Servers\FileController::class, 'contents'])->name('contents');
         Route::get('/download', [Client\Servers\FileController::class, 'download'])->name('download');
@@ -87,7 +87,7 @@ Route::prefix('/servers/{server:uuid}')->middleware([ServerSubject::class, Authe
         Route::get('/upload', Client\Servers\FileUploadController::class)->name('upload');
     });
 
-    Route::prefix('/schedules')->group(function () {
+    Route::prefix('/schedules')->group(function (): void {
         Route::get('/', [Client\Servers\ScheduleController::class, 'index']);
         Route::middleware([ResourceLimit::ScheduleCreate->middleware()])
             ->post('/', [Client\Servers\ScheduleController::class, 'store']);
@@ -101,7 +101,7 @@ Route::prefix('/servers/{server:uuid}')->middleware([ServerSubject::class, Authe
         Route::delete('/{schedule}/tasks/{task}', [Client\Servers\ScheduleTaskController::class, 'delete']);
     });
 
-    Route::prefix('/network/allocations')->group(function () {
+    Route::prefix('/network/allocations')->group(function (): void {
         Route::get('/', [Client\Servers\NetworkAllocationController::class, 'index']);
         Route::middleware([ResourceLimit::AllocationCreate->middleware()])
             ->post('/', [Client\Servers\NetworkAllocationController::class, 'store']);
@@ -110,7 +110,7 @@ Route::prefix('/servers/{server:uuid}')->middleware([ServerSubject::class, Authe
         Route::delete('/{allocation}', [Client\Servers\NetworkAllocationController::class, 'delete']);
     });
 
-    Route::prefix('/users')->group(function () {
+    Route::prefix('/users')->group(function (): void {
         Route::get('/', [Client\Servers\SubuserController::class, 'index']);
         Route::middleware([ResourceLimit::SubuserCreate->middleware()])
             ->post('/', [Client\Servers\SubuserController::class, 'store']);
@@ -119,7 +119,7 @@ Route::prefix('/servers/{server:uuid}')->middleware([ServerSubject::class, Authe
         Route::delete('/{user:uuid}', [Client\Servers\SubuserController::class, 'delete']);
     });
 
-    Route::prefix('/backups')->group(function () {
+    Route::prefix('/backups')->group(function (): void {
         Route::get('/', [Client\Servers\BackupController::class, 'index']);
         Route::post('/', [Client\Servers\BackupController::class, 'store']);
         Route::get('/{backup:uuid}', [Client\Servers\BackupController::class, 'view']);
@@ -131,12 +131,12 @@ Route::prefix('/servers/{server:uuid}')->middleware([ServerSubject::class, Authe
         Route::delete('/{backup:uuid}', [Client\Servers\BackupController::class, 'delete']);
     });
 
-    Route::prefix('/startup')->group(function () {
+    Route::prefix('/startup')->group(function (): void {
         Route::get('/', [Client\Servers\StartupController::class, 'index']);
         Route::put('/variable', [Client\Servers\StartupController::class, 'update']);
     });
 
-    Route::prefix('/settings')->group(function () {
+    Route::prefix('/settings')->group(function (): void {
         Route::post('/rename', [Client\Servers\SettingsController::class, 'rename']);
         Route::post('/description', [Client\Servers\SettingsController::class, 'description']);
         Route::post('/reinstall', [Client\Servers\SettingsController::class, 'reinstall']);

@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Route;
 | Endpoint: /api/application/users
 |
 */
-Route::prefix('/users')->group(function () {
+Route::prefix('/users')->group(function (): void {
     Route::get('/', [Application\Users\UserController::class, 'index'])->name('api.application.users');
     Route::get('/{user:id}', [Application\Users\UserController::class, 'view'])->name('api.application.users.view');
     Route::get('/external/{external_id}', [Application\Users\ExternalUserController::class, 'index'])->name('api.application.users.external');
@@ -33,7 +33,7 @@ Route::prefix('/users')->group(function () {
 | Endpoint: /api/application/nodes
 |
 */
-Route::prefix('/nodes')->group(function () {
+Route::prefix('/nodes')->group(function (): void {
     Route::get('/', [Application\Nodes\NodeController::class, 'index'])->name('api.application.nodes');
     Route::get('/deployable', Application\Nodes\NodeDeploymentController::class);
     Route::get('/{node:id}', [Application\Nodes\NodeController::class, 'view'])->name('api.application.nodes.view');
@@ -44,7 +44,7 @@ Route::prefix('/nodes')->group(function () {
 
     Route::delete('/{node:id}', [Application\Nodes\NodeController::class, 'delete']);
 
-    Route::prefix('/{node:id}/allocations')->group(function () {
+    Route::prefix('/{node:id}/allocations')->group(function (): void {
         Route::get('/', [Application\Nodes\AllocationController::class, 'index'])->name('api.application.allocations');
         Route::post('/', [Application\Nodes\AllocationController::class, 'store']);
         Route::delete('/{allocation:id}', [Application\Nodes\AllocationController::class, 'delete'])->name('api.application.allocations.view');
@@ -59,7 +59,7 @@ Route::prefix('/nodes')->group(function () {
 | Endpoint: /api/application/servers
 |
 */
-Route::prefix('/servers')->group(function () {
+Route::prefix('/servers')->group(function (): void {
     Route::get('/', [Application\Servers\ServerController::class, 'index'])->name('api.application.servers');
     Route::get('/{server:id}', [Application\Servers\ServerController::class, 'view'])->name('api.application.servers.view');
     Route::get('/external/{external_id}', [Application\Servers\ExternalServerController::class, 'index'])->name('api.application.servers.external');
@@ -79,7 +79,7 @@ Route::prefix('/servers')->group(function () {
     Route::delete('/{server:id}/{force?}', [Application\Servers\ServerController::class, 'delete']);
 
     // Database Management Endpoint
-    Route::prefix('/{server:id}/databases')->group(function () {
+    Route::prefix('/{server:id}/databases')->group(function (): void {
         Route::get('/', [Application\Servers\DatabaseController::class, 'index'])->name('api.application.servers.databases');
         Route::get('/{database:id}', [Application\Servers\DatabaseController::class, 'view'])->name('api.application.servers.databases.view');
 
@@ -98,7 +98,7 @@ Route::prefix('/servers')->group(function () {
 | Endpoint: /api/application/eggs
 |
 */
-Route::prefix('/eggs')->group(function () {
+Route::prefix('/eggs')->group(function (): void {
     Route::get('/', [Application\Eggs\EggController::class, 'index'])->name('api.application.eggs.eggs');
     Route::get('/{egg:id}', [Application\Eggs\EggController::class, 'view'])->name('api.application.eggs.eggs.view');
     Route::get('/{egg:id}/export', [Application\Eggs\EggController::class, 'export'])->name('api.application.eggs.eggs.export');
@@ -115,7 +115,7 @@ Route::prefix('/eggs')->group(function () {
 | Endpoint: /api/application/database-hosts
 |
 */
-Route::prefix('/database-hosts')->group(function () {
+Route::prefix('/database-hosts')->group(function (): void {
     Route::get('/', [Application\DatabaseHosts\DatabaseHostController::class, 'index'])->name('api.application.databasehosts');
     Route::get('/{database_host:id}', [Application\DatabaseHosts\DatabaseHostController::class, 'view'])->name('api.application.databasehosts.view');
 
@@ -134,7 +134,7 @@ Route::prefix('/database-hosts')->group(function () {
 | Endpoint: /api/application/mounts
 |
 */
-Route::prefix('mounts')->group(function () {
+Route::prefix('mounts')->group(function (): void {
     Route::get('/', [Application\Mounts\MountController::class, 'index'])->name('api.application.mounts');
     Route::get('/{mount:id}', [Application\Mounts\MountController::class, 'view'])->name('api.application.mounts.view');
     Route::get('/{mount:id}/eggs', [Application\Mounts\MountController::class, 'getEggs']);
@@ -162,7 +162,7 @@ Route::prefix('mounts')->group(function () {
 | Endpoint: /api/application/roles
 |
 */
-Route::prefix('/roles')->group(function () {
+Route::prefix('/roles')->group(function (): void {
     Route::get('/', [Application\Roles\RoleController::class, 'index'])->name('api.application.roles');
     Route::get('/{role:id}', [Application\Roles\RoleController::class, 'view'])->name('api.application.roles.view');
 
@@ -181,7 +181,7 @@ Route::prefix('/roles')->group(function () {
 | Endpoint: /api/application/plugins
 |
 */
-Route::prefix('/plugins')->group(function () {
+Route::prefix('/plugins')->group(function (): void {
     Route::get('/', [Application\Plugins\PluginController::class, 'index'])->name('api.application.plugins');
     Route::get('/{plugin:id}', [Application\Plugins\PluginController::class, 'view'])->name('api.application.plugins.view');
 
@@ -205,7 +205,7 @@ Route::prefix('/plugins')->group(function () {
 | Endpoint: /api/application/webhooks
 |
 */
-Route::prefix('/webhooks')->group(function () {
+Route::prefix('/webhooks')->group(function (): void {
     Route::get('/', [Application\Webhooks\WebhookController::class, 'index'])->name('api.application.webhooks');
     Route::get('/types', [Application\Webhooks\WebhookController::class, 'types'])->name('api.application.webhooks.types');
     Route::get('/events', [Application\Webhooks\WebhookController::class, 'events'])->name('api.application.webhooks.events');

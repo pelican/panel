@@ -39,7 +39,7 @@ class RotateDatabasePasswordAction extends Action
 
         $this->requiresConfirmation();
 
-        $this->action(function (DatabaseManagementService $service, Database $database, Set $set) {
+        $this->action(function (DatabaseManagementService $service, Database $database, Set $set): void {
             try {
                 $service->rotatePassword($database);
                 $database->refresh();

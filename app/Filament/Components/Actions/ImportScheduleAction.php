@@ -76,7 +76,7 @@ class ImportScheduleAction extends Action
                                         ->url()
                                         ->endsWith('.json')
                                         // The Panel downloads the link, so it may not point at its own network.
-                                        ->rule(fn (ExternalUrlFetcher $fetcher) => function (string $attribute, mixed $value, Closure $fail) use ($fetcher) {
+                                        ->rule(fn (ExternalUrlFetcher $fetcher) => function (string $attribute, mixed $value, Closure $fail) use ($fetcher): void {
                                             if (is_string($value) && !$fetcher->isPublicUrl($value)) {
                                                 $fail(trans('server/schedule.import_action.no_local_ip'));
                                             }
@@ -87,7 +87,7 @@ class ImportScheduleAction extends Action
                 ]),
         ]);
 
-        $this->action(function (array $data, ScheduleImporterService $service) use ($server) {
+        $this->action(function (array $data, ScheduleImporterService $service) use ($server): void {
             $schedules = array_merge(collect($data['urls'])->flatten()->whereNotNull()->unique()->all(), Arr::wrap($data['files']));
             if (empty($schedules)) {
                 return;

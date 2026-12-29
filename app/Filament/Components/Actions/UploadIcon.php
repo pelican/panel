@@ -58,7 +58,7 @@ class UploadIcon extends Action
                                 ->reactive()
                                 ->autocomplete(false)
                                 ->debounce(500)
-                                ->afterStateUpdated(function ($state, Set $set, ExternalUrlFetcher $fetcher) {
+                                ->afterStateUpdated(function ($state, Set $set, ExternalUrlFetcher $fetcher): void {
                                     if (!$state) {
                                         $set('icon_url_error', null);
 
@@ -101,7 +101,7 @@ class UploadIcon extends Action
                 ]),
         ]);
 
-        $this->action(function (array $data, $record, ExternalUrlFetcher $fetcher) {
+        $this->action(function (array $data, $record, ExternalUrlFetcher $fetcher): void {
             if (!empty($data['icon_url'])) {
                 $this->validateIconUrl($data['icon_url'], $fetcher);
 

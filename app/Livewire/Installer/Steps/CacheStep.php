@@ -37,7 +37,7 @@ class CacheStep
                     ->default(config('cache.default'))
                     ->columnSpanFull()
                     ->live()
-                    ->afterStateUpdated(function ($state, Set $set, Get $get) {
+                    ->afterStateUpdated(function ($state, Set $set, Get $get): void {
                         if ($state !== 'redis') {
                             $set('env_cache.REDIS_HOST', null);
                             $set('env_cache.REDIS_PORT', null);
@@ -76,7 +76,7 @@ class CacheStep
                     ->default(fn (Get $get) => $get('env_cache.CACHE_STORE') === 'redis' ? config('database.redis.default.password') : null)
                     ->visible(fn (Get $get) => $get('env_cache.CACHE_STORE') === 'redis'),
             ])
-            ->afterValidation(function (Get $get, Application $app) use ($installer) {
+            ->afterValidation(function (Get $get, Application $app) use ($installer): void {
                 $driver = $get('env_cache.CACHE_STORE');
 
                 throw_unless(self::testConnection($app, $driver, $get('env_cache.REDIS_HOST'), $get('env_cache.REDIS_PORT'), $get('env_cache.REDIS_USERNAME'), $get('env_cache.REDIS_PASSWORD')), new Halt('Redis connection failed'));

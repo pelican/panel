@@ -16,7 +16,7 @@ use Spatie\Permission\Models\Permission;
 
 use function Pest\Livewire\livewire;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
 
     [$this->admin] = generateTestAccount();
@@ -25,7 +25,7 @@ beforeEach(function () {
 });
 afterEach(fn () => Filament::setCurrentPanel(null));
 
-it('can create a mount', function () {
+it('can create a mount', function (): void {
     livewire(CreateMount::class)
         ->fillForm([
             'name' => 'Test Mount',
@@ -42,7 +42,7 @@ it('can create a mount', function () {
     ]);
 });
 
-it('validates required fields when creating a mount', function () {
+it('validates required fields when creating a mount', function (): void {
     livewire(CreateMount::class)
         ->fillForm([
             'name' => 'Test Mount',
@@ -54,7 +54,7 @@ it('validates required fields when creating a mount', function () {
     $this->assertDatabaseMissing('mounts', ['name' => 'Test Mount']);
 });
 
-it('can edit a mount', function () {
+it('can edit a mount', function (): void {
     $mount = Mount::query()->create([
         'uuid' => Str::uuid()->toString(),
         'name' => 'Original Mount',
@@ -72,7 +72,7 @@ it('can edit a mount', function () {
     $this->assertDatabaseHas('mounts', ['id' => $mount->id, 'name' => 'Renamed Mount']);
 });
 
-it('can delete a mount', function () {
+it('can delete a mount', function (): void {
     $mount = Mount::query()->create([
         'uuid' => Str::uuid()->toString(),
         'name' => 'Doomed Mount',
@@ -88,7 +88,7 @@ it('can delete a mount', function () {
     $this->assertDatabaseMissing('mounts', ['id' => $mount->id]);
 });
 
-it('non root admin without permission cannot create mounts', function () {
+it('non root admin without permission cannot create mounts', function (): void {
     $role = Role::factory()->create(['name' => 'Egg Viewer', 'guard_name' => 'web']);
     // Egg permission is on purpose, we check the wrong permissions.
     $role->givePermissionTo(Permission::findOrCreate(RolePermissionModels::Egg->viewAny(), 'web'));
@@ -115,7 +115,7 @@ function createNodeLinkedMount(string $name, array $nodes = []): Mount
     return $mount;
 }
 
-it('lets a node-restricted admin view but not change or delete a global mount', function () {
+it('lets a node-restricted admin view but not change or delete a global mount', function (): void {
     $global = createNodeLinkedMount('global');
     $user = nodeRestrictedAdmin(RolePermissionModels::Mount, Node::factory()->create());
 
@@ -129,7 +129,7 @@ it('lets a node-restricted admin view but not change or delete a global mount', 
     livewire(EditMount::class, ['record' => $global->getKey()])->assertForbidden();
 });
 
-it('lists only the mounts of a node-restricted admin\'s nodes', function () {
+it('lists only the mounts of a node-restricted admin\'s nodes', function (): void {
     [$node, $otherNode] = Node::factory(2)->create();
 
     $global = createNodeLinkedMount('global');
@@ -149,7 +149,7 @@ it('lists only the mounts of a node-restricted admin\'s nodes', function () {
         ->and($user->can('view', $shared))->toBeFalse();
 });
 
-it('requires a node-restricted admin to link a mount to a node', function () {
+it('requires a node-restricted admin to link a mount to a node', function (): void {
     $this->actingAs(nodeRestrictedAdmin(RolePermissionModels::Mount, Node::factory()->create()));
 
     livewire(CreateMount::class)
@@ -165,7 +165,7 @@ it('requires a node-restricted admin to link a mount to a node', function () {
     $this->assertDatabaseMissing('mounts', ['name' => 'Global Mount']);
 });
 
-it('does not let a node-restricted admin unlink every node from a mount', function () {
+it('does not let a node-restricted admin unlink every node from a mount', function (): void {
     $node = Node::factory()->create();
     $mount = createNodeLinkedMount('own', [$node]);
 
@@ -178,7 +178,7 @@ it('does not let a node-restricted admin unlink every node from a mount', functi
     expect($mount->nodes()->pluck('nodes.id')->all())->toBe([$node->id]);
 });
 
-it('does not let a node-restricted admin bulk delete a global mount', function () {
+it('does not let a node-restricted admin bulk delete a global mount', function (): void {
     $global = createNodeLinkedMount('global');
 
     $this->actingAs(nodeRestrictedAdmin(RolePermissionModels::Mount, Node::factory()->create()));

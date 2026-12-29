@@ -26,7 +26,7 @@ use Illuminate\Support\Str;
 
 use function Pest\Livewire\livewire;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
 
     [$this->admin] = generateTestAccount();
@@ -47,7 +47,7 @@ function makeMount(): Mount
     ]);
 }
 
-it('logs mount create with the admin as actor', function () {
+it('logs mount create with the admin as actor', function (): void {
     livewire(CreateMount::class)
         ->fillForm(['name' => 'Test Mount', 'source' => '/mnt/test', 'target' => '/srv/test'])
         ->call('create')
@@ -57,7 +57,7 @@ it('logs mount create with the admin as actor', function () {
     $this->assertActivityFor('audit:mount.create', $this->admin, $mount);
 });
 
-it('logs mount update with an old-to-new diff', function () {
+it('logs mount update with an old-to-new diff', function (): void {
     $mount = makeMount();
 
     livewire(EditMount::class, ['record' => $mount->getKey()])
@@ -76,7 +76,7 @@ it('logs mount update with an old-to-new diff', function () {
     });
 });
 
-it('logs nothing for a no-op save', function () {
+it('logs nothing for a no-op save', function (): void {
     $mount = makeMount();
 
     livewire(EditMount::class, ['record' => $mount->getKey()])
@@ -86,7 +86,7 @@ it('logs nothing for a no-op save', function () {
     Event::assertNotDispatched(ActivityLogged::class, fn (ActivityLogged $e) => $e->is('audit:mount.update'));
 });
 
-it('logs an anonymous update outside any panel, such as the application API or console', function () {
+it('logs an anonymous update outside any panel, such as the application API or console', function (): void {
     Filament::setCurrentPanel(null);
     auth()->logout();
 
@@ -96,7 +96,7 @@ it('logs an anonymous update outside any panel, such as the application API or c
     $this->assertActivityFor('audit:mount.update', null, $mount);
 });
 
-it('logs nothing from the user-facing surfaces', function () {
+it('logs nothing from the user-facing surfaces', function (): void {
     Filament::setCurrentPanel(Filament::getPanel('app'));
 
     $mount = makeMount();
@@ -105,7 +105,7 @@ it('logs nothing from the user-facing surfaces', function () {
     Event::assertNotDispatched(ActivityLogged::class, fn (ActivityLogged $e) => $e->is('audit:mount.update'));
 });
 
-it('logs nothing from daemon callbacks', function () {
+it('logs nothing from daemon callbacks', function (): void {
     Filament::setCurrentPanel(null);
     app()->instance('request', Request::create('/api/remote/servers/abc/install', 'POST'));
 
@@ -115,7 +115,7 @@ it('logs nothing from daemon callbacks', function () {
     Event::assertNotDispatched(ActivityLogged::class, fn (ActivityLogged $e) => $e->is('audit:mount.update'));
 });
 
-it('masks hidden and encrypted attributes whatever they are named', function () {
+it('masks hidden and encrypted attributes whatever they are named', function (): void {
     $user = User::factory()->create();
     $user->update(['mfa_app_recovery_codes' => ['one', 'two']]);
 
@@ -125,7 +125,7 @@ it('masks hidden and encrypted attributes whatever they are named', function () 
     });
 });
 
-it('logs nothing for a remember token rotation', function () {
+it('logs nothing for a remember token rotation', function (): void {
     $user = User::factory()->create();
     $user->setRememberToken(Str::random(60));
     $user->save();
@@ -133,7 +133,7 @@ it('logs nothing for a remember token rotation', function () {
     Event::assertNotDispatched(ActivityLogged::class, fn (ActivityLogged $e) => $e->is('audit:user.update'));
 });
 
-it('logs mount delete', function () {
+it('logs mount delete', function (): void {
     $mount = makeMount();
 
     livewire(EditMount::class, ['record' => $mount->getKey()])
@@ -143,7 +143,7 @@ it('logs mount delete', function () {
     $this->assertActivityFor('audit:mount.delete', $this->admin, $mount);
 });
 
-it('logs node create', function () {
+it('logs node create', function (): void {
     livewire(CreateNode::class)
         ->fillForm(['name' => 'audited-node', 'fqdn' => '192.168.1.100'])
         ->call('create')
@@ -153,7 +153,7 @@ it('logs node create', function () {
     $this->assertActivityFor('audit:node.create', $this->admin, $node);
 });
 
-it('logs node update and masks daemon tokens in the diff', function () {
+it('logs node update and masks daemon tokens in the diff', function (): void {
     $node = Node::factory()->create();
 
     livewire(EditNode::class, ['record' => $node->getKey()])
@@ -171,7 +171,7 @@ it('logs node update and masks daemon tokens in the diff', function () {
     });
 });
 
-it('logs node delete', function () {
+it('logs node delete', function (): void {
     $node = Node::factory()->create();
 
     livewire(EditNode::class, ['record' => $node->getKey()])
@@ -180,7 +180,7 @@ it('logs node delete', function () {
     $this->assertActivityFor('audit:node.delete', $this->admin, $node);
 });
 
-it('logs egg update', function () {
+it('logs egg update', function (): void {
     $egg = Egg::factory()->create();
 
     livewire(EditEgg::class, ['record' => $egg->getKey()])
@@ -191,7 +191,7 @@ it('logs egg update', function () {
     $this->assertActivityFor('audit:egg.update', $this->admin, $egg);
 });
 
-it('logs egg delete', function () {
+it('logs egg delete', function (): void {
     $egg = Egg::factory()->create();
 
     livewire(EditEgg::class, ['record' => $egg->getKey()])
@@ -200,7 +200,7 @@ it('logs egg delete', function () {
     $this->assertActivityFor('audit:egg.delete', $this->admin, $egg);
 });
 
-it('logs user create', function () {
+it('logs user create', function (): void {
     livewire(CreateUser::class)
         ->fillForm(['username' => 'auditeduser', 'email' => 'audited@example.com'])
         ->call('create')
@@ -210,7 +210,7 @@ it('logs user create', function () {
     $this->assertActivityFor('audit:user.create', $this->admin, $user);
 });
 
-it('logs user update and masks the password in the diff', function () {
+it('logs user update and masks the password in the diff', function (): void {
     $user = User::factory()->create();
 
     livewire(EditUser::class, ['record' => $user->getKey()])
@@ -229,7 +229,7 @@ it('logs user update and masks the password in the diff', function () {
     });
 });
 
-it('logs user delete', function () {
+it('logs user delete', function (): void {
     $user = User::factory()->create();
 
     livewire(EditUser::class, ['record' => $user->getKey()])
@@ -238,7 +238,7 @@ it('logs user delete', function () {
     $this->assertActivityFor('audit:user.delete', $this->admin, $user);
 });
 
-it('logs server update', function () {
+it('logs server update', function (): void {
     $server = Server::factory()->withNode()->create();
 
     livewire(EditServer::class, ['record' => $server->getKey()])
@@ -249,7 +249,7 @@ it('logs server update', function () {
     $this->assertActivityFor('audit:server.update', $this->admin, $server);
 });
 
-it('logs server delete', function () {
+it('logs server delete', function (): void {
     $daemon = Mockery::mock(DaemonServerRepository::class);
     $daemon->shouldReceive('setServer')->andReturnSelf();
     // Rendering the edit page polls the server's container status.

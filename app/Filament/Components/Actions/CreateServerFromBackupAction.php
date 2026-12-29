@@ -87,7 +87,7 @@ class CreateServerFromBackupAction extends Action
                 ->startsWith(['http://', 'https://'])
                 // The Panel reads the configuration from the link and the node downloads it,
                 // so it may not point at either one's own network.
-                ->rule(fn (BackupConfigResolver $resolver) => function (string $attribute, mixed $value, Closure $fail) use ($resolver) {
+                ->rule(fn (BackupConfigResolver $resolver) => function (string $attribute, mixed $value, Closure $fail) use ($resolver): void {
                     if (is_string($value) && !$resolver->isPublicUrl($value)) {
                         $fail(trans('admin/backup.restore.url_not_public'));
                     }

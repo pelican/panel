@@ -49,11 +49,11 @@ function nodeReadKey(User $user, array $permissions = [Node::RESOURCE_NAME => Ad
     ]);
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->node = Node::factory()->create();
 });
 
-it('never hands out a node read key owned by another user', function () {
+it('never hands out a node read key owned by another user', function (): void {
     [$root] = generateTestAccount();
     $root->syncRoles(Role::getRootAdmin());
     $rootKey = nodeReadKey($root);
@@ -69,7 +69,7 @@ it('never hands out a node read key owned by another user', function () {
         ->and($command)->toContain($created->identifier . $created->token);
 });
 
-it('reuses the callers own node read only key', function () {
+it('reuses the callers own node read only key', function (): void {
     $admin = nodeAdmin();
     $key = nodeReadKey($admin);
 
@@ -77,7 +77,7 @@ it('reuses the callers own node read only key', function () {
         ->and(ApiKey::query()->where('user_id', $admin->id)->count())->toBe(1);
 });
 
-it('does not reuse a key of the caller that can do more than read nodes', function () {
+it('does not reuse a key of the caller that can do more than read nodes', function (): void {
     [$root] = generateTestAccount();
     $root->syncRoles(Role::getRootAdmin());
     $broadKey = nodeReadKey($root, [Node::RESOURCE_NAME => AdminAcl::READ | AdminAcl::WRITE, 'server' => AdminAcl::READ]);
@@ -88,7 +88,7 @@ it('does not reuse a key of the caller that can do more than read nodes', functi
         ->and(ApiKey::query()->where('user_id', $root->id)->count())->toBe(2);
 });
 
-it('does not reuse an expired key', function () {
+it('does not reuse an expired key', function (): void {
     $admin = nodeAdmin();
     $expired = nodeReadKey($admin);
     $expired->forceFill(['expires_at' => now()->subDay()])->save();
@@ -96,7 +96,7 @@ it('does not reuse an expired key', function () {
     expect(autoDeployFor($admin, $this->node))->not->toContain($expired->identifier . $expired->token);
 });
 
-it('does not reuse a key restricted to certain IPs', function () {
+it('does not reuse a key restricted to certain IPs', function (): void {
     $admin = nodeAdmin();
     $restricted = nodeReadKey($admin);
     $restricted->forceFill(['allowed_ips' => ['10.0.0.1']])->save();
@@ -105,7 +105,7 @@ it('does not reuse a key restricted to certain IPs', function () {
         ->and(ApiKey::query()->where('user_id', $admin->id)->count())->toBe(2);
 });
 
-it('gives no key to an admin limited to certain nodes', function () {
+it('gives no key to an admin limited to certain nodes', function (): void {
     [$root] = generateTestAccount();
     $root->syncRoles(Role::getRootAdmin());
     nodeReadKey($root);
@@ -116,21 +116,21 @@ it('gives no key to an admin limited to certain nodes', function () {
         ->and(ApiKey::query()->where('user_id', $admin->id)->exists())->toBeFalse();
 });
 
-it('gives no key to an admin who may not update nodes', function () {
+it('gives no key to an admin who may not update nodes', function (): void {
     $admin = nodeAdmin(canUpdate: false);
 
     expect(autoDeployFor($admin, $this->node))->toBeNull()
         ->and(ApiKey::query()->where('user_id', $admin->id)->exists())->toBeFalse();
 });
 
-it('creates no key for an admin who may not create API keys', function () {
+it('creates no key for an admin who may not create API keys', function (): void {
     $admin = nodeAdmin(canCreateKeys: false);
 
     expect(autoDeployFor($admin, $this->node))->toBeNull()
         ->and(ApiKey::query()->where('user_id', $admin->id)->exists())->toBeFalse();
 });
 
-it('reuses the own key of an admin who may not create API keys', function () {
+it('reuses the own key of an admin who may not create API keys', function (): void {
     $admin = nodeAdmin(canCreateKeys: false);
     $key = nodeReadKey($admin);
 
@@ -138,7 +138,7 @@ it('reuses the own key of an admin who may not create API keys', function () {
         ->and(ApiKey::query()->where('user_id', $admin->id)->count())->toBe(1);
 });
 
-it('still gives a root admin a deployment command', function () {
+it('still gives a root admin a deployment command', function (): void {
     [$root] = generateTestAccount();
     $root->syncRoles(Role::getRootAdmin());
 

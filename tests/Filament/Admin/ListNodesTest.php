@@ -20,7 +20,7 @@ use function Pest\Livewire\livewire;
 beforeEach(fn () => Filament::setCurrentPanel(Filament::getPanel('admin')));
 afterEach(fn () => Filament::setCurrentPanel(null));
 
-it('root admin can see all nodes', function () {
+it('root admin can see all nodes', function (): void {
     [$admin] = generateTestAccount([]);
     $admin = $admin->syncRoles(Role::getRootAdmin());
     $nodes = Node::all();
@@ -32,7 +32,7 @@ it('root admin can see all nodes', function () {
         ->assertCanSeeTableRecords($nodes);
 });
 
-it('non root admin cannot see any nodes', function () {
+it('non root admin cannot see any nodes', function (): void {
     $role = Role::factory()->create(['name' => 'Egg Viewer', 'guard_name' => 'web']);
     // Egg Permission is on purpose, we check the wrong permissions.
     $role->givePermissionTo(Permission::findOrCreate(RolePermissionModels::Egg->viewAny(), 'web'));
@@ -43,7 +43,7 @@ it('non root admin cannot see any nodes', function () {
         ->assertForbidden();
 });
 
-it('non root admin with permissions can see nodes', function () {
+it('non root admin with permissions can see nodes', function (): void {
     $role = Role::factory()->create(['name' => 'Node Viewer', 'guard_name' => 'web']);
     $role->givePermissionTo(Permission::findOrCreate(RolePermissionModels::Node->viewAny(), 'web'));
 
@@ -58,7 +58,7 @@ it('non root admin with permissions can see nodes', function () {
         ->assertCanSeeTableRecords($nodes);
 });
 
-it('stops refreshing the node health cells once the admin loses the node', function (string $component, bool $lazy) {
+it('stops refreshing the node health cells once the admin loses the node', function (string $component, bool $lazy): void {
     Http::fake(['*' => Http::response(['version' => '1.0.0'])]);
 
     $role = Role::factory()->create(['name' => 'Node Viewer', 'guard_name' => 'web']);
@@ -81,7 +81,7 @@ it('stops refreshing the node health cells once the admin loses the node', funct
     $cell->call('$refresh')->assertNotFound();
 })->with([[NodeSystemInformation::class], [NodeClientConnectivity::class]])->with([false, true]);
 
-it('does not load the node health cells without access to the node list', function (string $component) {
+it('does not load the node health cells without access to the node list', function (string $component): void {
     Http::fake(['*' => Http::response(['version' => '1.0.0'])]);
 
     [$user] = generateTestAccount();
@@ -91,7 +91,7 @@ it('does not load the node health cells without access to the node list', functi
     livewire($component, ['node' => Node::factory()->create()])->assertNotFound();
 })->with([[NodeSystemInformation::class], [NodeClientConnectivity::class]]);
 
-it('displays the create button in the table instead of the header when 0 nodes', function () {
+it('displays the create button in the table instead of the header when 0 nodes', function (): void {
     [$admin] = generateTestAccount([]);
     $admin = $admin->syncRoles(Role::getRootAdmin());
 

@@ -98,7 +98,7 @@ class EditFiles extends Page
                             ->authorize(fn () => user()?->can(SubuserPermission::FileUpdate, $server))
                             ->icon(TablerIcon::DeviceFloppy)
                             ->keyBindings('mod+shift+s')
-                            ->action(function () {
+                            ->action(function (): void {
                                 $this->getDaemonFileRepository()->putContent($this->path, $this->data['editor'] ?? '');
 
                                 Activity::event('server:file.write')
@@ -118,7 +118,7 @@ class EditFiles extends Page
                             ->authorize(fn () => user()?->can(SubuserPermission::FileUpdate, $server))
                             ->icon(TablerIcon::DeviceFloppy)
                             ->keyBindings('mod+s')
-                            ->action(function () {
+                            ->action(function (): void {
                                 $this->getDaemonFileRepository()->putContent($this->path, $this->data['editor'] ?? '');
 
                                 Activity::event('server:file.write')

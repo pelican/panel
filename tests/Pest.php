@@ -42,7 +42,7 @@ expect()->extend('toBeOne', function () {
     return $this->toBe(1);
 });
 
-expect()->extend('toLogActivities', function (int $times, ?Model $actor = null) {
+expect()->extend('toLogActivities', function (int $times, ?Model $actor = null): void {
     // Scoped to an actor so anonymous audit rows from fixture setup don't count.
     $query = $actor ? ActivityLog::forActor($actor) : ActivityLog::query();
 

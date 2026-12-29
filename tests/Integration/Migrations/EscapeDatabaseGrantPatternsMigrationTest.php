@@ -23,7 +23,7 @@ class EscapeDatabaseGrantPatternsMigrationTest extends IntegrationTestCase
         $second = Database::factory()->create(['server_id' => $server->id, 'database_host_id' => $goodHost->id, 'database' => "s{$server->id}_my_db"]);
 
         $statements = [];
-        $good = $this->recordingConnection($statements, function (string $query) {
+        $good = $this->recordingConnection($statements, function (string $query): void {
             // The legacy grant may already be gone (e.g. after a password rotation).
             if (str_starts_with($query, 'REVOKE')) {
                 throw $this->queryException($query, 1141, 'There is no such grant defined');
@@ -60,7 +60,7 @@ class EscapeDatabaseGrantPatternsMigrationTest extends IntegrationTestCase
         $database = Database::factory()->create(['server_id' => $server->id, 'database_host_id' => $host->id, 'database' => "s{$server->id}_my_db"]);
 
         $statements = [];
-        $connection = $this->recordingConnection($statements, function (string $query) {
+        $connection = $this->recordingConnection($statements, function (string $query): void {
             if (str_starts_with($query, 'REVOKE')) {
                 throw $this->queryException($query, 2013, 'Lost connection to MySQL server during query');
             }

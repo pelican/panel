@@ -16,7 +16,7 @@ function decodedXData(string $html): string
     return html_entity_decode($matches[1], ENT_QUOTES | ENT_HTML5);
 }
 
-it('encodes the node address as javascript string literals', function () {
+it('encodes the node address as javascript string literals', function (): void {
     [$admin, $server] = generateTestAccount([]);
     $admin->syncRoles(Role::getRootAdmin());
 
@@ -37,7 +37,7 @@ it('encodes the node address as javascript string literals', function () {
         ->and(substr_count($js, $encoded))->toBe(2);
 });
 
-it('renders the same urls for an ordinary node', function () {
+it('renders the same urls for an ordinary node', function (): void {
     [$admin, $server] = generateTestAccount([]);
     $admin->syncRoles(Role::getRootAdmin());
 
@@ -53,7 +53,7 @@ it('renders the same urls for an ordinary node', function () {
         ->toContain("new WebSocket('wss:\/\/node.example.com:8080\/api\/servers\/{$server->uuid}\/ws')");
 });
 
-it('checks reachability with a cors request and treats gateway errors as offline', function () {
+it('checks reachability with a cors request and treats gateway errors as offline', function (): void {
     [$admin, $server] = generateTestAccount([]);
     $admin->syncRoles(Role::getRootAdmin());
 

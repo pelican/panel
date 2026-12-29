@@ -85,7 +85,7 @@ class BackupsRelationManager extends RelationManager
                     ->color('warning')
                     ->visible(fn (Backup $backup) => !$this->isReadOnly() && $backup->status === BackupStatus::Successful)
                     ->authorize(fn (Backup $backup) => user()?->can('delete', $backup))
-                    ->action(function (Backup $backup) {
+                    ->action(function (Backup $backup): void {
                         $event = $backup->is_locked ? 'server:backup.unlock' : 'server:backup.lock';
 
                         $backup->update(['is_locked' => !$backup->is_locked]);
@@ -130,7 +130,7 @@ class BackupsRelationManager extends RelationManager
                                     return false;
                                 }
 
-                                $log->transaction(function () use ($downloadLinkService, $daemonRepository, $backup, $server, $data) {
+                                $log->transaction(function () use ($downloadLinkService, $daemonRepository, $backup, $server, $data): void {
                                     $url = $downloadLinkService->handle($backup, user());
 
                                     // Mark the server right away so the Panel API blocks other actions against it.
@@ -174,7 +174,7 @@ class BackupsRelationManager extends RelationManager
                     ->modalHeading(trans('server/backup.actions.delete.title'))
                     ->modalDescription(fn (Backup $backup) => trans('server/backup.actions.delete.description', ['backup' => $backup->name]))
                     ->modalSubmitActionLabel(trans('server/backup.actions.delete.title'))
-                    ->action(function (Backup $backup, DeleteBackupService $deleteBackupService) {
+                    ->action(function (Backup $backup, DeleteBackupService $deleteBackupService): void {
                         try {
                             $deleteBackupService->handle($backup);
                         } catch (ConnectionException) {

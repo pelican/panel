@@ -106,14 +106,14 @@ class ExternalUrlFetcher
                     'allow_redirects' => false,
                     'curl' => [CURLOPT_RESOLVE => $resolve],
                     'sink' => $sink,
-                    'on_headers' => function (ResponseInterface $response) use (&$successful) {
+                    'on_headers' => function (ResponseInterface $response) use (&$successful): void {
                         $status = $response->getStatusCode();
                         $successful = $status >= 200 && $status < 300;
                         if (!$successful && ($status < 300 || $status >= 400)) {
                             throw new Exception('The link could not be downloaded.');
                         }
                     },
-                    'progress' => function ($total, int $downloaded) use ($maxBytes, &$reachedLimit) {
+                    'progress' => function ($total, int $downloaded) use ($maxBytes, &$reachedLimit): void {
                         if ($downloaded >= $maxBytes) {
                             $reachedLimit = true;
 

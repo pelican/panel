@@ -299,7 +299,7 @@ class Node extends Model implements Validatable
             return true;
         });
 
-        static::deleting(function (self $node) {
+        static::deleting(function (self $node): void {
             throw_if($node->servers()->count(), new HasActiveServersException(trans('exceptions.egg.delete_has_servers')));
 
             // The batch would go with the node, and with it the restart of the servers it stopped.

@@ -24,7 +24,7 @@ function makeBackup(Server $server, array $attributes = []): Backup
     ]);
 }
 
-it('restores a successful backup', function () {
+it('restores a successful backup', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::BackupRestore]);
     $backup = makeBackup($server);
 
@@ -41,7 +41,7 @@ it('restores a successful backup', function () {
     $this->assertActivityFor('server:backup.restore', $user, [$backup, $server]);
 });
 
-it('refuses to restore a backup that is not successful', function (array $attributes) {
+it('refuses to restore a backup that is not successful', function (array $attributes): void {
     [$user, $server] = generateTestAccount([SubuserPermission::BackupRestore]);
     $backup = makeBackup($server, $attributes);
 
@@ -57,7 +57,7 @@ it('refuses to restore a backup that is not successful', function (array $attrib
     'in progress' => [['is_successful' => false, 'completed_at' => null]],
 ]);
 
-it('refuses to restore while the server is busy', function () {
+it('refuses to restore while the server is busy', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::BackupRestore]);
     $server->update(['status' => ServerState::Installing]);
     $backup = makeBackup($server);
@@ -67,7 +67,7 @@ it('refuses to restore while the server is busy', function () {
         ->assertStatus(409);
 });
 
-it('requires the restore permission', function () {
+it('requires the restore permission', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::BackupRead]);
     $backup = makeBackup($server);
 
@@ -76,7 +76,7 @@ it('requires the restore permission', function () {
         ->assertForbidden();
 });
 
-it('rolls the server status back when the daemon call fails', function () {
+it('rolls the server status back when the daemon call fails', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::BackupRestore]);
     $backup = makeBackup($server);
 

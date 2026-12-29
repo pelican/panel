@@ -348,7 +348,7 @@ class CreateServer extends CreateRecord
                         // admin can access, like the node select offers.
                         ->visible(fn (Get $get) => !empty($this->restoreMissingAllocations) && ($node = user()?->accessibleNodes()->find($get('node_id'))) &&
                             !empty($this->configImporter->creatableAllocations($this->restoreMissingAllocations, $node)))
-                        ->action(function (Get $get, Set $set, AssignmentService $assignmentService) {
+                        ->action(function (Get $get, Set $set, AssignmentService $assignmentService): void {
                             $node = user()?->accessibleNodes()->findOrFail($get('node_id'));
                             $creatable = $this->configImporter->creatableAllocations($this->restoreMissingAllocations, $node);
 
@@ -424,7 +424,7 @@ class CreateServer extends CreateRecord
                         ->suffixAction(Action::make('hint_random')
                             ->tooltip(trans('admin/server.random'))
                             ->icon('tabler-dice-' . random_int(1, 6))
-                            ->action(function (Set $set, Get $get) {
+                            ->action(function (Set $set, Get $get): void {
                                 $egg = Egg::find($get('egg_id'));
                                 $prefix = $egg ? str($egg->name)->lower()->kebab() . '-' : '';
 
@@ -488,7 +488,7 @@ class CreateServer extends CreateRecord
                         ->searchable()
                         ->required()
                         ->preload()
-                        ->afterStateUpdated(function (Set $set, $state) {
+                        ->afterStateUpdated(function (Set $set, $state): void {
                             $set('allocation_id', null);
                             // The node comes from the form state, so it is looked up among the nodes
                             // the admin can access, like the node select offers.
@@ -531,7 +531,7 @@ class CreateServer extends CreateRecord
                                 ->hintIcon(TablerIcon::QuestionMark, trans('admin/user.password_help'))
                                 ->password(),
                         ])
-                        ->createOptionUsing(function ($data, UserCreationService $service) {
+                        ->createOptionUsing(function ($data, UserCreationService $service): void {
                             $service->handle($data);
 
                             $this->refreshForm();
@@ -550,7 +550,7 @@ class CreateServer extends CreateRecord
                         ])
                         ->disabled(fn (Get $get) => $get('node_id') === null)
                         ->searchable(['ip', 'port', 'ip_alias'])
-                        ->afterStateUpdated(function (Set $set) {
+                        ->afterStateUpdated(function (Set $set): void {
                             $set('allocation_additional', null);
                             $set('allocation_additional.needstobeastringhere.extra_allocations', null);
                         })
@@ -594,7 +594,7 @@ class CreateServer extends CreateRecord
                                             ->iconButton()
                                             ->icon(TablerIcon::Refresh)
                                             ->tooltip(trans('admin/node.refresh'))
-                                            ->action(function () use ($get) {
+                                            ->action(function () use ($get): void {
                                                 cache()->forget("nodes.{$get('node_id')}.ips");
                                             })
                                     )
@@ -706,7 +706,7 @@ class CreateServer extends CreateRecord
                         ->searchable()
                         ->preload()
                         ->live()
-                        ->afterStateUpdated(function ($state, Set $set, Get $get, $old, Select $component) {
+                        ->afterStateUpdated(function ($state, Set $set, Get $get, $old, Select $component): void {
                             // An error from an earlier attempt without an egg no longer applies.
                             $this->resetErrorBag($component->getStatePath());
 
@@ -802,7 +802,7 @@ class CreateServer extends CreateRecord
 
                             return array_flip($egg->startup_commands ?? []) + ['custom' => 'Custom Startup'];
                         })
-                        ->afterStateUpdated(function (Set $set, string $state) {
+                        ->afterStateUpdated(function (Set $set, string $state): void {
                             if ($state !== 'custom') {
                                 $set('startup', $state);
                             }
@@ -816,7 +816,7 @@ class CreateServer extends CreateRecord
                         ->required()
                         ->live()
                         ->autosize()
-                        ->afterStateUpdated(function ($state, Get $get, Set $set) {
+                        ->afterStateUpdated(function ($state, Get $get, Set $set): void {
                             $egg = Egg::query()->find($get('egg_id'));
                             $startups = $egg->startup_commands ?? [];
 
@@ -860,7 +860,7 @@ class CreateServer extends CreateRecord
                                     StartupVariable::make('variable_value')
                                         ->fromForm()
                                         ->disabled(false)
-                                        ->afterStateUpdated(function (Set $set, Get $get, $state) {
+                                        ->afterStateUpdated(function (Set $set, Get $get, $state): void {
                                             $environment = $get($envPath = '../../environment');
                                             $environment[$get('env_variable')] = $state;
                                             $set($envPath, $environment);
@@ -1041,7 +1041,7 @@ class CreateServer extends CreateRecord
                                         ->columnSpan(2)
                                         ->required()
                                         ->default('disabled')
-                                        ->afterStateUpdated(function ($state, Set $set) {
+                                        ->afterStateUpdated(function ($state, Set $set): void {
                                             $value = match ($state) {
                                                 'unlimited' => -1,
                                                 'disabled' => 0,
@@ -1146,7 +1146,7 @@ class CreateServer extends CreateRecord
                                 ->label(trans('admin/server.image_name'))
                                 ->required()
                                 ->live()
-                                ->afterStateUpdated(function (Set $set, string $state) {
+                                ->afterStateUpdated(function (Set $set, string $state): void {
                                     if ($state !== 'ghcr.io/custom-image') {
                                         $set('image', $state);
                                     }
@@ -1168,7 +1168,7 @@ class CreateServer extends CreateRecord
                                 ->label(trans('admin/server.image'))
                                 ->live()
                                 ->required()
-                                ->afterStateUpdated(function ($state, Get $get, Set $set) {
+                                ->afterStateUpdated(function ($state, Get $get, Set $set): void {
                                     $egg = Egg::query()->find($get('egg_id'));
                                     $images = $egg->docker_images ?? [];
 
@@ -1242,7 +1242,7 @@ class CreateServer extends CreateRecord
                 throw new DisplayException(trans('admin/backup.restore.url_not_public'));
             }
 
-            $server = $this->serverCreationService->handle($data, beforeDaemon: function (Server $server) use ($source, $startOnCompletion) {
+            $server = $this->serverCreationService->handle($data, beforeDaemon: function (Server $server) use ($source, $startOnCompletion): void {
                 $this->restoreService->create($server, $source, $startOnCompletion);
             });
 

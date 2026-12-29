@@ -98,7 +98,7 @@ class DatabasesRelationManager extends RelationManager
                 DeleteAction::make()
                     ->hidden(fn () => $this->isReadOnly())
                     ->successNotificationTitle(null)
-                    ->using(function (Database $database, DatabaseManagementService $service) {
+                    ->using(function (Database $database, DatabaseManagementService $service): void {
                         try {
                             $service->delete($database);
 

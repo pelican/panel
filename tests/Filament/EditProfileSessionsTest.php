@@ -9,7 +9,7 @@ use Filament\Facades\Filament;
 
 use function Pest\Livewire\livewire;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Filament::setCurrentPanel('app');
 
     /** @var User $user */
@@ -31,7 +31,7 @@ function sessionItemKey(mixed $component, UserSession $session): string
     return collect($component->get('data.sessions'))->search(fn (array $item) => $item['id'] === $session->id);
 }
 
-it('lists signed-in devices with the current one first', function () {
+it('lists signed-in devices with the current one first', function (): void {
     $component = livewire(EditProfile::class)->assertSuccessful();
 
     $items = array_values($component->get('data.sessions'));
@@ -43,7 +43,7 @@ it('lists signed-in devices with the current one first', function () {
         ->and($items[1]['is_current'])->toBeFalse();
 });
 
-it('hides devices that are past the inactivity limit or whose session expired', function () {
+it('hides devices that are past the inactivity limit or whose session expired', function (): void {
     config()->set('panel.auth.session_inactivity_days', 14);
 
     UserSession::factory()->create(['user_id' => $this->user->id, 'last_active_at' => now()->subDays(15)]);
@@ -54,7 +54,7 @@ it('hides devices that are past the inactivity limit or whose session expired', 
     expect($component->get('data.sessions'))->toHaveCount(2);
 });
 
-it('signs out another device', function () {
+it('signs out another device', function (): void {
     $component = livewire(EditProfile::class);
 
     $component
@@ -66,7 +66,7 @@ it('signs out another device', function () {
         ->and($component->get('data.sessions'))->toHaveCount(1);
 });
 
-it('does not sign out the current device from the list', function () {
+it('does not sign out the current device from the list', function (): void {
     $component = livewire(EditProfile::class);
     $item = sessionItemKey($component, $this->current);
 
@@ -78,7 +78,7 @@ it('does not sign out the current device from the list', function () {
     expect(UserSession::query()->find($this->current->id))->not->toBeNull();
 });
 
-it('cannot sign out another user\'s device by tampering with the repeater state', function () {
+it('cannot sign out another user\'s device by tampering with the repeater state', function (): void {
     $victim = UserSession::factory()->create(['user_id' => User::factory()->create()->id]);
 
     $component = livewire(EditProfile::class);
@@ -92,7 +92,7 @@ it('cannot sign out another user\'s device by tampering with the repeater state'
     expect(UserSession::query()->find($victim->id))->not->toBeNull();
 });
 
-it('renames a device and resets the name when cleared', function () {
+it('renames a device and resets the name when cleared', function (): void {
     $component = livewire(EditProfile::class);
     $item = sessionItemKey($component, $this->other);
 
@@ -109,7 +109,7 @@ it('renames a device and resets the name when cleared', function () {
         ->and($component->get("data.sessions.$item.display"))->toBe('Safari on iOS');
 });
 
-it('cannot rename another user\'s device by tampering with the repeater state', function () {
+it('cannot rename another user\'s device by tampering with the repeater state', function (): void {
     $victim = UserSession::factory()->create(['user_id' => User::factory()->create()->id]);
 
     $component = livewire(EditProfile::class);
@@ -122,7 +122,7 @@ it('cannot rename another user\'s device by tampering with the repeater state', 
     expect($victim->refresh()->name)->toBeNull();
 });
 
-it('signs out of all other devices', function () {
+it('signs out of all other devices', function (): void {
     UserSession::factory()->count(2)->create(['user_id' => $this->user->id]);
     $unrelated = UserSession::factory()->create(['user_id' => User::factory()->create()->id]);
 
@@ -135,7 +135,7 @@ it('signs out of all other devices', function () {
         ->and(UserSession::query()->find($unrelated->id))->not->toBeNull();
 });
 
-it('signs out other devices when the password is changed', function () {
+it('signs out other devices when the password is changed', function (): void {
     livewire(EditProfile::class)
         ->fillForm(['password' => 'New-Password-123!', 'passwordConfirmation' => 'New-Password-123!', 'currentPassword' => 'password'])
         ->call('save')

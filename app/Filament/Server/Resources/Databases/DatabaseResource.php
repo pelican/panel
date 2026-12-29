@@ -150,7 +150,7 @@ class DatabaseResource extends Resource
                     ->modalHeading(fn (Database $database) => trans('server/database.viewing', ['database' => $database->database])),
                 DeleteAction::make()
                     ->successNotificationTitle(null)
-                    ->using(function (Database $database, DatabaseManagementService $service, Component $livewire) {
+                    ->using(function (Database $database, DatabaseManagementService $service, Component $livewire): void {
                         try {
                             $service->delete($database);
 
@@ -209,7 +209,7 @@ class DatabaseResource extends Resource
                                     ->default('%'),
                             ]),
                     ])
-                    ->action(function ($data, DatabaseManagementService $service, Component $livewire) use ($server) {
+                    ->action(function ($data, DatabaseManagementService $service, Component $livewire) use ($server): void {
                         static::throttle(ResourceLimit::DatabaseCreate, $server);
 
                         $data['database'] ??= Str::random(12);

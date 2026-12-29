@@ -23,7 +23,7 @@ function createTestMount(string $name, bool $userMountable): Mount
     ]);
 }
 
-it('keeps admin attached mounts that are not user mountable when toggling other mounts', function () {
+it('keeps admin attached mounts that are not user mountable when toggling other mounts', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::MountRead, SubuserPermission::MountUpdate]);
 
     $hidden = createTestMount('hidden', false);
@@ -43,7 +43,7 @@ it('keeps admin attached mounts that are not user mountable when toggling other 
         ->toBe(collect([$hidden->id, $visible->id])->sort()->values()->all());
 });
 
-it('does not detach admin attached mounts when unselecting all mounts', function () {
+it('does not detach admin attached mounts when unselecting all mounts', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::MountRead, SubuserPermission::MountUpdate]);
 
     $hidden = createTestMount('hidden', false);
@@ -61,7 +61,7 @@ it('does not detach admin attached mounts when unselecting all mounts', function
     expect($server->mounts()->pluck('mounts.id')->all())->toBe([$hidden->id]);
 });
 
-it('does not allow attaching a mount that is not user mountable', function () {
+it('does not allow attaching a mount that is not user mountable', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::MountRead, SubuserPermission::MountUpdate]);
 
     $hidden = createTestMount('hidden', false);

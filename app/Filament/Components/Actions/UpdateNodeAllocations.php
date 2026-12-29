@@ -66,7 +66,7 @@ class UpdateNodeAllocations extends Action
             ];
         });
 
-        $this->action(function (array $data) {
+        $this->action(function (array $data): void {
             /** @var Node $node */
             $node = $this->record;
             $allocations = Allocation::where('node_id', $node->id)->where('ip', $data['old_ip'])->get();

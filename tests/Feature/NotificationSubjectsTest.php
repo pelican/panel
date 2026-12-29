@@ -8,7 +8,7 @@ use App\Notifications\BackupCompleted;
 use App\Notifications\RemovedFromServer;
 use App\Notifications\ServerInstalled;
 
-it('sets a subject on every notification email', function () {
+it('sets a subject on every notification email', function (): void {
     [$user, $server] = generateTestAccount();
 
     $backup = Backup::factory()->create([
@@ -28,7 +28,7 @@ it('sets a subject on every notification email', function () {
     expect((new BackupCompleted($backup))->toMail($user)->subject)->toBe('Backup Failed');
 });
 
-it('localizes the subject to the recipient language', function () {
+it('localizes the subject to the recipient language', function (): void {
     [$user, $server] = generateTestAccount();
     $user->language = 'de';
 

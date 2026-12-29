@@ -33,7 +33,7 @@ function inviteTestSubuser(string $email)
         ->callAction(TestAction::make('invite')->table(), ['email' => $email, 'control' => ['console']]);
 }
 
-it('throttles subuser invitations per server', function () {
+it('throttles subuser invitations per server', function (): void {
     config()->set('http.rate_limit.subuser_create', 2);
 
     [$user, $server] = generateTestAccount();
@@ -56,7 +56,7 @@ it('throttles subuser invitations per server', function () {
     expect($other->subusers()->count())->toBe(1);
 });
 
-it('shares the subuser invitation throttle with the client api', function () {
+it('shares the subuser invitation throttle with the client api', function (): void {
     config()->set('http.rate_limit.subuser_create', 1);
 
     $invite = fn (Server $server, string $email) => $this->postJson("/api/client/servers/$server->uuid/users", [
@@ -86,7 +86,7 @@ it('shares the subuser invitation throttle with the client api', function () {
     expect($other->subusers()->count())->toBe(1);
 });
 
-it('throttles database creation', function () {
+it('throttles database creation', function (): void {
     config()->set('http.rate_limit.database_create', 1);
 
     [$user, $server] = generateTestAccount();
@@ -106,7 +106,7 @@ it('throttles database creation', function () {
     $create()->assertNotified(throttledNotificationTitle());
 });
 
-it('throttles file pulls', function () {
+it('throttles file pulls', function (): void {
     config()->set('http.rate_limit.file_pull', 1);
 
     Http::fake(['*/files/pull' => Http::response(status: 204), '*' => Http::response(['data' => []])]);
@@ -125,7 +125,7 @@ it('throttles file pulls', function () {
     expect(Http::recorded(fn ($request) => str_ends_with($request->url(), '/files/pull')))->toHaveCount(1);
 });
 
-it('throttles schedule creation', function () {
+it('throttles schedule creation', function (): void {
     config()->set('http.rate_limit.default', 1);
 
     [$user, $server] = generateTestAccount();
@@ -150,7 +150,7 @@ it('throttles schedule creation', function () {
     expect($server->schedules()->pluck('name')->all())->toBe(['first']);
 });
 
-it('throttles allocation creation', function () {
+it('throttles allocation creation', function (): void {
     config()->set('http.rate_limit.default', 1);
     config()->set('panel.client_features.allocations.enabled', true);
     config()->set('panel.client_features.allocations.range_start', 30000);
@@ -172,7 +172,7 @@ it('throttles allocation creation', function () {
     expect($server->allocations()->count())->toBe(2);
 });
 
-it('throttles backup restores', function () {
+it('throttles backup restores', function (): void {
     config()->set('http.rate_limit.backup_restore', 1);
 
     Http::fake(['*' => Http::response(status: 204)]);

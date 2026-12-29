@@ -13,7 +13,7 @@ use GuzzleHttp\Psr7\Response as PsrResponse;
 use Illuminate\Http\Client\Response;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['backups.throttles.period' => 0]);
     BackupHost::factory()->create();
     $this->daemon = $this->mock(DaemonBackupRepository::class);
@@ -38,7 +38,7 @@ function serverWithBackups(int $limit, int $existing, array $attributes = []): S
     return $server;
 }
 
-it('creates a backup', function () {
+it('creates a backup', function (): void {
     $server = serverWithBackups(2, 0);
 
     $backup = app(InitiateBackupService::class)
@@ -53,19 +53,19 @@ it('creates a backup', function () {
         ->is_scheduled->toBeFalse();
 });
 
-it('refuses when the server is at its limit without override', function () {
+it('refuses when the server is at its limit without override', function (): void {
     $server = serverWithBackups(1, 1);
 
     app(InitiateBackupService::class)->handle($server);
 })->throws(TooManyBackupsException::class);
 
-it('refuses when the server has no backup slots even with override', function () {
+it('refuses when the server has no backup slots even with override', function (): void {
     $server = serverWithBackups(0, 0);
 
     app(InitiateBackupService::class)->handle($server, null, true);
 })->throws(TooManyBackupsException::class);
 
-it('rotates the oldest unlocked backup with override', function () {
+it('rotates the oldest unlocked backup with override', function (): void {
     $server = serverWithBackups(2, 2);
     $oldest = $server->backups()->oldest()->first();
     $this->daemon->expects('delete')->andReturn(new Response(new PsrResponse()));
@@ -76,13 +76,13 @@ it('rotates the oldest unlocked backup with override', function () {
         ->and($server->backups()->count())->toBe(2);
 });
 
-it('refuses to rotate when every backup is locked', function () {
+it('refuses to rotate when every backup is locked', function (): void {
     $server = serverWithBackups(1, 1, ['is_locked' => true]);
 
     app(InitiateBackupService::class)->handle($server, null, true);
 })->throws(TooManyBackupsException::class);
 
-it('throttles backup creation', function () {
+it('throttles backup creation', function (): void {
     config(['backups.throttles.limit' => 1, 'backups.throttles.period' => 600]);
     $server = serverWithBackups(5, 0);
     Backup::factory()->create(['server_id' => $server->id, 'backup_host_id' => BackupHost::first()->id]);
@@ -90,7 +90,7 @@ it('throttles backup creation', function () {
     app(InitiateBackupService::class)->handle($server);
 })->throws(TooManyRequestsHttpException::class);
 
-it('marks and rotates backups created by a schedule task', function () {
+it('marks and rotates backups created by a schedule task', function (): void {
     $server = serverWithBackups(1, 1);
     $old = $server->backups()->first();
     $this->daemon->expects('delete')->andReturn(new Response(new PsrResponse()));
@@ -106,7 +106,7 @@ it('marks and rotates backups created by a schedule task', function () {
         ->and($backup->ignored_files)->toBe(['logs', 'cache']);
 });
 
-it('splits a scheduled backup ignore list on line breaks only', function () {
+it('splits a scheduled backup ignore list on line breaks only', function (): void {
     $server = serverWithBackups(1, 0);
 
     $schedule = Schedule::factory()->create(['server_id' => $server->id]);

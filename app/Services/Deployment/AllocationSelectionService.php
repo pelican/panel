@@ -101,7 +101,7 @@ class AllocationSelectionService
             ->whereIn('node_id', $nodes);
 
         if (!empty($ports)) {
-            $query->where(function ($inner) use ($ports) {
+            $query->where(function ($inner) use ($ports): void {
                 $whereIn = [];
                 foreach ($ports as $port) {
                     if (is_array($port)) {

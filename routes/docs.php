@@ -3,7 +3,7 @@
 use Dedoc\Scramble\Scramble;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('api')->group(function () {
+Route::prefix('api')->group(function (): void {
     Scramble::registerUiRoute(path: 'application', api: 'application');
     Scramble::registerJsonSpecificationRoute(path: 'application.json', api: 'application');
 

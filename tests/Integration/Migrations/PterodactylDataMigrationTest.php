@@ -42,7 +42,7 @@ class PterodactylDataMigrationTest extends IntegrationTestCase
         $migration = require database_path('migrations/2025_04_01_033956_egg_variable_unique_foreign_key.php');
 
         // MySQL backs the egg_id foreign key with the unique index, so give it its own index first.
-        Schema::table('egg_variables', function (Blueprint $table) {
+        Schema::table('egg_variables', function (Blueprint $table): void {
             if (!Schema::hasIndex('egg_variables', ['egg_id'])) {
                 $table->index('egg_id');
             }

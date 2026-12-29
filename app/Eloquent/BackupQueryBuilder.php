@@ -14,7 +14,7 @@ class BackupQueryBuilder extends Builder
 {
     public function nonFailed(): self
     {
-        $this->where(function (Builder $query) {
+        $this->where(function (Builder $query): void {
             $query
                 ->whereNull('completed_at')
                 ->orWhere('is_successful', true);

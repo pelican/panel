@@ -13,7 +13,7 @@ use function Pest\Livewire\livewire;
 beforeEach(fn () => Filament::setCurrentPanel('server'));
 afterEach(fn () => Filament::setCurrentPanel(null));
 
-it('lets subusers who can read backups change their backup notification settings', function () {
+it('lets subusers who can read backups change their backup notification settings', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::WebsocketConnect, SubuserPermission::BackupRead]);
 
     $this->actingAs($user);
@@ -26,7 +26,7 @@ it('lets subusers who can read backups change their backup notification settings
     expect($user->getServerSetting($server, ServerUserSettingKey::ManualBackupNotifications))->toBeTrue();
 });
 
-it('hides backup notification settings from subusers who cannot read backups', function () {
+it('hides backup notification settings from subusers who cannot read backups', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::WebsocketConnect]);
 
     $this->actingAs($user);
@@ -40,7 +40,7 @@ it('hides backup notification settings from subusers who cannot read backups', f
     expect($user->getServerSetting($server, ServerUserSettingKey::ManualBackupNotifications))->toBeFalse();
 });
 
-it('forbids changing backup notification settings without being able to read backups', function () {
+it('forbids changing backup notification settings without being able to read backups', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::WebsocketConnect]);
 
     $this->actingAs($user);
@@ -53,7 +53,7 @@ it('forbids changing backup notification settings without being able to read bac
     expect($user->getServerSetting($server, ServerUserSettingKey::ManualBackupNotifications))->toBeFalse();
 });
 
-it('only fills the settings form with the server attributes it shows', function () {
+it('only fills the settings form with the server attributes it shows', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::WebsocketConnect]);
     $server->forceFill([
         'external_id' => 'billing-1234',
@@ -82,7 +82,7 @@ it('only fills the settings form with the server attributes it shows', function 
 // A 1x1 transparent PNG.
 const ICON_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
-it('stores an icon from a public link as the image format it is in', function () {
+it('stores an icon from a public link as the image format it is in', function (): void {
     Storage::fake('public');
     Http::fake(['https://93.184.215.14/*' => Http::response(base64_decode(ICON_PNG), 200, ['Content-Type' => 'image/png'])]);
     [$user, $server] = generateTestAccount([SubuserPermission::WebsocketConnect, SubuserPermission::SettingsChangeIcon]);
@@ -98,7 +98,7 @@ it('stores an icon from a public link as the image format it is in', function ()
     Storage::disk('public')->assertMissing("icons/server/$server->uuid.jpg");
 });
 
-it('does not store a link that is not an image as an icon', function () {
+it('does not store a link that is not an image as an icon', function (): void {
     Storage::fake('public');
     Http::fake(['*' => Http::response('{"api_token":"SECRET-123"}', 200, ['Content-Type' => 'application/json'])]);
     [$user, $server] = generateTestAccount([SubuserPermission::WebsocketConnect, SubuserPermission::SettingsChangeIcon]);
@@ -113,7 +113,7 @@ it('does not store a link that is not an image as an icon', function () {
     expect(Storage::disk('public')->allFiles('icons/server'))->toBeEmpty();
 });
 
-it('does not request icons from internal addresses', function (string $url) {
+it('does not request icons from internal addresses', function (string $url): void {
     Storage::fake('public');
     Http::fake();
     [$user, $server] = generateTestAccount([SubuserPermission::WebsocketConnect, SubuserPermission::SettingsChangeIcon]);

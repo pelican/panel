@@ -53,7 +53,7 @@ class ServersRelationManager extends RelationManager
 
                     ->label(trans('admin/server.suspend_all'))
                     ->color('warning')
-                    ->action(function (SuspensionService $suspensionService) use ($manageableServers) {
+                    ->action(function (SuspensionService $suspensionService) use ($manageableServers): void {
                         $manageableServers()->get()->filter(fn ($server) => !$server->isSuspended())
                             ->each(fn ($server) => $suspensionService->handle($server, SuspendAction::Suspend));
                     }),
@@ -62,7 +62,7 @@ class ServersRelationManager extends RelationManager
                     ->hidden(fn () => $manageableServers()->where('status', ServerState::Suspended)->count() === 0)
                     ->label(trans('admin/server.unsuspend_all'))
                     ->color('primary')
-                    ->action(function (SuspensionService $suspensionService) use ($manageableServers) {
+                    ->action(function (SuspensionService $suspensionService) use ($manageableServers): void {
                         $manageableServers()->get()->filter(fn ($server) => $server->isSuspended())
                             ->each(fn ($server) => $suspensionService->handle($server, SuspendAction::Unsuspend));
                     }),

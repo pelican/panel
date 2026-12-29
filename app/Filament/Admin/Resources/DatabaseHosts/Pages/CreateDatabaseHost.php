@@ -93,7 +93,7 @@ class CreateDatabaseHost extends CreateRecord
                         ->revealable()
                         ->maxLength(255),
                 ])
-                ->afterValidation(function (Get $get, Set $set) {
+                ->afterValidation(function (Get $get, Set $set): void {
                     $set('create_user', "CREATE USER '{$get('username')}'@'{$get('panel_ip')}' IDENTIFIED BY '{$get('password')}';");
                     $set('assign_permissions', "GRANT ALL PRIVILEGES ON *.* TO '{$get('username')}'@'{$get('panel_ip')}' WITH GRANT OPTION;");
                 }),

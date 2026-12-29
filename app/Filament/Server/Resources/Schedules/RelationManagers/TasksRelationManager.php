@@ -145,7 +145,7 @@ class TasksRelationManager extends RelationManager
 
                         return $data;
                     })
-                    ->after(function ($data) {
+                    ->after(function ($data): void {
                         /** @var Schedule $schedule */
                         $schedule = $this->getOwnerRecord();
 
@@ -156,7 +156,7 @@ class TasksRelationManager extends RelationManager
 
                     }),
                 DeleteAction::make()
-                    ->action(function (Task $task) {
+                    ->action(function (Task $task): void {
                         /** @var Schedule $schedule */
                         $schedule = $this->getOwnerRecord();
                         $task->delete();
@@ -175,7 +175,7 @@ class TasksRelationManager extends RelationManager
                     ->label(fn () => $schedule->tasks()->count() >= config('panel.client_features.schedules.per_schedule_task_limit', 10) ? trans('server/schedule.tasks.limit') : trans('server/schedule.tasks.create'))
                     ->disabled(fn () => $schedule->tasks()->count() >= config('panel.client_features.schedules.per_schedule_task_limit', 10))
                     ->schema($this->getTaskForm($schedule))
-                    ->action(function ($data, CreateAction $action) use ($schedule) {
+                    ->action(function ($data, CreateAction $action) use ($schedule): void {
                         $this->authorizeTask($action, $schedule, $data);
 
                         $sequenceId = ($schedule->tasks()->orderByDesc('sequence_id')->first()->sequence_id ?? 0) + 1;

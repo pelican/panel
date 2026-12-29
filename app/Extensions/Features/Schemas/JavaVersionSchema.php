@@ -64,7 +64,7 @@ class JavaVersionSchema implements FeatureSchemaInterface
                     ->required()
                     ->preload(),
             ])
-            ->action(function (array $data, DaemonServerRepository $serverRepository) use ($server) {
+            ->action(function (array $data, DaemonServerRepository $serverRepository) use ($server): void {
                 try {
                     $new = $data['image'];
                     $original = $server->image;

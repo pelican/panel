@@ -390,11 +390,11 @@ class ServerCreationServiceTest extends IntegrationTestCase
         ];
 
         $calls = [];
-        $this->daemonServerRepository->expects('setServer->create')->andReturnUsing(function () use (&$calls) {
+        $this->daemonServerRepository->expects('setServer->create')->andReturnUsing(function () use (&$calls): void {
             $calls[] = 'daemon';
         });
 
-        $server = $this->getService()->handle($data, beforeDaemon: function (Server $server) use (&$calls) {
+        $server = $this->getService()->handle($data, beforeDaemon: function (Server $server) use (&$calls): void {
             $this->assertTrue($server->exists);
             $calls[] = 'callback';
         });

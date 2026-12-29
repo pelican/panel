@@ -65,7 +65,7 @@ class Startup extends ServerFormPage
                     ->visible(fn (Server $server) => in_array($server->startup, $server->egg->startup_commands))
                     ->disabled(fn (Server $server) => !user()?->can(SubuserPermission::StartupUpdate, $server))
                     ->formatStateUsing(fn (Server $server) => $server->startup)
-                    ->afterStateUpdated(function ($state, Server $server, Set $set) {
+                    ->afterStateUpdated(function ($state, Server $server, Set $set): void {
                         abort_unless(user()?->can(SubuserPermission::StartupUpdate, $server), 403);
                         abort_unless(in_array($state, $server->egg->startup_commands, true), 422);
                         $original = $server->startup;
@@ -100,7 +100,7 @@ class Startup extends ServerFormPage
                     ->live()
                     ->visible(fn (Server $server) => in_array($server->image, $server->egg->docker_images))
                     ->disabled(fn (Server $server) => !user()?->can(SubuserPermission::StartupDockerImage, $server))
-                    ->afterStateUpdated(function ($state, Server $server) {
+                    ->afterStateUpdated(function ($state, Server $server): void {
                         abort_unless(user()?->can(SubuserPermission::StartupDockerImage, $server), 403);
                         abort_unless(in_array($state, $server->egg->docker_images, true), 422);
                         $original = $server->image;
@@ -140,7 +140,7 @@ class Startup extends ServerFormPage
                             ->schema([
                                 StartupVariable::make('variable_value')
                                     ->fromRecord()
-                                    ->afterStateUpdated(function ($state, ServerVariable $serverVariable, StartupVariable $component) {
+                                    ->afterStateUpdated(function ($state, ServerVariable $serverVariable, StartupVariable $component): void {
                                         // Show the stored value again when the new one is refused, rather than leaving the refused value in the field.
                                         if (!$this->update($state, $serverVariable)) {
                                             // Read what is stored now, it may have changed since the page loaded; if the database
@@ -219,7 +219,7 @@ class Startup extends ServerFormPage
             $new = $state ?? '';
 
             // Together, so a failure leaves nothing stored and the result matches the database.
-            DB::transaction(function () use ($serverVariable, $original, $new) {
+            DB::transaction(function () use ($serverVariable, $original, $new): void {
                 ServerVariable::query()->updateOrCreate([
                     'server_id' => $this->getRecord()->id,
                     'variable_id' => $serverVariable->variable->id,

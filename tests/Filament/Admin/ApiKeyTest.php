@@ -17,7 +17,7 @@ use Spatie\Permission\Models\Permission;
 
 use function Pest\Livewire\livewire;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
 
     [$this->admin] = generateTestAccount();
@@ -26,7 +26,7 @@ beforeEach(function () {
 });
 afterEach(fn () => Filament::setCurrentPanel(null));
 
-it('can create an application api key', function () {
+it('can create an application api key', function (): void {
     livewire(CreateApiKey::class)
         ->fillForm(['memo' => 'test key'])
         ->call('create')
@@ -39,7 +39,7 @@ it('can create an application api key', function () {
     ]);
 });
 
-it('stores the selected resource permissions on the key', function () {
+it('stores the selected resource permissions on the key', function (): void {
     livewire(CreateApiKey::class)
         ->fillForm([
             'memo' => 'permissioned key',
@@ -52,7 +52,7 @@ it('stores the selected resource permissions on the key', function () {
     expect($apiKey->permissions['server'])->toBe(3);
 });
 
-it('can delete an api key', function () {
+it('can delete an api key', function (): void {
     $apiKey = ApiKey::factory()->create([
         'key_type' => ApiKey::TYPE_APPLICATION,
         'user_id' => $this->admin->id,
@@ -64,7 +64,7 @@ it('can delete an api key', function () {
     $this->assertDatabaseMissing('api_keys', ['id' => $apiKey->id]);
 });
 
-it('non root admin without permission cannot create api keys', function () {
+it('non root admin without permission cannot create api keys', function (): void {
     $role = Role::factory()->create(['name' => 'Egg Viewer', 'guard_name' => 'web']);
     // Egg permission is on purpose, we check the wrong permissions.
     $role->givePermissionTo(Permission::findOrCreate(RolePermissionModels::Egg->viewAny(), 'web'));
@@ -75,7 +75,7 @@ it('non root admin without permission cannot create api keys', function () {
     livewire(CreateApiKey::class)->assertForbidden();
 });
 
-it('limits a non root admin to the key permissions their role holds', function () {
+it('limits a non root admin to the key permissions their role holds', function (): void {
     $role = Role::factory()->create(['name' => 'Key Manager', 'guard_name' => 'web']);
     $role->givePermissionTo(array_map(fn (string $permission) => Permission::findOrCreate($permission, 'web'), [
         RolePermissionModels::ApiKey->viewAny(),
@@ -108,7 +108,7 @@ it('limits a non root admin to the key permissions their role holds', function (
         ->assertSchemaStateSet(['permissions_mount' => 3, 'permissions_egg' => 0, 'permissions_plugin' => 0]);
 });
 
-it('does not let a non root admin create a key with permissions their role does not hold', function (string $resource, int $level) {
+it('does not let a non root admin create a key with permissions their role does not hold', function (string $resource, int $level): void {
     $role = Role::factory()->create(['name' => 'Key Manager', 'guard_name' => 'web']);
     $role->givePermissionTo(array_map(fn (string $permission) => Permission::findOrCreate($permission, 'web'), [
         RolePermissionModels::ApiKey->viewAny(),
@@ -137,7 +137,7 @@ it('does not let a non root admin create a key with permissions their role does 
     'write with only update role permission' => ['node', 3],
 ]);
 
-it('does not let a node restricted admin create a key with any permissions', function () {
+it('does not let a node restricted admin create a key with any permissions', function (): void {
     $node = Node::factory()->create();
     $role = Role::factory()->create(['name' => 'Node Key Manager', 'guard_name' => 'web']);
     $role->givePermissionTo(array_map(fn (string $permission) => Permission::findOrCreate($permission, 'web'), [
@@ -160,7 +160,7 @@ it('does not let a node restricted admin create a key with any permissions', fun
     expect(ApiKey::query()->where('memo', 'node key')->exists())->toBeFalse();
 });
 
-it('prefills the create form from the query string', function () {
+it('prefills the create form from the query string', function (): void {
     Livewire::withQueryParams([
         'memo' => 'Pelican Hub',
         'permissions' => ['plugin' => '3', 'server' => '1', 'node' => '7', 'unknown' => '3'],
@@ -174,7 +174,7 @@ it('prefills the create form from the query string', function () {
         ]);
 });
 
-it('posts the new key back to the hub and still redirects to the key list', function () {
+it('posts the new key back to the hub and still redirects to the key list', function (): void {
     config()->set('panel.plugin.hub_url', 'https://hub.example.com');
     Http::fake(['hub.example.com/*' => Http::response(status: 204)]);
 
@@ -195,7 +195,7 @@ it('posts the new key back to the hub and still redirects to the key list', func
         && $request['state'] === 'abc123');
 });
 
-it('posts the key to the hub only once when create is pressed twice', function () {
+it('posts the key to the hub only once when create is pressed twice', function (): void {
     config()->set('panel.plugin.hub_url', 'https://hub.example.com');
     Http::fake(['hub.example.com/*' => Http::response(status: 204)]);
 
@@ -208,7 +208,7 @@ it('posts the key to the hub only once when create is pressed twice', function (
     Http::assertSentCount(1);
 });
 
-it('never posts the key to a url that is not the hub', function (string $returnUrl) {
+it('never posts the key to a url that is not the hub', function (string $returnUrl): void {
     config()->set('panel.plugin.hub_url', 'https://hub.example.com');
     Http::fake();
 
@@ -226,7 +226,7 @@ it('never posts the key to a url that is not the hub', function (string $returnU
     'other port' => 'https://hub.example.com:8443/callback',
 ]);
 
-it('warns when the hub does not accept the key', function () {
+it('warns when the hub does not accept the key', function (): void {
     config()->set('panel.plugin.hub_url', 'https://hub.example.com');
     Http::fake(['hub.example.com/*' => Http::response(status: 500)]);
 
@@ -238,7 +238,7 @@ it('warns when the hub does not accept the key', function () {
     expect(ApiKey::query()->where('memo', 'key')->exists())->toBeTrue();
 });
 
-it('only lets an admin who can import eggs give a key write access to eggs', function (bool $canImport) {
+it('only lets an admin who can import eggs give a key write access to eggs', function (bool $canImport): void {
     $permissions = [
         RolePermissionModels::ApiKey->viewAny(),
         RolePermissionModels::ApiKey->create(),
@@ -267,7 +267,7 @@ it('only lets an admin who can import eggs give a key write access to eggs', fun
     expect(ApiKey::query()->where('memo', 'egg key')->exists())->toBe($canImport);
 })->with(['with import' => [true], 'without import' => [false]]);
 
-it('rejects an application api key with an invalid allowed ip', function () {
+it('rejects an application api key with an invalid allowed ip', function (): void {
     livewire(CreateApiKey::class)
         ->fillForm(['memo' => 'bad ip key', 'allowed_ips' => ['127.0.0.1', 'not-an-ip']])
         ->call('create')
@@ -276,7 +276,7 @@ it('rejects an application api key with an invalid allowed ip', function () {
     $this->assertDatabaseMissing('api_keys', ['memo' => 'bad ip key']);
 });
 
-it('only lets an admin who can update nodes give a key read access to nodes', function (bool $canUpdate) {
+it('only lets an admin who can update nodes give a key read access to nodes', function (bool $canUpdate): void {
     $permissions = [
         RolePermissionModels::ApiKey->viewAny(),
         RolePermissionModels::ApiKey->create(),
@@ -303,7 +303,7 @@ it('only lets an admin who can update nodes give a key read access to nodes', fu
     expect(ApiKey::query()->where('memo', 'node key')->exists())->toBe($canUpdate);
 })->with(['with update' => [true], 'without update' => [false]]);
 
-it('only shows the start of a key to admins who are not root admins', function () {
+it('only shows the start of a key to admins who are not root admins', function (): void {
     [$owner] = generateTestAccount();
     $otherKey = ApiKey::factory()->create([
         'key_type' => ApiKey::TYPE_APPLICATION,
@@ -324,7 +324,7 @@ it('only shows the start of a key to admins who are not root admins', function (
         ->assertDontSee($otherKey->identifier);
 });
 
-it('does not list root admins\' keys to admins who are not root admins', function () {
+it('does not list root admins\' keys to admins who are not root admins', function (): void {
     $rootKey = ApiKey::factory()->create([
         'key_type' => ApiKey::TYPE_APPLICATION,
         'user_id' => $this->admin->id,
@@ -348,7 +348,7 @@ it('does not list root admins\' keys to admins who are not root admins', functio
     expect(ApiKeyResource::getEloquentQuery()->pluck('id')->all())->toBe([$otherKey->id]);
 });
 
-it('only lets admins who are not root admins delete keys of users they can target', function () {
+it('only lets admins who are not root admins delete keys of users they can target', function (): void {
     $rootKey = ApiKey::factory()->create([
         'key_type' => ApiKey::TYPE_APPLICATION,
         'user_id' => $this->admin->id,
@@ -380,7 +380,7 @@ it('only lets admins who are not root admins delete keys of users they can targe
     $this->assertDatabaseHas('api_keys', ['id' => $rootKey->id]);
 });
 
-it('shows the whole key to root admins', function () {
+it('shows the whole key to root admins', function (): void {
     $apiKey = ApiKey::factory()->create([
         'key_type' => ApiKey::TYPE_APPLICATION,
         'user_id' => $this->admin->id,
@@ -390,7 +390,7 @@ it('shows the whole key to root admins', function () {
         ->assertTableColumnStateSet('key', $apiKey->identifier . $apiKey->token, $apiKey);
 });
 
-it('shows a new key once after it is created', function () {
+it('shows a new key once after it is created', function (): void {
     $role = Role::factory()->create(['name' => 'Key Creator', 'guard_name' => 'web']);
     $role->givePermissionTo(array_map(fn (string $permission) => Permission::findOrCreate($permission, 'web'), [
         RolePermissionModels::ApiKey->viewAny(),

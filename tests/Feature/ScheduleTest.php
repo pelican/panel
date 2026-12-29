@@ -19,14 +19,14 @@ function isPerServer(Event $event): bool
     return collect(PER_SERVER_COMMANDS)->contains(fn (string $command) => str_contains($event->command ?? '', $command));
 }
 
-it('runs shared scheduled tasks on one server at a time', function () {
+it('runs shared scheduled tasks on one server at a time', function (): void {
     $events = collect(app(Schedule::class)->events())->reject(fn (Event $event) => isPerServer($event));
 
     expect($events)->not->toBeEmpty()
         ->and($events->every(fn (Event $event) => $event->onOneServer))->toBeTrue();
 });
 
-it('runs per-server tasks on every server', function () {
+it('runs per-server tasks on every server', function (): void {
     $events = collect(app(Schedule::class)->events())->filter(fn (Event $event) => isPerServer($event));
 
     expect($events)->toHaveCount(count(PER_SERVER_COMMANDS))

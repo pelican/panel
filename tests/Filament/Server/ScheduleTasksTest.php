@@ -54,7 +54,7 @@ function changeSubuserPermissions(User $user, Server $server, array $permissions
     Context::flush();
 }
 
-it('lets a subuser that can update and delete schedules manage the tasks of a schedule', function () {
+it('lets a subuser that can update and delete schedules manage the tasks of a schedule', function (): void {
     [$table, , , $schedule, $task] = openTasksTable([SubuserPermission::ScheduleRead, SubuserPermission::ScheduleUpdate, SubuserPermission::ScheduleDelete, SubuserPermission::ControlConsole]);
 
     $table
@@ -67,7 +67,7 @@ it('lets a subuser that can update and delete schedules manage the tasks of a sc
     $this->assertDatabaseMissing('tasks', ['id' => $task->id]);
 });
 
-it('does not delete tasks without the permission to delete schedules', function () {
+it('does not delete tasks without the permission to delete schedules', function (): void {
     [$table, , , , $task] = openTasksTable([SubuserPermission::ScheduleRead, SubuserPermission::ScheduleUpdate]);
 
     $table
@@ -79,7 +79,7 @@ it('does not delete tasks without the permission to delete schedules', function 
     $this->assertDatabaseHas('tasks', ['id' => $task->id]);
 });
 
-it('blocks an open tasks table once the permission to read schedules is revoked', function () {
+it('blocks an open tasks table once the permission to read schedules is revoked', function (): void {
     [$table, $user, $server, $schedule] = openTasksTable([SubuserPermission::ScheduleRead, SubuserPermission::ScheduleUpdate, SubuserPermission::ControlConsole]);
 
     changeSubuserPermissions($user, $server, [SubuserPermission::ControlConsole]);
@@ -89,7 +89,7 @@ it('blocks an open tasks table once the permission to read schedules is revoked'
     expect($schedule->tasks()->count())->toBe(1);
 });
 
-it('does not open the tasks of a schedule that belongs to another server', function () {
+it('does not open the tasks of a schedule that belongs to another server', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::ScheduleRead, SubuserPermission::ScheduleUpdate, SubuserPermission::ScheduleDelete]);
     $otherServer = createServerModel();
     $schedule = Schedule::factory()->create(['server_id' => $otherServer->id]);
@@ -106,7 +106,7 @@ it('does not open the tasks of a schedule that belongs to another server', funct
     $this->assertDatabaseHas('tasks', ['id' => $task->id]);
 });
 
-it('blocks an open tasks table once the server is in a conflict state', function () {
+it('blocks an open tasks table once the server is in a conflict state', function (): void {
     [$table, , $server] = openTasksTable([SubuserPermission::ScheduleRead, SubuserPermission::ScheduleUpdate, SubuserPermission::ControlConsole]);
 
     $server->update(['status' => ServerState::Suspended]);
@@ -114,7 +114,7 @@ it('blocks an open tasks table once the server is in a conflict state', function
     $table->call('$refresh')->assertForbidden();
 });
 
-it('does not change tasks from an open tasks table once the permission to update schedules is revoked', function () {
+it('does not change tasks from an open tasks table once the permission to update schedules is revoked', function (): void {
     [$table, $user, $server, $schedule, $task] = openTasksTable([SubuserPermission::ScheduleRead, SubuserPermission::ScheduleUpdate, SubuserPermission::ScheduleDelete, SubuserPermission::ControlConsole]);
     $second = Task::factory()->create(['schedule_id' => $schedule->id, 'sequence_id' => 2, 'action' => 'command', 'payload' => 'say second']);
 
@@ -137,7 +137,7 @@ it('does not change tasks from an open tasks table once the permission to update
     expect($schedule->tasks()->orderBy('sequence_id')->pluck('payload')->all())->toBe(['say first', 'say second']);
 });
 
-it('tells the edit page when the tasks of a schedule change', function () {
+it('tells the edit page when the tasks of a schedule change', function (): void {
     [$table] = openTasksTable([SubuserPermission::ScheduleRead, SubuserPermission::ScheduleUpdate, SubuserPermission::ScheduleDelete, SubuserPermission::ControlConsole]);
 
     $table
@@ -145,7 +145,7 @@ it('tells the edit page when the tasks of a schedule change', function () {
         ->assertDispatched('schedule-tasks-updated');
 });
 
-it('enables run now once the first task is added without reloading the page', function () {
+it('enables run now once the first task is added without reloading the page', function (): void {
     [$user, $server] = generateTestAccount();
     $schedule = Schedule::factory()->create(['server_id' => $server->id]);
 
@@ -161,7 +161,7 @@ it('enables run now once the first task is added without reloading the page', fu
         ->assertActionEnabled('run_now');
 });
 
-it('confirms that run now started the schedule', function () {
+it('confirms that run now started the schedule', function (): void {
     Bus::fake();
 
     [$user, $server] = generateTestAccount();
@@ -176,7 +176,7 @@ it('confirms that run now started the schedule', function () {
         ->assertNotified(trans('server/schedule.run_now_started'));
 });
 
-it('says so when run now skips a schedule because the server is offline', function () {
+it('says so when run now skips a schedule because the server is offline', function (): void {
     Bus::fake();
 
     [$user, $server] = generateTestAccount();

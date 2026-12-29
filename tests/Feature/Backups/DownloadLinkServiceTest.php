@@ -4,7 +4,7 @@ use App\Models\Backup;
 use App\Models\BackupHost;
 use App\Services\Backups\DownloadLinkService;
 
-it('returns a signed wings download link', function () {
+it('returns a signed wings download link', function (): void {
     [$user, $server] = generateTestAccount();
     $backup = Backup::factory()->create(['server_id' => $server->id, 'backup_host_id' => BackupHost::factory()->create()->id]);
 
@@ -13,7 +13,7 @@ it('returns a signed wings download link', function () {
     expect($url)->toStartWith($server->node->getConnectionAddress() . '/download/backup?token=');
 });
 
-it('throws for an unknown backup adapter', function () {
+it('throws for an unknown backup adapter', function (): void {
     [$user, $server] = generateTestAccount();
     $backup = Backup::factory()->create(['server_id' => $server->id, 'backup_host_id' => BackupHost::factory()->create(['schema' => 'nope'])->id]);
 

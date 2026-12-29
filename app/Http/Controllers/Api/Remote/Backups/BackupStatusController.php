@@ -50,7 +50,7 @@ class BackupStatusController extends Controller
         $action = $request->boolean('successful') ? 'server:backup.complete' : 'server:backup.fail';
         $log = Activity::event($action)->subject($model, $model->server)->property('name', $model->name);
 
-        $log->transaction(function () use ($model, $request) {
+        $log->transaction(function () use ($model, $request): void {
             $successful = $request->boolean('successful');
 
             $model->fill([

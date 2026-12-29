@@ -20,7 +20,7 @@ use Spatie\Permission\Models\Permission;
 
 use function Pest\Livewire\livewire;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
 
     [$this->admin] = generateTestAccount();
@@ -29,7 +29,7 @@ beforeEach(function () {
 });
 afterEach(fn () => Filament::setCurrentPanel(null));
 
-it('can create an s3 backup host', function () {
+it('can create an s3 backup host', function (): void {
     livewire(CreateBackupHost::class)
         ->fillForm([
             'name' => 'S3 Host',
@@ -46,7 +46,7 @@ it('can create an s3 backup host', function () {
     $this->assertDatabaseHas('backup_hosts', ['name' => 'S3 Host', 'schema' => 's3']);
 });
 
-it('gives the s3 configuration fields their default state once the schema is picked', function () {
+it('gives the s3 configuration fields their default state once the schema is picked', function (): void {
     livewire(CreateBackupHost::class)
         ->set('data.schema', 's3')
         ->assertSet('data.configuration.use_path_style_endpoint', false)
@@ -68,14 +68,14 @@ it('gives the s3 configuration fields their default state once the schema is pic
         ->toMatchArray(['use_path_style_endpoint' => true, 'use_presigned_requests' => true]);
 });
 
-it('validates required fields when creating a backup host', function () {
+it('validates required fields when creating a backup host', function (): void {
     livewire(CreateBackupHost::class)
         ->fillForm(['schema' => 's3'])
         ->call('create')
         ->assertHasFormErrors(['name' => 'required']);
 });
 
-it('can edit a backup host', function () {
+it('can edit a backup host', function (): void {
     $backupHost = BackupHost::factory()->create();
 
     livewire(EditBackupHost::class, ['record' => $backupHost->getKey()])
@@ -86,7 +86,7 @@ it('can edit a backup host', function () {
     $this->assertDatabaseHas('backup_hosts', ['id' => $backupHost->id, 'name' => 'Renamed Host']);
 });
 
-it('can delete a backup host', function () {
+it('can delete a backup host', function (): void {
     // The delete action hides when only one backup host exists.
     [$backupHost] = BackupHost::factory(2)->create();
 
@@ -96,7 +96,7 @@ it('can delete a backup host', function () {
     $this->assertDatabaseMissing('backup_hosts', ['id' => $backupHost->id]);
 });
 
-it('non root admin without permission cannot create backup hosts', function () {
+it('non root admin without permission cannot create backup hosts', function (): void {
     $role = Role::factory()->create(['name' => 'Egg Viewer', 'guard_name' => 'web']);
     // Egg permission is on purpose, we check the wrong permissions.
     $role->givePermissionTo(Permission::findOrCreate(RolePermissionModels::Egg->viewAny(), 'web'));
@@ -107,7 +107,7 @@ it('non root admin without permission cannot create backup hosts', function () {
     livewire(CreateBackupHost::class)->assertForbidden();
 });
 
-it('stores the presigned requests toggle on an s3 backup host', function () {
+it('stores the presigned requests toggle on an s3 backup host', function (): void {
     livewire(CreateBackupHost::class)
         ->fillForm([
             'name' => 'Hetzner Host',
@@ -125,7 +125,7 @@ it('stores the presigned requests toggle on an s3 backup host', function () {
     expect(BackupHost::where('name', 'Hetzner Host')->firstOrFail()->configuration['use_presigned_requests'])->toBeTrue();
 });
 
-it('signs s3 requests with query string auth only when presigned requests are enabled', function (bool $presigned) {
+it('signs s3 requests with query string auth only when presigned requests are enabled', function (bool $presigned): void {
     $backupHost = BackupHost::factory()->make(['schema' => 's3', 'configuration' => [
         'region' => 'us-east-1',
         'key' => 'test-key',
@@ -165,7 +165,7 @@ function nodeRestrictedBackupHostAdmin(Node $node, bool $unrestricted = false): 
     return $user;
 }
 
-it('does not let a node-restricted admin change or delete the global backup host', function () {
+it('does not let a node-restricted admin change or delete the global backup host', function (): void {
     $global = BackupHost::factory()->create();
     $user = nodeRestrictedBackupHostAdmin(Node::factory()->create());
 
@@ -178,7 +178,7 @@ it('does not let a node-restricted admin change or delete the global backup host
     livewire(EditBackupHost::class, ['record' => $global->getKey()])->assertForbidden();
 });
 
-it('lets an admin without node restrictions change the global backup host', function () {
+it('lets an admin without node restrictions change the global backup host', function (): void {
     $global = BackupHost::factory()->create();
     $user = nodeRestrictedBackupHostAdmin(Node::factory()->create(), unrestricted: true);
 
@@ -186,7 +186,7 @@ it('lets an admin without node restrictions change the global backup host', func
         ->and($user->can('delete', $global))->toBeTrue();
 });
 
-it('lets a node-restricted admin change a backup host on their own node', function () {
+it('lets a node-restricted admin change a backup host on their own node', function (): void {
     $node = Node::factory()->create();
     $backupHost = BackupHost::factory()->create();
     $backupHost->nodes()->sync([$node->id]);
@@ -200,7 +200,7 @@ it('lets a node-restricted admin change a backup host on their own node', functi
     expect($backupHost->refresh()->name)->toBe('Renamed Host');
 });
 
-it('requires a node-restricted admin to link a backup host to a node', function () {
+it('requires a node-restricted admin to link a backup host to a node', function (): void {
     $node = Node::factory()->create();
     $this->actingAs(nodeRestrictedBackupHostAdmin($node));
 
@@ -212,7 +212,7 @@ it('requires a node-restricted admin to link a backup host to a node', function 
     $this->assertDatabaseMissing('backup_hosts', ['name' => 'Global Host']);
 });
 
-it('does not let a node-restricted admin unlink every node from a backup host', function () {
+it('does not let a node-restricted admin unlink every node from a backup host', function (): void {
     $node = Node::factory()->create();
     $backupHost = BackupHost::factory()->create();
     $backupHost->nodes()->sync([$node->id]);
@@ -226,7 +226,7 @@ it('does not let a node-restricted admin unlink every node from a backup host', 
     expect($backupHost->nodes()->pluck('nodes.id')->all())->toBe([$node->id]);
 });
 
-it('lists only the backup hosts of a node-restricted admin\'s nodes', function () {
+it('lists only the backup hosts of a node-restricted admin\'s nodes', function (): void {
     [$node, $sharedNode, $nodeWithoutHost] = Node::factory(3)->create();
 
     $global = BackupHost::factory()->create();
@@ -252,7 +252,7 @@ it('lists only the backup hosts of a node-restricted admin\'s nodes', function (
         ->and($user->can('view', $shared))->toBeFalse();
 });
 
-it('hides the global backup host when every node of a node-restricted admin has its own host', function () {
+it('hides the global backup host when every node of a node-restricted admin has its own host', function (): void {
     $node = Node::factory()->create();
     $global = BackupHost::factory()->create();
     $own = BackupHost::factory()->create();
@@ -269,7 +269,7 @@ it('hides the global backup host when every node of a node-restricted admin has 
     livewire(ViewBackupHost::class, ['record' => $global->getKey()])->assertNotFound();
 });
 
-it('shows the global backup host to a node-restricted admin without its credentials', function () {
+it('shows the global backup host to a node-restricted admin without its credentials', function (): void {
     $global = BackupHost::factory()->create(['schema' => 's3', 'configuration' => [
         'region' => 'us-east-1',
         'key' => 'global-access-key',
@@ -290,7 +290,7 @@ it('shows the global backup host to a node-restricted admin without its credenti
         ->not->toContain('global-access-key');
 });
 
-it('shows the credentials of a backup host to an admin who may change it', function () {
+it('shows the credentials of a backup host to an admin who may change it', function (): void {
     $backupHost = BackupHost::factory()->create(['schema' => 's3', 'configuration' => [
         'region' => 'us-east-1',
         'key' => 'own-access-key',
@@ -303,7 +303,7 @@ it('shows the credentials of a backup host to an admin who may change it', funct
         ->assertSet('data.configuration.secret', 'own-secret-key');
 });
 
-it('lists only the backups of a node-restricted admin\'s nodes on the global backup host', function () {
+it('lists only the backups of a node-restricted admin\'s nodes on the global backup host', function (): void {
     $node = Node::factory()->create();
     $global = BackupHost::factory()->create();
 
@@ -320,7 +320,7 @@ it('lists only the backups of a node-restricted admin\'s nodes on the global bac
         ->assertCanNotSeeTableRecords([$foreignBackup]);
 });
 
-it('counts only the backups of a node-restricted admin\'s nodes on the global backup host', function () {
+it('counts only the backups of a node-restricted admin\'s nodes on the global backup host', function (): void {
     $node = Node::factory()->create();
     $global = BackupHost::factory()->create();
 

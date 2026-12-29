@@ -158,7 +158,7 @@ class ApiKeyResource extends Resource
                                 3 => 'danger',
                             ])
                             ->live()
-                            ->afterStateUpdated(function ($state, callable $set) use ($permissionList) {
+                            ->afterStateUpdated(function ($state, callable $set) use ($permissionList): void {
                                 foreach ($permissionList as $resource) {
                                     if (AdminAcl::canGrant(user(), $resource, (int) $state)) {
                                         $set('permissions_' . $resource, $state);

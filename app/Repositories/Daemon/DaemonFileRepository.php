@@ -38,10 +38,10 @@ class DaemonFileRepository extends DaemonRepository
             // node announces or else by what has arrived, instead of downloading all of it first.
             $response = $this->getHttpClient()
                 ->withOptions([
-                    'on_headers' => function (ResponseInterface $response) use ($abortIfTooLarge) {
+                    'on_headers' => function (ResponseInterface $response) use ($abortIfTooLarge): void {
                         $abortIfTooLarge((int) $response->getHeaderLine('Content-Length'));
                     },
-                    'progress' => function ($total, int $downloaded) use ($abortIfTooLarge) {
+                    'progress' => function ($total, int $downloaded) use ($abortIfTooLarge): void {
                         $abortIfTooLarge($downloaded);
                     },
                 ])

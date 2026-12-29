@@ -2,7 +2,7 @@
 
 use App\Models\Allocation;
 
-it('moves or clears primary allocations that were already released', function () {
+it('moves or clears primary allocations that were already released', function (): void {
     $moved = createServerModel();
     $released = $moved->allocation;
     $kept = Allocation::factory()->forServer($moved)->create();

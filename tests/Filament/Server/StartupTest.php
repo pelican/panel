@@ -14,7 +14,7 @@ use function Pest\Livewire\livewire;
 beforeEach(fn () => Filament::setCurrentPanel('server'));
 afterEach(fn () => Filament::setCurrentPanel(null));
 
-it('forbids updating a startup variable that belongs to another server', function () {
+it('forbids updating a startup variable that belongs to another server', function (): void {
     [$user, $server] = generateTestAccount();
     $foreign = createServerModel();
     $foreign->ensureVariablesExist();
@@ -33,7 +33,7 @@ it('forbids updating a startup variable that belongs to another server', functio
     expect($foreignVariable->refresh()->variable_value)->toBe('secret-value');
 });
 
-it('forbids updating a startup variable the user cannot view', function () {
+it('forbids updating a startup variable the user cannot view', function (): void {
     [$user, $server] = generateTestAccount();
     $server->ensureVariablesExist();
 
@@ -52,7 +52,7 @@ it('forbids updating a startup variable the user cannot view', function () {
     expect($variable->refresh()->variable_value)->toBe('hidden');
 });
 
-it('updates a startup variable on the tenant server', function () {
+it('updates a startup variable on the tenant server', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::StartupRead, SubuserPermission::StartupUpdate]);
     $server->ensureVariablesExist();
 
@@ -70,7 +70,7 @@ it('updates a startup variable on the tenant server', function () {
     expect($variable->refresh()->variable_value)->toBe('changed');
 });
 
-it('validates the gsl token as the string that is stored', function (mixed $value, array $rules) {
+it('validates the gsl token as the string that is stored', function (mixed $value, array $rules): void {
     Http::fake();
 
     [$user, $server] = generateTestAccount([SubuserPermission::StartupUpdate, SubuserPermission::ControlRestart]);
@@ -92,7 +92,7 @@ it('validates the gsl token as the string that is stored', function (mixed $valu
     'a list' => [[str_repeat('x', 30)], ['required', 'max:20']],
 ]);
 
-it('validates a blank gsl token against the egg rules', function (array $rules, string $value, string $expected) {
+it('validates a blank gsl token against the egg rules', function (array $rules, string $value, string $expected): void {
     Http::fake();
 
     [$user, $server] = generateTestAccount([SubuserPermission::StartupUpdate, SubuserPermission::ControlRestart]);
@@ -113,7 +113,7 @@ it('validates a blank gsl token against the egg rules', function (array $rules, 
     'line breaks, nullable' => [['nullable', 'string', 'size:32'], "\n\n", ''],
 ]);
 
-it('validates a blank startup variable value against the egg rules', function () {
+it('validates a blank startup variable value against the egg rules', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::StartupRead, SubuserPermission::StartupUpdate]);
     $server->ensureVariablesExist();
 
@@ -151,7 +151,7 @@ it('validates a blank startup variable value against the egg rules', function ()
         ->and(ActivityLog::query()->where('event', 'server:startup.edit')->exists())->toBeFalse();
 });
 
-it('allows selecting a startup command inside the egg allowlist', function () {
+it('allows selecting a startup command inside the egg allowlist', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::StartupRead, SubuserPermission::StartupUpdate]);
     $server->egg->forceFill(['startup_commands' => ['java -jar test.jar', 'java -jar other.jar']])->saveOrFail();
     $server->forceFill(['startup' => 'java -jar test.jar'])->saveOrFail();
@@ -166,7 +166,7 @@ it('allows selecting a startup command inside the egg allowlist', function () {
     expect($server->refresh()->startup)->toBe('java -jar other.jar');
 });
 
-it('rejects a startup command outside the egg allowlist', function () {
+it('rejects a startup command outside the egg allowlist', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::StartupRead, SubuserPermission::StartupUpdate]);
     $server->egg->forceFill(['startup_commands' => ['java -jar test.jar']])->saveOrFail();
     $server->forceFill(['startup' => 'java -jar test.jar'])->saveOrFail();
@@ -181,7 +181,7 @@ it('rejects a startup command outside the egg allowlist', function () {
     expect($server->refresh()->startup)->toBe('java -jar test.jar');
 });
 
-it('rejects a docker image outside the egg allowlist', function () {
+it('rejects a docker image outside the egg allowlist', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::StartupRead, SubuserPermission::StartupDockerImage]);
     $server->egg->forceFill(['docker_images' => ['ghcr.io/pelican-eggs/yolks:java_21']])->saveOrFail();
     $server->forceFill(['image' => 'ghcr.io/pelican-eggs/yolks:java_21'])->saveOrFail();
@@ -196,7 +196,7 @@ it('rejects a docker image outside the egg allowlist', function () {
     expect($server->refresh()->image)->toBe('ghcr.io/pelican-eggs/yolks:java_21');
 });
 
-it('only fills the startup form with the server attributes it shows', function () {
+it('only fills the startup form with the server attributes it shows', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::StartupRead]);
     $server->forceFill([
         'external_id' => 'billing-1234',
@@ -221,7 +221,7 @@ it('only fills the startup form with the server attributes it shows', function (
         ->not->toContain('user:hash');
 });
 
-it('shows the stored value again when a new startup variable value is refused', function () {
+it('shows the stored value again when a new startup variable value is refused', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::StartupRead, SubuserPermission::StartupUpdate]);
     $server->ensureVariablesExist();
 
@@ -244,7 +244,7 @@ it('shows the stored value again when a new startup variable value is refused', 
     expect($variable->refresh()->variable_value)->toBe('alpha');
 });
 
-it('does not keep a startup variable change when its activity cannot be logged', function () {
+it('does not keep a startup variable change when its activity cannot be logged', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::StartupRead, SubuserPermission::StartupUpdate]);
     $server->ensureVariablesExist();
 

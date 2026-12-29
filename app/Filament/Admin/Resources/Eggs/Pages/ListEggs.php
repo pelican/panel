@@ -77,7 +77,7 @@ class ListEggs extends ListRecords
                     ->tooltip(trans('filament-actions::replicate.single.label'))
                     ->modal(false)
                     ->excludeAttributes(['author', 'uuid', 'update_url', 'servers_count', 'created_at', 'updated_at'])
-                    ->beforeReplicaSaved(function (Egg $replica) {
+                    ->beforeReplicaSaved(function (Egg $replica): void {
                         $replica->author = user()?->email;
                         $replica->name .= ' Copy';
                         $replica->uuid = Str::uuid()->toString();
@@ -91,7 +91,7 @@ class ListEggs extends ListRecords
                 CreateAction::make(),
                 BulkActionGroup::make([
                     DeleteBulkAction::make('exclude_bulk_delete')
-                        ->before(function (Collection &$records) {
+                        ->before(function (Collection &$records): void {
                             $eggsWithServers = $records->filter(fn (Egg $egg) => $egg->servers_count > 0);
 
                             if ($eggsWithServers->isNotEmpty()) {
@@ -111,7 +111,7 @@ class ListEggs extends ListRecords
                             }
                         }),
                     UpdateEggBulkAction::make('exclude_bulk_update')
-                        ->before(function (Collection &$records) {
+                        ->before(function (Collection &$records): void {
                             $eggsWithoutUpdateUrl = $records->filter(fn (Egg $egg) => $egg->update_url === null);
 
                             if ($eggsWithoutUpdateUrl->isNotEmpty()) {

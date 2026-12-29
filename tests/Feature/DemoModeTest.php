@@ -20,7 +20,7 @@ function rootAdmin(): User
     return $user;
 }
 
-it('refuses the application API to demo accounts, even with a key', function () {
+it('refuses the application API to demo accounts, even with a key', function (): void {
     $admin = rootAdmin();
     $node = Node::factory()->create();
     $key = $admin->createToken('made before the demo was turned on', []);
@@ -33,13 +33,13 @@ it('refuses the application API to demo accounts, even with a key', function () 
     $this->withToken($token)->postJson('/api/application/users', ['username' => 'x', 'email' => 'x@example.test'])->assertForbidden();
 });
 
-it('does not create api keys on the demo', function () {
+it('does not create api keys on the demo', function (): void {
     config()->set('panel.demo', true);
 
     expect(fn () => rootAdmin()->createToken('demo', []))->toThrow(DisplayException::class);
 });
 
-it('only lets owners look at their server on the demo', function () {
+it('only lets owners look at their server on the demo', function (): void {
     $server = createServerModel();
     $owner = $server->user;
 
@@ -59,7 +59,7 @@ it('only lets owners look at their server on the demo', function () {
         ->not->toContain(SubuserPermission::ControlConsole->value);
 });
 
-it('hides the settings page on the demo', function () {
+it('hides the settings page on the demo', function (): void {
     $this->actingAs(rootAdmin());
     expect(Settings::canAccess())->toBeTrue();
 
@@ -67,7 +67,7 @@ it('hides the settings page on the demo', function () {
     expect(Settings::canAccess())->toBeFalse();
 });
 
-it('does nothing outside the demo', function () {
+it('does nothing outside the demo', function (): void {
     $server = createServerModel();
 
     $this->seed(DemoSeeder::class);
@@ -76,7 +76,7 @@ it('does nothing outside the demo', function () {
         ->and(User::find($server->owner_id))->not->toBeNull();
 });
 
-it('resets the demo through the daemon and keeps the node', function () {
+it('resets the demo through the daemon and keeps the node', function (): void {
     Http::fake();
     $server = createServerModel();
     $node = $server->node;

@@ -35,7 +35,7 @@ function updateServiceWithPreflight(array $preflight): PanelUpdateService
     return $service;
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     cache()->flush();
     config()->set('app.version', '1.0.0');
 
@@ -47,29 +47,29 @@ beforeEach(function () {
     app()->useStoragePath($this->updateStoragePath);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     app()->useStoragePath($this->originalStoragePath);
     File::deleteDirectory($this->updateStoragePath);
 });
 
-it('refuses to update canary builds', function () {
+it('refuses to update canary builds', function (): void {
     config()->set('app.version', 'canary');
 
     expect(app(PanelUpdateService::class)->preflight('1.1.0')['errors'])
         ->toContain(trans('admin/update.preflight.canary'));
 })->skip(fn () => PHP_OS_FAMILY === 'Windows' || is_running_in_docker(), 'Windows and Docker installs are refused before the version is checked');
 
-it('refuses a target that is not newer', function (string $target) {
+it('refuses a target that is not newer', function (string $target): void {
     expect(app(PanelUpdateService::class)->preflight($target)['errors'])
         ->toContain(trans('admin/update.preflight.not_newer', ['current' => '1.0.0', 'target' => $target]));
 })->with(['1.0.0', '0.9.0'])->skip(fn () => PHP_OS_FAMILY === 'Windows' || is_running_in_docker(), 'Windows and Docker installs are refused before the version is checked');
 
-it('refuses to update on Windows', function () {
+it('refuses to update on Windows', function (): void {
     expect(app(PanelUpdateService::class)->preflight('1.1.0')['errors'])
         ->toContain(trans('admin/update.preflight.windows'));
 })->skip(PHP_OS_FAMILY !== 'Windows', 'Only applies to Windows');
 
-it('treats a recently queued update as running until its process takes the lock', function (int $minutesAgo, bool $busy) {
+it('treats a recently queued update as running until its process takes the lock', function (int $minutesAgo, bool $busy): void {
     $status = storage_path('app/private/update/status.json');
     File::ensureDirectoryExists(dirname($status));
     File::put($status, json_encode(['state' => PanelUpdateService::STATE_QUEUED, 'updated_at' => now()->subMinutes($minutesAgo)->toAtomString()]));
@@ -80,7 +80,7 @@ it('treats a recently queued update as running until its process takes the lock'
     'process never started' => [5, false],
 ]);
 
-it('refuses a second launch while another one is being started', function () use ($passingPreflight) {
+it('refuses a second launch while another one is being started', function () use ($passingPreflight): void {
     updateServiceWithPreflight($passingPreflight);
     Process::fake();
 
@@ -103,7 +103,7 @@ it('refuses a second launch while another one is being started', function () use
     }
 });
 
-it('does not let the command overwrite an update a dashboard launch is queuing', function () use ($passingPreflight) {
+it('does not let the command overwrite an update a dashboard launch is queuing', function () use ($passingPreflight): void {
     updateServiceWithPreflight($passingPreflight);
     Process::fake();
 
@@ -126,7 +126,7 @@ it('does not let the command overwrite an update a dashboard launch is queuing',
     }
 });
 
-it('does not let the command start over an update that failed to roll back while it waited', function () use ($passingPreflight) {
+it('does not let the command start over an update that failed to roll back while it waited', function () use ($passingPreflight): void {
     // The preflight passed, then another update ended in rollback_failed before the command queued its own.
     updateServiceWithPreflight($passingPreflight);
     Process::fake();
@@ -144,7 +144,7 @@ it('does not let the command start over an update that failed to roll back while
     Process::assertNothingRan();
 });
 
-it('counts errored plugins as active when checking plugin compatibility', function () {
+it('counts errored plugins as active when checking plugin compatibility', function (): void {
     $plugins = ['update-test-enabled' => PluginStatus::Enabled, 'update-test-errored' => PluginStatus::Errored, 'update-test-disabled' => PluginStatus::Disabled];
 
     try {
@@ -175,7 +175,7 @@ it('counts errored plugins as active when checking plugin compatibility', functi
     }
 });
 
-it('refuses a new update while the last one is left unresolved by a failed rollback', function () {
+it('refuses a new update while the last one is left unresolved by a failed rollback', function (): void {
     $status = storage_path('app/private/update/status.json');
     File::ensureDirectoryExists(dirname($status));
     File::put($status, json_encode(['state' => PanelUpdateService::STATE_ROLLBACK_FAILED, 'updated_at' => now()->toIso8601String()]));
@@ -189,7 +189,7 @@ it('refuses a new update while the last one is left unresolved by a failed rollb
         ->not->toContain('could not be rolled back');
 });
 
-it('reports an update whose process died instead of showing it as running forever', function (string $state, ?string $step, int $minutesAgo, string $expected) {
+it('reports an update whose process died instead of showing it as running forever', function (string $state, ?string $step, int $minutesAgo, string $expected): void {
     $status = storage_path('app/private/update/status.json');
     File::ensureDirectoryExists(dirname($status));
     File::put($status, json_encode(['state' => $state, 'step' => $step, 'updated_at' => now()->subMinutes($minutesAgo)->toAtomString()]));
@@ -207,7 +207,7 @@ it('reports an update whose process died instead of showing it as running foreve
     'died after maintenance mode' => [PanelUpdateService::STATE_RUNNING, 'swap', 0, PanelUpdateService::STATE_ROLLBACK_FAILED],
 ]);
 
-it('keeps showing a running update while its process holds the lock', function () {
+it('keeps showing a running update while its process holds the lock', function (): void {
     $status = storage_path('app/private/update/status.json');
     File::ensureDirectoryExists(dirname($status));
     File::put($status, json_encode(['state' => PanelUpdateService::STATE_RUNNING, 'step' => 'swap', 'updated_at' => now()->subHour()->toAtomString()]));
@@ -223,7 +223,7 @@ it('keeps showing a running update while its process holds the lock', function (
     }
 });
 
-it('reports running queue jobs to the update script', function () {
+it('reports running queue jobs to the update script', function (): void {
     config()->set('queue.default', 'database');
     config()->set('queue.connections.database', ['driver' => 'database', 'table' => 'jobs', 'queue' => 'default', 'retry_after' => 90]);
 
@@ -239,7 +239,7 @@ it('reports running queue jobs to the update script', function () {
     $this->artisan('p:update', ['--running-jobs' => true])->assertFailed();
 });
 
-it('resolves DB_URL so backups and restores reach the panel database', function () {
+it('resolves DB_URL so backups and restores reach the panel database', function (): void {
     config()->set('database.default', 'mysql');
     config()->set('database.connections.mysql.url', 'mysql://panel:secret@db.internal:3307/pelican');
     config()->set('database.connections.mysql.host', '127.0.0.1');
@@ -253,7 +253,7 @@ it('resolves DB_URL so backups and restores reach the panel database', function 
         ->username->toBe('panel');
 });
 
-it('only checks when asked to', function () use ($passingPreflight) {
+it('only checks when asked to', function () use ($passingPreflight): void {
     updateServiceWithPreflight($passingPreflight);
     Process::fake();
 
@@ -264,7 +264,7 @@ it('only checks when asked to', function () use ($passingPreflight) {
     Process::assertNothingRan();
 });
 
-it('fails the command when preflight fails', function () {
+it('fails the command when preflight fails', function (): void {
     updateServiceWithPreflight([
         'errors' => ['nope'], 'warnings' => [], 'plugins' => [], 'needs_backup_confirmation' => false,
     ]);
@@ -274,7 +274,7 @@ it('fails the command when preflight fails', function () {
         ->assertFailed();
 });
 
-it('aborts before touching the install when the checksum does not match', function () use ($passingPreflight) {
+it('aborts before touching the install when the checksum does not match', function () use ($passingPreflight): void {
     $service = updateServiceWithPreflight($passingPreflight);
     Process::fake();
     Http::fake([
@@ -302,7 +302,7 @@ it('aborts before touching the install when the checksum does not match', functi
     Process::assertNothingRan();
 });
 
-it('requires confirmation for plugins that would become incompatible', function () {
+it('requires confirmation for plugins that would become incompatible', function (): void {
     updateServiceWithPreflight([
         'errors' => [], 'warnings' => [], 'plugins' => ['Example'], 'needs_backup_confirmation' => false,
     ]);
@@ -314,7 +314,7 @@ it('requires confirmation for plugins that would become incompatible', function 
         ->toThrow(Exception::class, 'Example');
 });
 
-it('only shows the update status to root admins', function () {
+it('only shows the update status to root admins', function (): void {
     $this->actingAs(User::factory()->create())
         ->getJson(route('update.status'))
         ->assertForbidden();
@@ -328,7 +328,7 @@ it('only shows the update status to root admins', function () {
         ->assertJson(['state' => null]);
 });
 
-it('offers the update on the dashboard to root admins', function () {
+it('offers the update on the dashboard to root admins', function (): void {
     Http::fake(['api.github.com/*' => Http::response(['tag_name' => 'v1.1.0', 'body' => 'Release notes'])]);
 
     $admin = User::factory()->create();
@@ -340,7 +340,7 @@ it('offers the update on the dashboard to root admins', function () {
         ->assertSee(trans('admin/update.button'));
 })->skip(fn () => is_running_in_docker(), 'Docker installs update by recreating the container');
 
-it('shows the progress of a running update', function () {
+it('shows the progress of a running update', function (): void {
     $admin = User::factory()->create();
     $admin->syncRoles(Role::getRootAdmin());
     $this->actingAs($admin);
@@ -366,7 +366,7 @@ it('shows the progress of a running update', function () {
     }
 });
 
-it('refuses to start an update for admins who are not root admins', function () use ($passingPreflight) {
+it('refuses to start an update for admins who are not root admins', function () use ($passingPreflight): void {
     updateServiceWithPreflight($passingPreflight);
     Process::fake();
 
@@ -380,7 +380,7 @@ it('refuses to start an update for admins who are not root admins', function () 
     Process::assertNothingRan();
 });
 
-it('hides the update from admins who are not root admins', function () {
+it('hides the update from admins who are not root admins', function (): void {
     Http::fake(['api.github.com/*' => Http::response(['tag_name' => 'v1.1.0', 'body' => 'Release notes'])]);
 
     $admin = User::factory()->create();
@@ -396,7 +396,7 @@ it('hides the update from admins who are not root admins', function () {
         ->toThrow(HttpException::class);
 });
 
-it('hides the update button when dashboard updates are disabled', function () {
+it('hides the update button when dashboard updates are disabled', function (): void {
     config()->set('panel.update.dashboard_enabled', false);
     Http::fake(['api.github.com/*' => Http::response(['tag_name' => 'v1.1.0', 'body' => 'Release notes'])]);
 
@@ -410,7 +410,7 @@ it('hides the update button when dashboard updates are disabled', function () {
         ->assertDontSee(trans('admin/update.button'));
 });
 
-it('refuses to start an update when dashboard updates are disabled', function () use ($passingPreflight) {
+it('refuses to start an update when dashboard updates are disabled', function () use ($passingPreflight): void {
     config()->set('panel.update.dashboard_enabled', false);
     updateServiceWithPreflight($passingPreflight);
     Process::fake();
@@ -425,7 +425,7 @@ it('refuses to start an update when dashboard updates are disabled', function ()
     expect(file_exists(storage_path('app/private/update/request.json')))->toBeFalse();
 });
 
-it('opens the update modal and starts the update', function () use ($passingPreflight) {
+it('opens the update modal and starts the update', function () use ($passingPreflight): void {
     Http::fake(['api.github.com/*' => Http::response(['tag_name' => 'v1.1.0', 'body' => 'Release notes'])]);
 
     $service = updateServiceWithPreflight($passingPreflight);
@@ -441,7 +441,7 @@ it('opens the update modal and starts the update', function () use ($passingPref
         ->assertRedirect();
 })->skip(fn () => is_running_in_docker(), 'Docker installs update by recreating the container');
 
-it('only prepares a release while the update lock is held', function () {
+it('only prepares a release while the update lock is held', function (): void {
     $service = app(PanelUpdateService::class);
     Http::fake();
 
@@ -451,7 +451,7 @@ it('only prepares a release while the update lock is held', function () {
     Http::assertNothingSent();
 });
 
-it('hands the update to the script of the release it installs, under one lock', function () {
+it('hands the update to the script of the release it installs, under one lock', function (): void {
     $service = app(PanelUpdateService::class);
     $command = $service->updateCommand();
 

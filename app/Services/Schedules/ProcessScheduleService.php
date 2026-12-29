@@ -27,7 +27,7 @@ class ProcessScheduleService
 
         throw_unless($task, new DisplayException('Cannot process schedule for task execution: no tasks are registered.'));
 
-        $this->connection->transaction(function () use ($schedule, $task) {
+        $this->connection->transaction(function () use ($schedule, $task): void {
             $schedule->forceFill([
                 'is_processing' => true,
                 'next_run_at' => $schedule->getNextRunDate(),

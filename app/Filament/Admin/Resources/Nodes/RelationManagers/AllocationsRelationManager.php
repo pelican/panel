@@ -132,7 +132,7 @@ class AllocationsRelationManager extends RelationManager
                                     ->hiddenLabel()
                                     ->icon(TablerIcon::Refresh)
                                     ->tooltip(trans('admin/node.refresh'))
-                                    ->action(function () {
+                                    ->action(function (): void {
                                         cache()->forget("nodes.{$this->getOwnerRecord()->id}.ips");
                                     })
                             )

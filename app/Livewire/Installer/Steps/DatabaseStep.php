@@ -33,7 +33,7 @@ class DatabaseStep
                     ->options(DatabaseDriver::options())
                     ->default(config('database.default'))
                     ->live()
-                    ->afterStateUpdated(function ($state, Set $set, Get $get) {
+                    ->afterStateUpdated(function ($state, Set $set, Get $get): void {
                         $set('env_database.DB_DATABASE', self::getConfiguredConnectionValue($state, 'database', 'panel'));
 
                         switch ($state) {
@@ -97,7 +97,7 @@ class DatabaseStep
                     ->revealable()
                     ->hidden(fn (Get $get) => $get('env_database.DB_CONNECTION') === DatabaseDriver::SQLite->value),
             ])
-            ->afterValidation(function (Get $get) use ($installer) {
+            ->afterValidation(function (Get $get) use ($installer): void {
                 $health = app(InstallationHealthService::class); // @phpstan-ignore myCustomRules.forbiddenGlobalFunctions
                 $driver = DatabaseDriver::from($get('env_database.DB_CONNECTION'));
                 $extensionResult = $health->databaseDriverExtension($driver);

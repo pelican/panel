@@ -170,7 +170,7 @@ class BackupResource extends Resource
                     ->visible(fn (Backup $backup) => $backup->isOrphaned() && $backup->is_locked)
                     ->authorize(fn (Backup $backup) => user()?->can('delete', $backup))
                     ->requiresConfirmation()
-                    ->action(function (Backup $backup) {
+                    ->action(function (Backup $backup): void {
                         $backup->update(['is_locked' => false]);
 
                         Activity::event('server:backup.unlock')->subject($backup)->property('name', $backup->name)->log();

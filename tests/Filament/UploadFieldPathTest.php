@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Http::preventStrayRequests();
     Http::fake(['*' => Http::response([])]);
 
@@ -24,7 +24,7 @@ beforeEach(function () {
     Storage::disk('local')->put($this->storedFile, 'stored');
 });
 
-afterEach(function () {
+afterEach(function (): void {
     Storage::disk('local')->delete($this->storedFile);
     Filament::setCurrentPanel(null);
 });
@@ -40,7 +40,7 @@ function uploadFieldLinkFor(string $page, TestAction $action, string $field, str
     return $component->effects['returns'][0]['file']['url'] ?? null;
 }
 
-it('does not link server users to stored files they did not upload', function (string $page, TestAction $action, string $field) {
+it('does not link server users to stored files they did not upload', function (string $page, TestAction $action, string $field): void {
     [$user, $server] = generateTestAccount();
 
     $this->actingAs($user);
@@ -53,7 +53,7 @@ it('does not link server users to stored files they did not upload', function (s
     'schedule import' => [ListSchedules::class, fn () => TestAction::make('import')->table(), 'files'],
 ]);
 
-it('does not link admins to stored files they did not upload', function (string $page, TestAction $action, string $field, array $permissions) {
+it('does not link admins to stored files they did not upload', function (string $page, TestAction $action, string $field, array $permissions): void {
     $role = Role::factory()->create(['name' => 'Limited ' . Str::random(6), 'guard_name' => 'web']);
     $role->givePermissionTo(array_map(fn (string $permission) => Permission::findOrCreate($permission, 'web'), $permissions));
     [$user] = generateTestAccount();
@@ -70,8 +70,8 @@ it('does not link admins to stored files they did not upload', function (string 
     'plugin import' => [ListPlugins::class, fn () => TestAction::make('import_from_file')->table(), 'file', ['viewList plugin', 'create plugin', 'update plugin']],
 ]);
 
-describe('avatars', function () {
-    beforeEach(function () {
+describe('avatars', function (): void {
+    beforeEach(function (): void {
         Storage::fake('public');
         config()->set('panel.filament.uploadable-avatars', true);
 
@@ -92,7 +92,7 @@ describe('avatars', function () {
         };
     });
 
-    it('shows and keeps the existing avatar', function (string $panel) {
+    it('shows and keeps the existing avatar', function (string $panel): void {
         $page = ($this->avatarPage)($panel);
         $files = $page->instance()->form->getComponentByStatePath('avatar', withHidden: true)->getUploadedFiles();
 
@@ -102,7 +102,7 @@ describe('avatars', function () {
         Storage::disk('public')->assertExists($this->avatar);
     })->with(['app', 'admin']);
 
-    it('does not accept the avatar of another user', function (string $panel) {
+    it('does not accept the avatar of another user', function (string $panel): void {
         $page = ($this->avatarPage)($panel)->set('data.avatar', ['file' => 'avatars/other.png']);
         $files = $page->instance()->form->getComponentByStatePath('avatar', withHidden: true)->getUploadedFiles();
 
@@ -112,7 +112,7 @@ describe('avatars', function () {
         Storage::disk('public')->assertExists('avatars/other.png');
     })->with(['app', 'admin']);
 
-    it('stores a new avatar under the user id and can save again', function (string $panel) {
+    it('stores a new avatar under the user id and can save again', function (string $panel): void {
         $new = UploadedFile::fake()->image('new.png', 50, 50);
         $content = $new->getContent();
 

@@ -305,7 +305,7 @@ class Settings extends Page implements HasSchemas
                         ->label(trans('admin/setting.general.set_to_cf'))
                         ->icon(TablerIcon::BrandCloudflare)
                         ->authorize(fn () => user()?->can('update settings'))
-                        ->action(function (Factory $client, Set $set) {
+                        ->action(function (Factory $client, Set $set): void {
                             $ips = collect();
 
                             try {
@@ -405,7 +405,7 @@ class Settings extends Page implements HasSchemas
                         ->icon(TablerIcon::Send)
                         ->hidden(fn (Get $get) => $get('MAIL_MAILER') === 'log')
                         ->authorize(fn () => user()?->can('update settings'))
-                        ->action(function (Get $get) {
+                        ->action(function (Get $get): void {
                             // Store original mail configuration
                             $originalConfig = [
                                 'mail.default' => config('mail.default'),
@@ -503,7 +503,7 @@ class Settings extends Page implements HasSchemas
                         ])
                         ->default(config('mail.mailers.smtp.scheme'))
                         ->live()
-                        ->afterStateUpdated(function ($state, Set $set) {
+                        ->afterStateUpdated(function ($state, Set $set): void {
                             if (!ProcessEnv::has('MAIL_PORT')) {
                                 $set('MAIL_PORT', $state === 'smtps' ? 587 : 2525);
                             }
@@ -607,7 +607,7 @@ class Settings extends Page implements HasSchemas
                             ->modalHeading(trans('admin/setting.oauth.enable_schema', ['schema' => $schema->getName()]))
                             ->modalSubmitActionLabel(trans('admin/setting.oauth.enable'))
                             ->modalCancelAction(false)
-                            ->action(function ($data, Set $set) use ($key) {
+                            ->action(function ($data, Set $set) use ($key): void {
                                 $data = array_merge([
                                     $key => 'true',
                                 ], $data);

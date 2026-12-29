@@ -9,7 +9,7 @@ use function Pest\Livewire\livewire;
 beforeEach(fn () => Filament::setCurrentPanel('server'));
 afterEach(fn () => Filament::setCurrentPanel(null));
 
-it('shows the overview of the current server', function () {
+it('shows the overview of the current server', function (): void {
     Http::fake(['*' => Http::response(['state' => 'running', 'utilization' => []])]);
 
     [$user, $server] = generateTestAccount();
@@ -25,7 +25,7 @@ it('shows the overview of the current server', function () {
         ->assertSee($server->name);
 });
 
-it('does not show the overview of a server that is not the current server', function () {
+it('does not show the overview of a server that is not the current server', function (): void {
     Http::fake(['*' => Http::response(['state' => 'running', 'utilization' => []])]);
 
     [$user, $server] = generateTestAccount();

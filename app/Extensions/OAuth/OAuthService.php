@@ -41,7 +41,7 @@ class OAuthService
         config()->set('services.' . $schema->getId(), array_merge($schema->getServiceConfig(), ['redirect' => '/auth/oauth/callback/' . $schema->getId()]));
 
         if ($schema->getSocialiteProvider()) {
-            Event::listen(function (SocialiteWasCalled $event) use ($schema) {
+            Event::listen(function (SocialiteWasCalled $event) use ($schema): void {
                 // A missing provider (e.g. plugin composer packages lost on a docker restart) must not
                 // break booting, otherwise `p:plugin:composer` can't run to reinstall it
                 try {

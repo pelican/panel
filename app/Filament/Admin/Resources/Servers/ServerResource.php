@@ -209,7 +209,7 @@ class ServerResource extends Resource
                                 ->suffixAction(Action::make('hint_random')
                                     ->tooltip(trans('admin/server.random'))
                                     ->icon('tabler-dice-' . random_int(1, 6))
-                                    ->action(function (Set $set, Get $get) {
+                                    ->action(function (Set $set, Get $get): void {
                                         $egg = Egg::find($get('egg_id'));
                                         $prefix = $egg ? str($egg->name)->lower()->kebab() . '-' : '';
 
@@ -503,7 +503,7 @@ class ServerResource extends Resource
                                         ->label(trans('admin/server.swap'))->inlineLabel()->inline()
                                         ->columnSpan(2)
                                         ->required()
-                                        ->afterStateUpdated(function ($state, Set $set) {
+                                        ->afterStateUpdated(function ($state, Set $set): void {
                                             $value = match ($state) {
                                                 'unlimited' => -1,
                                                 'disabled' => 0,
@@ -619,7 +619,7 @@ class ServerResource extends Resource
                                 ->required()
                                 ->live()
                                 ->formatStateUsing(fn (Server $server) => in_array($server->image, $server->egg->docker_images ?? []) ? $server->image : 'ghcr.io/custom-image')
-                                ->afterStateUpdated(function (Set $set, string $state) {
+                                ->afterStateUpdated(function (Set $set, string $state): void {
                                     if ($state !== 'ghcr.io/custom-image') {
                                         $set('image', $state);
                                     }
@@ -641,7 +641,7 @@ class ServerResource extends Resource
                                 ->label(trans('admin/server.image'))
                                 ->live()
                                 ->required()
-                                ->afterStateUpdated(function ($state, Get $get, Set $set) {
+                                ->afterStateUpdated(function ($state, Get $get, Set $set): void {
                                     $egg = Egg::query()->find($get('egg_id'));
                                     $images = $egg->docker_images ?? [];
 
@@ -695,7 +695,7 @@ class ServerResource extends Resource
                         ->hintAction(
                             Action::make('hint_change_egg')
                                 ->label(trans('admin/server.change_egg'))
-                                ->action(function (array $data, Server $server, EggChangerService $service, EditServer|ViewServer $livewire) {
+                                ->action(function (array $data, Server $server, EggChangerService $service, EditServer|ViewServer $livewire): void {
                                     $service->handle($server, $data['egg_id'], $data['keep_old_variables']);
 
                                     // Use redirect instead of fillForm to prevent server variables from duplicating
@@ -753,7 +753,7 @@ class ServerResource extends Resource
                             return array_flip($egg->startup_commands ?? []) + ['custom' => 'Custom Startup'];
                         })
                         ->formatStateUsing(fn (Server $server) => in_array($server->startup, $server->egg->startup_commands) ? $server->startup : 'custom')
-                        ->afterStateUpdated(function (Set $set, string $state) {
+                        ->afterStateUpdated(function (Set $set, string $state): void {
                             if ($state !== 'custom') {
                                 $set('startup', $state);
                             }
@@ -769,7 +769,7 @@ class ServerResource extends Resource
                         ->required()
                         ->live()
                         ->autosize()
-                        ->afterStateUpdated(function ($state, Get $get, Set $set) {
+                        ->afterStateUpdated(function ($state, Get $get, Set $set): void {
                             $egg = Egg::find($get('egg_id'));
                             $startups = $egg->startup_commands ?? [];
 
@@ -839,7 +839,7 @@ class ServerResource extends Resource
                                             ->modalHeading(trans('admin/server.toggle_install_failed_header'))
                                             ->modalDescription(trans('admin/server.toggle_install_failed_desc'))
                                             ->modalSubmitActionLabel(trans('admin/server.reinstall'))
-                                            ->action(function (ToggleInstallService $toggleService, ReinstallServerService $reinstallService, Server $server) {
+                                            ->action(function (ToggleInstallService $toggleService, ReinstallServerService $reinstallService, Server $server): void {
                                                 if ($server->isFailedInstall()) {
                                                     try {
                                                         $reinstallService->handle($server);
@@ -890,7 +890,7 @@ class ServerResource extends Resource
                                             ->requiresConfirmation()
                                             ->modalDescription(trans('admin/server.notifications.server_suspend_help'))
                                             ->modalSubmitActionLabel(trans('admin/server.suspend'))
-                                            ->action(function (SuspensionService $suspensionService, Server $server) {
+                                            ->action(function (SuspensionService $suspensionService, Server $server): void {
                                                 try {
                                                     $suspensionService->handle($server, SuspendAction::Suspend);
 
@@ -914,7 +914,7 @@ class ServerResource extends Resource
                                             ->requiresConfirmation()
                                             ->modalDescription(trans('admin/server.notifications.server_unsuspend_help'))
                                             ->modalSubmitActionLabel(trans('admin/server.unsuspend'))
-                                            ->action(function (SuspensionService $suspensionService, Server $server) {
+                                            ->action(function (SuspensionService $suspensionService, Server $server): void {
                                                 try {
                                                     $suspensionService->handle($server, SuspendAction::Unsuspend);
 
@@ -950,14 +950,14 @@ class ServerResource extends Resource
                                             ->disabled(fn (Server $server) => user()?->accessibleNodes()->count() <= 1 || $server->isInConflictState())
                                             ->modalHeading(trans('admin/server.transfer'))
                                             ->schema(static::transferServer())
-                                            ->action(function (TransferServerService $transfer, BackupAdapterService $backupService, Server $server, $data) {
+                                            ->action(function (TransferServerService $transfer, BackupAdapterService $backupService, Server $server, $data): void {
                                                 try {
                                                     $selectedBackupUuids = Arr::get($data, 'backups', []);
                                                     $transfer->handle($server, Arr::get($data, 'node_id'), Arr::get($data, 'allocation_id'), Arr::get($data, 'allocation_additional', []), $selectedBackupUuids);
 
                                                     $server->loadMissing('backups.backupHost')->backups
                                                         ->whereNotIn('uuid', $selectedBackupUuids)
-                                                        ->each(function ($backup) use ($backupService) {
+                                                        ->each(function ($backup) use ($backupService): void {
                                                             $schema = $backupService->get($backup->backupHost->schema);
 
                                                             // Wings backups that aren't transferred only need to be delete on the panel, wings will cleanup the backup files automatically
@@ -1000,7 +1000,7 @@ class ServerResource extends Resource
                                             ->modalHeading(trans('admin/server.reinstall_modal_heading'))
                                             ->modalDescription(trans('admin/server.reinstall_modal_description'))
                                             ->disabled(fn (Server $server) => $server->isSuspended())
-                                            ->action(function (ReinstallServerService $service, Server $server) {
+                                            ->action(function (ReinstallServerService $service, Server $server): void {
                                                 try {
                                                     $service->handle($server);
 

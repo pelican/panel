@@ -18,7 +18,7 @@ use function Pest\Livewire\livewire;
 beforeEach(fn () => Filament::setCurrentPanel(Filament::getPanel('admin')));
 afterEach(fn () => Filament::setCurrentPanel(null));
 
-it('root admin can see all eggs', function () {
+it('root admin can see all eggs', function (): void {
     $eggs = Egg::all();
     [$admin] = generateTestAccount([]);
     $admin = $admin->syncRoles(Role::getRootAdmin());
@@ -30,7 +30,7 @@ it('root admin can see all eggs', function () {
         ->assertCanSeeTableRecords($eggs);
 });
 
-it('non root admin cannot see any eggs', function () {
+it('non root admin cannot see any eggs', function (): void {
     $role = Role::factory()->create(['name' => 'Node Viewer', 'guard_name' => 'web']);
     // Node Permission is on purpose, we check the wrong permissions.
     $role->givePermissionTo(Permission::findOrCreate(RolePermissionModels::Node->viewAny(), 'web'));
@@ -41,7 +41,7 @@ it('non root admin cannot see any eggs', function () {
         ->assertForbidden();
 });
 
-it('non root admin with permissions can see eggs', function () {
+it('non root admin with permissions can see eggs', function (): void {
     $role = Role::factory()->create(['name' => 'Egg Viewer', 'guard_name' => 'web']);
     $role->givePermissionTo(Permission::findOrCreate(RolePermissionModels::Egg->viewAny(), 'web'));
 
@@ -56,7 +56,7 @@ it('non root admin with permissions can see eggs', function () {
         ->assertCanSeeTableRecords($eggs);
 });
 
-it('imports an exported egg file', function (EggFormat $format) {
+it('imports an exported egg file', function (EggFormat $format): void {
     $egg = cloneEggAndVariables(getBungeecordEgg());
     $file = UploadedFile::fake()->createWithContent("egg-test.{$format->value}", app(EggExporterService::class)->handle($egg->id, $format));
     // Report the MIME type sniffed from the contents, like a real upload, not the one guessed from the extension.

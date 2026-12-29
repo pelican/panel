@@ -11,7 +11,7 @@ use SocialiteProviders\Steam\Provider;
 
 use function Pest\Livewire\livewire;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config()->set('extensions.OAUTH_STEAM_ENABLED', true);
 });
 
@@ -23,7 +23,7 @@ function fakeSteamUser(string $id): void
     Socialite::shouldReceive('driver')->with('steam')->andReturn($provider);
 }
 
-it('does not link an oauth account the user did not start linking', function () {
+it('does not link an oauth account the user did not start linking', function (): void {
     /** @var User $user */
     $user = User::factory()->create();
     fakeSteamUser('76561190000000001');
@@ -41,7 +41,7 @@ it('does not link an oauth account the user did not start linking', function () 
     $this->assertGuest();
 });
 
-it('links an oauth account the user started linking from their profile', function () {
+it('links an oauth account the user started linking from their profile', function (): void {
     /** @var User $user */
     $user = User::factory()->create();
     fakeSteamUser('76561190000000001');
@@ -55,7 +55,7 @@ it('links an oauth account the user started linking from their profile', functio
     expect($user->refresh()->oauth)->toHaveKey('steam', '76561190000000001');
 });
 
-it('does not link when the profile started linking too long ago', function () {
+it('does not link when the profile started linking too long ago', function (): void {
     /** @var User $user */
     $user = User::factory()->create();
     fakeSteamUser('76561190000000001');
@@ -68,7 +68,7 @@ it('does not link when the profile started linking too long ago', function () {
     expect($user->refresh()->oauth)->not->toHaveKey('steam');
 });
 
-it('does not link a steam account without the nonce from the profile', function () {
+it('does not link a steam account without the nonce from the profile', function (): void {
     /** @var User $user */
     $user = User::factory()->create();
     fakeSteamUser('76561190000000001');
@@ -81,7 +81,7 @@ it('does not link a steam account without the nonce from the profile', function 
     expect($user->refresh()->oauth)->not->toHaveKey('steam');
 });
 
-it('starts linking from the profile page', function () {
+it('starts linking from the profile page', function (): void {
     /** @var User $user */
     $user = User::factory()->create();
 

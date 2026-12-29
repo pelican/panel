@@ -10,7 +10,7 @@ use Spatie\Permission\Models\Permission;
 
 use function Pest\Livewire\livewire;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
 
     [$this->admin] = generateTestAccount();
@@ -19,7 +19,7 @@ beforeEach(function () {
 });
 afterEach(fn () => Filament::setCurrentPanel(null));
 
-it('can create an egg', function () {
+it('can create an egg', function (): void {
     livewire(CreateEgg::class)
         ->fillForm([
             'name' => 'Test Egg',
@@ -37,7 +37,7 @@ it('can create an egg', function () {
     ]);
 });
 
-it('validates required fields when creating an egg', function () {
+it('validates required fields when creating an egg', function (): void {
     livewire(CreateEgg::class)
         ->fillForm([
             'author' => 'test@example.com',
@@ -47,7 +47,7 @@ it('validates required fields when creating an egg', function () {
         ->assertHasFormErrors(['name' => 'required']);
 });
 
-it('can edit an egg', function () {
+it('can edit an egg', function (): void {
     $egg = Egg::query()->firstOrFail();
 
     livewire(EditEgg::class, ['record' => $egg->getKey()])
@@ -58,7 +58,7 @@ it('can edit an egg', function () {
     $this->assertDatabaseHas('eggs', ['id' => $egg->id, 'name' => 'Renamed Egg']);
 });
 
-it('non root admin without permission cannot create eggs', function () {
+it('non root admin without permission cannot create eggs', function (): void {
     $role = Role::factory()->create(['name' => 'Node Viewer', 'guard_name' => 'web']);
     // Node permission is on purpose, we check the wrong permissions.
     $role->givePermissionTo(Permission::findOrCreate(RolePermissionModels::Node->viewAny(), 'web'));

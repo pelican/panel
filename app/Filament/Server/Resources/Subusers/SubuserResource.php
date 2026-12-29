@@ -171,7 +171,7 @@ class SubuserResource extends Resource
                                 Actions::make([
                                     Action::make('exclude_assignAll')
                                         ->label(trans('server/user.assign_all'))
-                                        ->action(function (Set $set) use ($permissionsArray) {
+                                        ->action(function (Set $set) use ($permissionsArray): void {
                                             $permissions = $permissionsArray;
                                             foreach ($permissions as $key => $value) {
                                                 $allValues = array_unique($value);
@@ -209,7 +209,7 @@ class SubuserResource extends Resource
                     ->hidden(fn (Subuser $subuser) => user()?->id === $subuser->user->id)
                     ->authorize(fn () => user()?->can(SubuserPermission::UserDelete, $server))
                     ->successNotificationTitle(null)
-                    ->action(function (Subuser $subuser, SubuserDeletionService $subuserDeletionService) use ($server) {
+                    ->action(function (Subuser $subuser, SubuserDeletionService $subuserDeletionService) use ($server): void {
                         $subuserDeletionService->handle($subuser, $server);
 
                         Notification::make()
@@ -248,7 +248,7 @@ class SubuserResource extends Resource
                                 Actions::make([
                                     Action::make('exclude_assignAll')
                                         ->label(trans('server/user.assign_all'))
-                                        ->action(function (Set $set, Get $get) use ($permissionsArray) {
+                                        ->action(function (Set $set, Get $get) use ($permissionsArray): void {
                                             $permissions = $permissionsArray;
                                             foreach ($permissions as $key => $value) {
                                                 $allValues = array_unique($value);

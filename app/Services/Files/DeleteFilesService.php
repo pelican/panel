@@ -26,7 +26,7 @@ readonly class DeleteFilesService
         foreach ($files as $line) {
             $path = dirname($line);
             $pattern = basename($line);
-            collect($this->daemonFileRepository->setServer($server)->getDirectory($path))->each(function ($item) use ($path, $pattern, $filesToDelete) {
+            collect($this->daemonFileRepository->setServer($server)->getDirectory($path))->each(function ($item) use ($path, $pattern, $filesToDelete): void {
                 if (Str::is($pattern, $item['name'])) {
                     $filesToDelete->push($path . '/' . $item['name']);
                 }

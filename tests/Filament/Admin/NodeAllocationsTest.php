@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Http;
 
 use function Pest\Livewire\livewire;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
 
     [$this->admin] = generateTestAccount();
@@ -22,7 +22,7 @@ beforeEach(function () {
 });
 afterEach(fn () => Filament::setCurrentPanel(null));
 
-it('only treats ips taken on the same node as unavailable', function () {
+it('only treats ips taken on the same node as unavailable', function (): void {
     $node = Node::factory()->create();
     $allocation = Allocation::factory()->create(['node_id' => $node->id, 'ip' => '10.0.0.1', 'port' => 25565]);
     Allocation::factory()->create(['node_id' => Node::factory()->create()->id, 'ip' => '10.0.0.2', 'port' => 25565]);
@@ -33,7 +33,7 @@ it('only treats ips taken on the same node as unavailable', function () {
     expect($column->record($allocation)->getOptions())->toHaveKeys(['10.0.0.1', '10.0.0.2']);
 });
 
-it('does not query per row', function () {
+it('does not query per row', function (): void {
     $node = Node::factory()->create();
     $server = createServerModel(['node_id' => $node->id]);
 

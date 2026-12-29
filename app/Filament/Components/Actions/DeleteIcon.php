@@ -34,7 +34,7 @@ class DeleteIcon extends Action
 
         $this->color('danger');
 
-        $this->action(function ($record) {
+        $this->action(function ($record): void {
             foreach ($this->getIconFormats() as $ext) {
                 $path = $this->getIconStoragePath() . "/$record->uuid.$ext";
                 if (Storage::disk('public')->exists($path)) {

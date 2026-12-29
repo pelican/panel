@@ -14,14 +14,14 @@ function wingsResponse(Node $node, ?array $body, int $status = 200): Closure
     return fn () => Http::response($body, $status, ['User-Agent' => "Pelican Wings/v1.0.0 (id:$node->daemon_token_id)"]);
 }
 
-it('returns the state the daemon reports', function () {
+it('returns the state the daemon reports', function (): void {
     $server = createServerModel();
     Http::fake(["{$server->node->fqdn}*" => wingsResponse($server->node, ['state' => 'running'])]);
 
     expect($server->retrieveStatus())->toBe(ContainerStatus::Running);
 });
 
-it('asks an unreachable node only once for all of its servers', function () {
+it('asks an unreachable node only once for all of its servers', function (): void {
     $node = Node::factory()->create();
     $servers = collect(range(1, 3))->map(fn () => createServerModel(['node_id' => $node->id]));
     Http::fake(['*' => Http::failedConnection()]);
@@ -34,7 +34,7 @@ it('asks an unreachable node only once for all of its servers', function () {
     expect($node->isUnreachable())->toBeTrue();
 });
 
-it('keeps asking other nodes while one is unreachable', function () {
+it('keeps asking other nodes while one is unreachable', function (): void {
     $down = createServerModel();
     $up = createServerModel();
     Http::fake([
@@ -47,7 +47,7 @@ it('keeps asking other nodes while one is unreachable', function () {
     Http::assertSentCount(2);
 });
 
-it('asks the node again once its backoff ends', function () {
+it('asks the node again once its backoff ends', function (): void {
     $server = createServerModel();
     $server->node->markUnreachable();
     Http::fake(["{$server->node->fqdn}*" => wingsResponse($server->node, ['state' => 'running'])]);
@@ -62,7 +62,7 @@ it('asks the node again once its backoff ends', function () {
     Http::assertSentCount(1);
 });
 
-it('applies the backoff to resource lookups too', function () {
+it('applies the backoff to resource lookups too', function (): void {
     $node = Node::factory()->create();
     $servers = collect(range(1, 3))->map(fn () => createServerModel(['node_id' => $node->id]));
     Http::fake(['*' => Http::failedConnection()]);
@@ -75,14 +75,14 @@ it('applies the backoff to resource lookups too', function () {
     Http::assertSentCount(1);
 });
 
-it('returns the utilization the daemon reports', function () {
+it('returns the utilization the daemon reports', function (): void {
     $server = createServerModel();
     Http::fake(["{$server->node->fqdn}*" => wingsResponse($server->node, ['state' => 'running', 'utilization' => ['memory_bytes' => 1024]])]);
 
     expect($server->retrieveResources())->toBe(['memory_bytes' => 1024]);
 });
 
-it('does not mark a node unreachable when it only lacks the server', function () {
+it('does not mark a node unreachable when it only lacks the server', function (): void {
     $node = Node::factory()->create();
     [$missing, $other] = [createServerModel(['node_id' => $node->id]), createServerModel(['node_id' => $node->id])];
     Http::fake(["$node->fqdn*" => Http::sequence()
@@ -116,7 +116,7 @@ function serversOnOneNode(int $count): Collection
     return collect(range(1, $count))->map(fn () => createServerModel(['node_id' => $node->id]));
 }
 
-it('preloads the servers of each node with one request', function () {
+it('preloads the servers of each node with one request', function (): void {
     [$first, $second] = [serversOnOneNode(2), serversOnOneNode(3)];
     $connectTimeouts = [];
 
@@ -142,7 +142,7 @@ it('preloads the servers of each node with one request', function () {
     Http::assertSentCount(2);
 });
 
-it('does not fetch a whole node for a single server', function () {
+it('does not fetch a whole node for a single server', function (): void {
     Http::fake();
 
     Server::preloadDaemonDetails(serversOnOneNode(1));
@@ -150,7 +150,7 @@ it('does not fetch a whole node for a single server', function () {
     Http::assertNothingSent();
 });
 
-it('expires preloaded details 15 seconds after they were requested, even if the node was slow', function () {
+it('expires preloaded details 15 seconds after they were requested, even if the node was slow', function (): void {
     $servers = serversOnOneNode(2);
     Http::fake(function () use ($servers) {
         $this->travel(4)->seconds();
@@ -168,7 +168,7 @@ it('expires preloaded details 15 seconds after they were requested, even if the 
         ->and(cache()->has("servers.{$servers[0]->uuid}.resources"))->toBeFalse();
 });
 
-it('does not extend node details by reusing them', function () {
+it('does not extend node details by reusing them', function (): void {
     $servers = serversOnOneNode(4);
     Http::fake(['*' => wingsResponse($servers[0]->node, wingsServerList($servers))]);
 
@@ -183,13 +183,13 @@ it('does not extend node details by reusing them', function () {
     expect(cache()->has("servers.{$servers[3]->uuid}.status"))->toBeFalse();
 });
 
-it('does not write preloaded details once they have expired', function () {
+it('does not write preloaded details once they have expired', function (): void {
     $servers = serversOnOneNode(4);
     Http::fake(['*' => wingsResponse($servers[0]->node, wingsServerList($servers))]);
     Server::preloadDaemonDetails($servers->take(2));
     $this->travel(14)->seconds();
     // The details run out while the first of the two remaining servers is being written.
-    Event::listen(function (WritingKey $event) use ($servers) {
+    Event::listen(function (WritingKey $event) use ($servers): void {
         if ($event->key === "servers.{$servers[2]->uuid}.status") {
             $this->travel(1)->seconds();
         }
@@ -201,7 +201,7 @@ it('does not write preloaded details once they have expired', function () {
         ->and(cache()->has("servers.{$servers[3]->uuid}.resources"))->toBeFalse();
 });
 
-it('does not replace a newer status with preloaded details', function () {
+it('does not replace a newer status with preloaded details', function (): void {
     $servers = serversOnOneNode(2);
     Http::fake(['*' => wingsResponse($servers[0]->node, wingsServerList($servers, 'offline'))]);
     cache()->put("servers.{$servers[0]->uuid}.status", ContainerStatus::Running, now()->addMinute());
@@ -212,7 +212,7 @@ it('does not replace a newer status with preloaded details', function () {
         ->and($servers[1]->retrieveStatus())->toBe(ContainerStatus::Offline);
 });
 
-it('preloads fresh node details after a status was forgotten', function () {
+it('preloads fresh node details after a status was forgotten', function (): void {
     $servers = serversOnOneNode(2);
     Http::fake(['*' => Http::sequence()
         ->pushResponse(wingsResponse($servers[0]->node, wingsServerList($servers, 'offline'))())
@@ -228,7 +228,7 @@ it('preloads fresh node details after a status was forgotten', function () {
     Http::assertSentCount(2);
 });
 
-it('marks a node unreachable when it does not answer with a server list', function (mixed $body) {
+it('marks a node unreachable when it does not answer with a server list', function (mixed $body): void {
     $servers = serversOnOneNode(2);
     Http::fake(['*' => wingsResponse($servers[0]->node, $body)]);
 

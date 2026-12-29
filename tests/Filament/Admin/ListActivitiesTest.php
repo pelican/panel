@@ -14,7 +14,7 @@ use function Pest\Livewire\livewire;
 beforeEach(fn () => Filament::setCurrentPanel(Filament::getPanel('admin')));
 afterEach(fn () => Filament::setCurrentPanel(null));
 
-it('root admin can see activity from every panel', function () {
+it('root admin can see activity from every panel', function (): void {
     [$admin, $server] = generateTestAccount([]);
     $admin = $admin->syncRoles(Role::getRootAdmin());
 
@@ -28,7 +28,7 @@ it('root admin can see activity from every panel', function () {
         ->assertCanSeeTableRecords(ActivityLog::all());
 });
 
-it('escapes an unknown event name in the view modal label', function () {
+it('escapes an unknown event name in the view modal label', function (): void {
     [$admin, $server] = generateTestAccount([]);
     $admin = $admin->syncRoles(Role::getRootAdmin());
 
@@ -44,7 +44,7 @@ it('escapes an unknown event name in the view modal label', function () {
         ->assertHasNoActionErrors();
 });
 
-it('renders a group event name without throwing', function () {
+it('renders a group event name without throwing', function (): void {
     [$admin, $server] = generateTestAccount([]);
     $admin = $admin->syncRoles(Role::getRootAdmin());
 
@@ -60,7 +60,7 @@ it('renders a group event name without throwing', function () {
         ->assertCanSeeTableRecords([$log]);
 });
 
-it('event filter narrows the table', function () {
+it('event filter narrows the table', function (): void {
     [$admin] = generateTestAccount([]);
     $admin = $admin->syncRoles(Role::getRootAdmin());
 
@@ -73,7 +73,7 @@ it('event filter narrows the table', function () {
         ->assertCountTableRecords(1);
 });
 
-it('user without view activityLog is forbidden', function () {
+it('user without view activityLog is forbidden', function (): void {
     $role = Role::factory()->create(['name' => 'IP Viewer', 'guard_name' => 'web']);
     // seeIps alone must not grant access to the viewer.
     $role->givePermissionTo(Permission::findOrCreate('seeIps activityLog', 'web'));
@@ -85,7 +85,7 @@ it('user without view activityLog is forbidden', function () {
         ->assertForbidden();
 });
 
-it('user with view activityLog can see the viewer', function () {
+it('user with view activityLog can see the viewer', function (): void {
     $role = Role::factory()->create(['name' => 'Auditor', 'guard_name' => 'web']);
     $role->givePermissionTo(Permission::findOrCreate('view activityLog', 'web'));
     [$user] = generateTestAccount([]);
@@ -99,7 +99,7 @@ it('user with view activityLog can see the viewer', function () {
         ->assertCountTableRecords(ActivityLog::count());
 });
 
-it('flattens nested properties for the metadata modal', function () {
+it('flattens nested properties for the metadata modal', function (): void {
     [$admin] = generateTestAccount([]);
     $admin = $admin->syncRoles(Role::getRootAdmin());
 
@@ -112,7 +112,7 @@ it('flattens nested properties for the metadata modal', function () {
         ->assertActionDataSet(['properties' => ['changes.APP_NAME.old' => 'A', 'changes.APP_NAME.new' => 'NULL']]);
 });
 
-it('user with view activityLog can open the properties modal', function () {
+it('user with view activityLog can open the properties modal', function (): void {
     $role = Role::factory()->create(['name' => 'Modal Auditor', 'guard_name' => 'web']);
     $role->givePermissionTo(Permission::findOrCreate('view activityLog', 'web'));
     [$user] = generateTestAccount([]);
@@ -126,7 +126,7 @@ it('user with view activityLog can open the properties modal', function () {
         ->assertHasNoActionErrors();
 });
 
-it('subject filter narrows the table by morph alias', function () {
+it('subject filter narrows the table by morph alias', function (): void {
     [$admin, $server] = generateTestAccount([]);
     $admin = $admin->syncRoles(Role::getRootAdmin());
 
@@ -140,7 +140,7 @@ it('subject filter narrows the table by morph alias', function () {
         ->assertCountTableRecords(1);
 });
 
-it('does not query per row', function () {
+it('does not query per row', function (): void {
     [$admin, $server] = generateTestAccount([]);
     $admin = $admin->syncRoles(Role::getRootAdmin());
     $this->actingAs($admin);
@@ -164,7 +164,7 @@ it('does not query per row', function () {
     expect($count())->toBe($baseline);
 });
 
-it('hides request IPs in the properties modal without seeIps activityLog', function () {
+it('hides request IPs in the properties modal without seeIps activityLog', function (): void {
     $role = Role::factory()->create(['name' => 'IP-less Auditor', 'guard_name' => 'web']);
     $role->givePermissionTo(Permission::findOrCreate('view activityLog', 'web'));
     [$user] = generateTestAccount([]);
@@ -181,7 +181,7 @@ it('hides request IPs in the properties modal without seeIps activityLog', funct
         ->and($data)->not->toHaveKey('ip');
 });
 
-it('shows request IPs in the properties modal with seeIps activityLog', function () {
+it('shows request IPs in the properties modal with seeIps activityLog', function (): void {
     [$admin] = generateTestAccount([]);
     $admin = $admin->syncRoles(Role::getRootAdmin());
 

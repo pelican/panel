@@ -50,7 +50,7 @@ class EditRole extends EditRecord
         $oldPermissions = $this->record->permissions()->pluck('name')->sort()->values()->all();
 
         $permissionModels = collect();
-        $this->permissions->each(function ($permission) use ($permissionModels) {
+        $this->permissions->each(function ($permission) use ($permissionModels): void {
             $permissionModels->push(Permission::firstOrCreate([
                 'name' => $permission,
                 'guard_name' => $this->data['guard_name'],

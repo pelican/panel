@@ -18,14 +18,14 @@ use function Pest\Livewire\livewire;
 
 const HUB = 'https://hub.example.test';
 
-beforeEach(function () {
+beforeEach(function (): void {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
 
     config()->set('panel.plugin.hub_url', HUB);
     config()->set('panel.plugin.hub_api_key');
 });
 
-afterEach(function () {
+afterEach(function (): void {
     Filament::setCurrentPanel(null);
 
     foreach (['hub-free-plugin', '.hub-free-plugin.bak'] as $dir) {
@@ -125,7 +125,7 @@ function actionTooltip(Testable $component, string $slug): ?string
     return $action->record(hubPlugin($slug))->getTooltip();
 }
 
-it('lists free hub plugins for an admin', function () {
+it('lists free hub plugins for an admin', function (): void {
     fakeHub(hubPlugin('hub-free-plugin'));
     actingAsRootAdmin();
 
@@ -136,14 +136,14 @@ it('lists free hub plugins for an admin', function () {
         ->assertSee('Plugin Author');
 });
 
-it('is forbidden without permission to add plugins', function () {
+it('is forbidden without permission to add plugins', function (): void {
     [$user] = generateTestAccount([]);
     $this->actingAs($user);
 
     livewire(BrowsePlugins::class)->assertForbidden();
 });
 
-it('shows a notice when the hub cannot be reached', function () {
+it('shows a notice when the hub cannot be reached', function (): void {
     Http::fake(['*' => Http::response('down', 503)]);
     actingAsRootAdmin();
 
@@ -153,7 +153,7 @@ it('shows a notice when the hub cannot be reached', function () {
         ->assertSee(trans('admin/plugin.hub.unreachable'));
 });
 
-it('shows a notice when the hub returns json that is not an object', function () {
+it('shows a notice when the hub returns json that is not an object', function (): void {
     Http::fake(['*' => Http::response('true')]);
     actingAsRootAdmin();
 
@@ -163,7 +163,7 @@ it('shows a notice when the hub returns json that is not an object', function ()
         ->assertSee(trans('admin/plugin.hub.unreachable'));
 });
 
-it('caches categories and tags and retries a failed one next request', function () {
+it('caches categories and tags and retries a failed one next request', function (): void {
     Http::fake([
         'hub.example.test/api/plugins/categories' => Http::sequence()
             ->push(['data' => [['name' => 'Minecraft', 'slug' => 'minecraft']]]),
@@ -184,7 +184,7 @@ it('caches categories and tags and retries a failed one next request', function 
     Http::assertSentCount(3);
 });
 
-it('installs a free plugin from the hub', function () {
+it('installs a free plugin from the hub', function (): void {
     Queue::fake();
     fakeHub(hubPlugin('hub-free-plugin'));
     actingAsRootAdmin();
@@ -198,7 +198,7 @@ it('installs a free plugin from the hub', function () {
     Queue::assertPushed(InstallPlugin::class, fn (InstallPlugin $job) => $job->pluginId === 'hub-free-plugin' && !$job->reinstall);
 });
 
-it('refuses to install a plugin that is not free', function () {
+it('refuses to install a plugin that is not free', function (): void {
     Queue::fake();
     fakeHub(hubPlugin('hub-free-plugin', 'paid'));
     actingAsRootAdmin();
@@ -213,7 +213,7 @@ it('refuses to install a plugin that is not free', function () {
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/download/'));
 });
 
-it('refuses a download that does not match the hub checksum', function () {
+it('refuses a download that does not match the hub checksum', function (): void {
     Queue::fake();
     fakeHub(hubPlugin('hub-free-plugin'), sha256: str_repeat('0', 64));
     actingAsRootAdmin();
@@ -228,7 +228,7 @@ it('refuses a download that does not match the hub checksum', function () {
     Http::assertSent(fn ($request) => str_contains($request->url(), '/download/'));
 });
 
-it('refuses a release it cannot verify', function (array $release) {
+it('refuses a release it cannot verify', function (array $release): void {
     Queue::fake();
     fakeHub(hubPlugin('hub-free-plugin'), release: $release);
     actingAsRootAdmin();
@@ -248,7 +248,7 @@ it('refuses a release it cannot verify', function (array $release) {
     'insecure download' => [['download_url' => 'http://hub.example.test/plugins/hub-free-plugin/download/1/hub-free-plugin.zip']],
 ]);
 
-it('filters to installed plugins', function () {
+it('filters to installed plugins', function (): void {
     fakeHub(hubPlugin('hub-free-plugin'));
     actingAsRootAdmin();
 
@@ -268,7 +268,7 @@ it('filters to installed plugins', function () {
     expect(actionTooltip($component, 'hub-free-plugin'))->toBe(trans('admin/plugin.hub.reinstall'));
 });
 
-it('offers to install a plugin that is downloaded but not installed', function () {
+it('offers to install a plugin that is downloaded but not installed', function (): void {
     fakeHub(hubPlugin('hub-free-plugin'));
     actingAsRootAdmin();
     putLocalPlugin();
@@ -278,7 +278,7 @@ it('offers to install a plugin that is downloaded but not installed', function (
     expect(actionTooltip($component, 'hub-free-plugin'))->toBe(trans('admin/plugin.install'));
 });
 
-it('only lets admins who can update a plugin replace it', function () {
+it('only lets admins who can update a plugin replace it', function (): void {
     Queue::fake();
     fakeHub(hubPlugin('hub-free-plugin'));
 
@@ -305,7 +305,7 @@ it('only lets admins who can update a plugin replace it', function () {
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/download/'));
 });
 
-it('does not let admins who cannot update plugins replace an unreadable plugin folder', function () {
+it('does not let admins who cannot update plugins replace an unreadable plugin folder', function (): void {
     Queue::fake();
     fakeHub(hubPlugin('hub-free-plugin'));
 
@@ -329,7 +329,7 @@ it('does not let admins who cannot update plugins replace an unreadable plugin f
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/download/'));
 });
 
-it('does not report an outage for installed plugins the hub does not list', function () {
+it('does not report an outage for installed plugins the hub does not list', function (): void {
     Http::fake([
         HUB . '/api/plugins/hub-free-plugin' => Http::response(['message' => 'Not found'], 404),
         HUB . '/api/plugins*' => Http::response(['data' => []]),
@@ -347,7 +347,7 @@ it('does not report an outage for installed plugins the hub does not list', func
         ->assertDontSee(trans('admin/plugin.hub.unreachable'));
 });
 
-it('reports an outage when installed plugins cannot be looked up', function () {
+it('reports an outage when installed plugins cannot be looked up', function (): void {
     Http::fake(['*' => Http::response('down', 503)]);
     actingAsRootAdmin();
 
@@ -393,7 +393,7 @@ function fakeHubListing(int $count): void
     ]);
 }
 
-it('sorts by downloads from the hub when the column is sorted', function () {
+it('sorts by downloads from the hub when the column is sorted', function (): void {
     fakeHubListing(3);
     actingAsRootAdmin();
 
@@ -406,7 +406,7 @@ it('sorts by downloads from the hub when the column is sorted', function () {
         ->assertSeeInOrder(['Listed Plugin 00', 'Listed Plugin 01', 'Listed Plugin 02']);
 });
 
-it('sorts by rating from the hub when the column is sorted', function () {
+it('sorts by rating from the hub when the column is sorted', function (): void {
     fakeHubListing(3);
     actingAsRootAdmin();
 
@@ -418,7 +418,7 @@ it('sorts by rating from the hub when the column is sorted', function () {
         ->assertSeeInOrder(['Listed Plugin 02', 'Listed Plugin 01', 'Listed Plugin 00']);
 });
 
-it('reverses the hub order across pages when sorting ascending', function () {
+it('reverses the hub order across pages when sorting ascending', function (): void {
     fakeHubListing(15);
     actingAsRootAdmin();
 

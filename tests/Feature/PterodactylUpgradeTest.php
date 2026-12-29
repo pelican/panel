@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 // The key the encrypted values in the fixture were made with.
 const PTERODACTYL_FIXTURE_KEY = 'base64:5tOmfipn5OEOl75VakcH+GqKH9pezk9Xk9fZ1t/dlsQ=';
 
-it('upgrades a Pterodactyl 1.11.4 database, even when a migration has to run again', function () {
+it('upgrades a Pterodactyl 1.11.4 database, even when a migration has to run again', function (): void {
     config(['app.key' => PTERODACTYL_FIXTURE_KEY]);
     app()->forgetInstance('encrypter');
     Crypt::clearResolvedInstance('encrypter');
@@ -21,7 +21,7 @@ it('upgrades a Pterodactyl 1.11.4 database, even when a migration has to run aga
     $batch = $repository->getNextBatchNumber();
 
     $writes = 0;
-    DB::listen(function ($query) use (&$writes) {
+    DB::listen(function ($query) use (&$writes): void {
         $writes += preg_match('/^\s*(select|show)\b/i', $query->sql) ? 0 : 1;
     });
 

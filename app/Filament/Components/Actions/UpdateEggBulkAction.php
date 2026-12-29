@@ -38,7 +38,7 @@ class UpdateEggBulkAction extends BulkAction
 
         $this->modalSubmitAction(fn (Action $action) => $action->color('danger'));
 
-        $this->action(function (Collection $records, EggImporterService $eggImporterService) {
+        $this->action(function (Collection $records, EggImporterService $eggImporterService): void {
             if ($records->count() === 0) {
                 Notification::make()
                     ->title(trans('admin/egg.no_updates'))

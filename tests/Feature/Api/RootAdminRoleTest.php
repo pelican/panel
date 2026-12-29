@@ -5,7 +5,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Acl\Api\AdminAcl;
 
-it('refuses to rename the root admin role through the application api', function () {
+it('refuses to rename the root admin role through the application api', function (): void {
     $user = User::factory()->create();
     $user->syncRoles(Role::getRootAdmin());
     $key = ApiKey::factory()->create([

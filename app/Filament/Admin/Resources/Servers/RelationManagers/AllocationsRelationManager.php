@@ -80,7 +80,7 @@ class AllocationsRelationManager extends RelationManager
                         default => 'gray',
                     })
                     ->tooltip(fn (Allocation $allocation) => trans('admin/server.' . ($allocation->id === $this->getOwnerRecord()->allocation_id ? 'already' : 'make') . '_primary'))
-                    ->action(function (Allocation $allocation) {
+                    ->action(function (Allocation $allocation): void {
                         if ($this->isReadOnly()) {
                             return;
                         }
@@ -126,7 +126,7 @@ class AllocationsRelationManager extends RelationManager
                     ->authorize(fn (Allocation $allocation) => user()?->can('update', $allocation))
                     ->tooltip(trans('admin/server.remove_allocation'))
                     ->hidden(fn () => $this->isReadOnly())
-                    ->action(function (Allocation $allocation, DissociateAction $action) {
+                    ->action(function (Allocation $allocation, DissociateAction $action): void {
                         $this->getOwnerRecord()->releaseAllocations([$allocation->id]);
                         $action->success();
                     }),
@@ -134,7 +134,7 @@ class AllocationsRelationManager extends RelationManager
             ->toolbarActions([
                 DissociateBulkAction::make()
                     ->hidden(fn () => $this->isReadOnly())
-                    ->action(function (Collection $records, DissociateBulkAction $action) {
+                    ->action(function (Collection $records, DissociateBulkAction $action): void {
                         $this->getOwnerRecord()->releaseAllocations($records->pluck('id')->all());
                         $action->success();
                     }),
@@ -159,7 +159,7 @@ class AllocationsRelationManager extends RelationManager
                                 Action::make('refresh')
                                     ->icon(TablerIcon::Refresh)
                                     ->tooltip(trans('admin/node.refresh'))
-                                    ->action(function () {
+                                    ->action(function (): void {
                                         cache()->forget("nodes.{$this->getOwnerRecord()->node->id}.ips");
                                     })
                             )
@@ -203,7 +203,7 @@ class AllocationsRelationManager extends RelationManager
                     ->recordSelectOptionsQuery(fn ($query) => $query->whereBelongsTo($this->getOwnerRecord()->node)->whereNull('server_id'))
                     ->recordSelectSearchColumns(['ip', 'port'])
                     ->tooltip(trans('admin/server.add_allocation'))
-                    ->after(function (array $data) {
+                    ->after(function (array $data): void {
                         Allocation::whereIn('id', array_values(array_unique($data['recordId'])))->update(['is_locked' => true]);
 
                         if (!$this->getOwnerRecord()->allocation_id) {

@@ -45,10 +45,10 @@ class UpdateUsersTotpMigrationTest extends IntegrationTestCase
 
     public function test_rerun_after_partial_run_finishes_the_schema_changes(): void
     {
-        Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table): void {
             $table->dropColumn(['mfa_app_recovery_codes', 'mfa_email_enabled']);
         });
-        Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table): void {
             $table->text('totp_secret')->nullable();
             $table->timestamp('totp_authenticated_at')->nullable();
         });
@@ -62,13 +62,13 @@ class UpdateUsersTotpMigrationTest extends IntegrationTestCase
 
     private function recreatePterodactylSchema(): void
     {
-        Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table): void {
             $table->boolean('use_totp')->default(false);
             $table->text('totp_secret')->nullable();
             $table->timestamp('totp_authenticated_at')->nullable();
         });
 
-        Schema::create('recovery_tokens', function (Blueprint $table) {
+        Schema::create('recovery_tokens', function (Blueprint $table): void {
             $table->increments('id');
             $table->unsignedInteger('user_id');
             $table->string('token');

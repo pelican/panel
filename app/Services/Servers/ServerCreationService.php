@@ -199,7 +199,7 @@ class ServerCreationService
             ->whereNull('server_id')
             ->lockForUpdate()
             ->get()
-            ->each(function (Allocation $allocation) use ($server) {
+            ->each(function (Allocation $allocation) use ($server): void {
                 $allocation->server_id = $server->id;
                 $allocation->is_locked = true;
                 $allocation->save();

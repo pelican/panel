@@ -253,7 +253,7 @@ class EditProfile extends BaseEditProfile
                             ->label(trans('profile.' . ($unlink ? 'unlink' : 'link'), ['name' => $name]))
                             ->icon($unlink ? TablerIcon::Unlink : TablerIcon::Link)
                             ->color($color)
-                            ->action(function (UserUpdateService $updateService) use ($id, $name, $unlink) {
+                            ->action(function (UserUpdateService $updateService) use ($id, $name, $unlink): void {
                                 if ($unlink) {
                                     $oauth = user()?->oauth;
                                     unset($oauth[$id]);
@@ -332,7 +332,7 @@ class EditProfile extends BaseEditProfile
                                         ->label(trans('filament-actions::create.single.modal.actions.create.label'))
                                         ->disabled(fn (Get $get) => empty($get('description')))
                                         ->successRedirectUrl(self::getUrl(['tab' => 'api-keys::data::tab'], panel: 'app'))
-                                        ->action(function (Get $get, Action $action, User $user, Section $component) {
+                                        ->action(function (Get $get, Action $action, User $user, Section $component): void {
                                             $component->getChildSchema()->validate();
 
                                             try {
@@ -377,8 +377,8 @@ class EditProfile extends BaseEditProfile
                                         ->relationship('apiKeys')
                                         ->addable(false)
                                         ->itemLabel(fn ($state) => $state['identifier'])
-                                        ->deleteAction(function (Action $action) {
-                                            $action->requiresConfirmation()->action(function (array $arguments, Repeater $component, User $user) {
+                                        ->deleteAction(function (Action $action): void {
+                                            $action->requiresConfirmation()->action(function (array $arguments, Repeater $component, User $user): void {
                                                 $items = $component->getState();
                                                 $key = $items[$arguments['item']];
 
@@ -436,7 +436,7 @@ class EditProfile extends BaseEditProfile
                                     ->label(trans('filament-actions::create.single.modal.actions.create.label'))
                                     ->disabled(fn (Get $get) => empty($get('name')) || empty($get('public_key')))
                                     ->successRedirectUrl(self::getUrl(['tab' => 'ssh-keys::data::tab'], panel: 'app'))
-                                    ->action(function (Get $get, Action $action, User $user, KeyCreationService $service) {
+                                    ->action(function (Get $get, Action $action, User $user, KeyCreationService $service): void {
                                         try {
                                             $sshKey = $service->handle($user, $get('name'), $get('public_key'));
 
@@ -473,8 +473,8 @@ class EditProfile extends BaseEditProfile
                                     ->relationship('sshKeys')
                                     ->addable(false)
                                     ->itemLabel(fn ($state) => $state['name'])
-                                    ->deleteAction(function (Action $action) {
-                                        $action->requiresConfirmation()->action(function (array $arguments, Repeater $component, User $user) {
+                                    ->deleteAction(function (Action $action): void {
+                                        $action->requiresConfirmation()->action(function (array $arguments, Repeater $component, User $user): void {
                                             $items = $component->getState();
                                             $key = $items[$arguments['item']];
 
@@ -679,7 +679,7 @@ class EditProfile extends BaseEditProfile
                     ->modalHeading(trans('profile.sessions.sign_out_others'))
                     ->modalDescription(trans('profile.sessions.sign_out_others_description'))
                     ->modalSubmitActionLabel(trans('profile.sessions.sign_out'))
-                    ->action(function (User $user, UserSessionService $service) {
+                    ->action(function (User $user, UserSessionService $service): void {
                         $current = $service->current($this->request, $user);
                         // Without a known current device we'd sign this browser out as well.
                         $count = $current ? $service->revokeOthers($user, $current) : 0;
@@ -720,7 +720,7 @@ class EditProfile extends BaseEditProfile
                                     ->maxLength(64)
                                     ->autofocus(),
                             ])
-                            ->action(function (array $data, array $arguments, Repeater $component, User $user, UserSessionService $service) {
+                            ->action(function (array $data, array $arguments, Repeater $component, User $user, UserSessionService $service): void {
                                 $items = $component->getState();
                                 $session = $user->sessions()->find($items[$arguments['item']]['id'] ?? null);
                                 if (!$session) {
@@ -744,7 +744,7 @@ class EditProfile extends BaseEditProfile
                         ->modalHeading(fn (array $arguments, Repeater $component) => trans('profile.sessions.sign_out_heading', ['device' => $item($arguments, $component)['display'] ?? '']))
                         ->modalDescription(trans('profile.sessions.sign_out_description'))
                         ->modalSubmitActionLabel(trans('profile.sessions.sign_out'))
-                        ->action(function (array $arguments, Repeater $component, User $user, UserSessionService $service) {
+                        ->action(function (array $arguments, Repeater $component, User $user, UserSessionService $service): void {
                             $items = $component->getState();
                             $session = $user->sessions()->find($items[$arguments['item']]['id'] ?? null);
 
@@ -905,7 +905,7 @@ class EditProfile extends BaseEditProfile
                             ->required()
                             ->currentPassword(),
                 ])
-                ->action(function () {
+                ->action(function (): void {
                     $user = $this->getUser();
 
                     if ($reason = $this->accountDeletionBlockedReason()) {

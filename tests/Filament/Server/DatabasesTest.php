@@ -28,7 +28,7 @@ function createTestDatabase(Server $server): Database
     return Database::factory()->create(['server_id' => $server->id, 'database_host_id' => $host->id]);
 }
 
-it('does not send the database password to a subuser without view password permission', function () {
+it('does not send the database password to a subuser without view password permission', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::DatabaseRead]);
     $database = createTestDatabase($server);
 
@@ -48,7 +48,7 @@ it('does not send the database password to a subuser without view password permi
         ->not->toContain(urlencode($database->password));
 });
 
-it('sends the database password to a subuser with view password permission', function () {
+it('sends the database password to a subuser with view password permission', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::DatabaseRead, SubuserPermission::DatabaseViewPassword]);
     $database = createTestDatabase($server);
 
@@ -73,7 +73,7 @@ function sendsDatabaseSecret(Testable $component, string $password): bool
     return str_contains($sent, $password) || str_contains($sent, urlencode($password)) || str_contains($sent, json_encode($password));
 }
 
-it('keeps the database password out of the page and the Livewire state for a subuser without view password permission', function () {
+it('keeps the database password out of the page and the Livewire state for a subuser without view password permission', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::DatabaseRead]);
     $database = createTestDatabase($server);
     $database->update(['password' => $password = 'Secret-' . Str::random(32)]);
@@ -89,7 +89,7 @@ it('keeps the database password out of the page and the Livewire state for a sub
         ->and($component->html())->not->toContain(trans('server/database.password'));
 });
 
-it('puts the database password in the Livewire state for a subuser with view password permission', function () {
+it('puts the database password in the Livewire state for a subuser with view password permission', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::DatabaseRead, SubuserPermission::DatabaseViewPassword]);
     $database = createTestDatabase($server);
     $database->update(['password' => $password = 'Secret-' . Str::random(32)]);
@@ -101,7 +101,7 @@ it('puts the database password in the Livewire state for a subuser with view pas
     expect(sendsDatabaseSecret($component, $password))->toBeTrue();
 });
 
-it('only rotates the database password from the panel for a subuser who can view it', function (array $permissions, bool $canView) {
+it('only rotates the database password from the panel for a subuser who can view it', function (array $permissions, bool $canView): void {
     [$user, $server] = generateTestAccount([SubuserPermission::DatabaseRead, SubuserPermission::DatabaseUpdate, ...$permissions]);
     $database = createTestDatabase($server);
     captureDatabaseHostStatements();
@@ -173,7 +173,7 @@ function actingAsDatabaseCreator(): array
     return [$server, $host];
 }
 
-it('refuses database names and remotes the client API refuses', function (array $data, array $errors) {
+it('refuses database names and remotes the client API refuses', function (array $data, array $errors): void {
     [$server, $host] = actingAsDatabaseCreator();
     $statements = captureDatabaseHostStatements();
 
@@ -189,7 +189,7 @@ it('refuses database names and remotes the client API refuses', function (array 
     'empty remote' => [['database' => 'example', 'remote' => ''], ['remote' => 'required']],
 ]);
 
-it('creates a database from the server panel', function () {
+it('creates a database from the server panel', function (): void {
     [$server, $host] = actingAsDatabaseCreator();
     $statements = captureDatabaseHostStatements();
 
@@ -204,7 +204,7 @@ it('creates a database from the server panel', function () {
         ->and($statements->getArrayCopy())->toContain("CREATE DATABASE IF NOT EXISTS `s{$server->id}_my-db`");
 });
 
-it('tells the user why the database could not be created', function () {
+it('tells the user why the database could not be created', function (): void {
     [$server, $host] = actingAsDatabaseCreator();
     $host->update(['max_databases' => 1]);
     Database::factory()->create(['server_id' => $server->id, 'database_host_id' => $host->id]);
@@ -222,9 +222,9 @@ it('tells the user why the database could not be created', function () {
         ->and($server->databases()->count())->toBe(1);
 });
 
-it('does not show unexpected errors to the user', function () {
+it('does not show unexpected errors to the user', function (): void {
     [$server, $host] = actingAsDatabaseCreator();
-    $this->mock(DatabaseManagementService::class, function ($mock) {
+    $this->mock(DatabaseManagementService::class, function ($mock): void {
         $mock->shouldReceive('generateUniqueDatabaseName')->andReturnUsing(fn (string $name, int $id) => "s{$id}_{$name}");
         $mock->shouldReceive('create')->andThrow(new RuntimeException('SQLSTATE[HY000] internal details'));
     });
@@ -236,7 +236,7 @@ it('does not show unexpected errors to the user', function () {
             ->danger());
 });
 
-it('picks the database host when the node has only one', function () {
+it('picks the database host when the node has only one', function (): void {
     [, $host] = actingAsDatabaseCreator();
 
     livewire(ListDatabases::class)

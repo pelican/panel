@@ -17,7 +17,7 @@ use Spatie\Permission\Models\Permission;
 
 use function Pest\Livewire\livewire;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
 
     [$this->admin] = generateTestAccount();
@@ -46,7 +46,7 @@ function fakeRemoteDatabaseConnection(?Exception $exception = null): void
     app()->instance('db', $manager);
 }
 
-it('can create a database host', function () {
+it('can create a database host', function (): void {
     fakeRemoteDatabaseConnection();
 
     livewire(CreateDatabaseHost::class)
@@ -67,7 +67,7 @@ it('can create a database host', function () {
     ]);
 });
 
-it('does not save a database host when the connection fails', function () {
+it('does not save a database host when the connection fails', function (): void {
     fakeRemoteDatabaseConnection(new PDOException('Connection refused'));
 
     livewire(CreateDatabaseHost::class)
@@ -83,7 +83,7 @@ it('does not save a database host when the connection fails', function () {
     $this->assertDatabaseMissing('database_hosts', ['name' => 'unreachable']);
 });
 
-it('can edit a database host', function () {
+it('can edit a database host', function (): void {
     fakeRemoteDatabaseConnection();
 
     $databaseHost = DatabaseHost::factory()->create();
@@ -96,7 +96,7 @@ it('can edit a database host', function () {
     $this->assertDatabaseHas('database_hosts', ['id' => $databaseHost->id, 'name' => 'renamed-host']);
 });
 
-it('non root admin without permission cannot create database hosts', function () {
+it('non root admin without permission cannot create database hosts', function (): void {
     $role = Role::factory()->create(['name' => 'Egg Viewer', 'guard_name' => 'web']);
     // Egg permission is on purpose, we check the wrong permissions.
     $role->givePermissionTo(Permission::findOrCreate(RolePermissionModels::Egg->viewAny(), 'web'));
@@ -107,7 +107,7 @@ it('non root admin without permission cannot create database hosts', function ()
     livewire(CreateDatabaseHost::class)->assertForbidden();
 });
 
-it('does not let a node-restricted admin change or delete a global database host', function () {
+it('does not let a node-restricted admin change or delete a global database host', function (): void {
     $global = DatabaseHost::factory()->create();
     $user = nodeRestrictedAdmin(RolePermissionModels::DatabaseHost, Node::factory()->create());
 
@@ -120,7 +120,7 @@ it('does not let a node-restricted admin change or delete a global database host
     livewire(EditDatabaseHost::class, ['record' => $global->getKey()])->assertForbidden();
 });
 
-it('lists only the database hosts of a node-restricted admin\'s nodes when random hosts are not allowed', function () {
+it('lists only the database hosts of a node-restricted admin\'s nodes when random hosts are not allowed', function (): void {
     config()->set('panel.client_features.databases.allow_random', false);
 
     [$node, $sharedNode, $nodeWithoutHost] = Node::factory(3)->create();
@@ -149,7 +149,7 @@ it('lists only the database hosts of a node-restricted admin\'s nodes when rando
         ->and($user->can('view', $shared))->toBeFalse();
 });
 
-it('lets a node-restricted admin view every database host but only change their own when random hosts are allowed', function () {
+it('lets a node-restricted admin view every database host but only change their own when random hosts are allowed', function (): void {
     config()->set('panel.client_features.databases.allow_random', true);
 
     [$node, $sharedNode] = Node::factory(2)->create();
@@ -190,7 +190,7 @@ it('lets a node-restricted admin view every database host but only change their 
         ->assertDatabaseHas('database_hosts', ['id' => $shared->id]);
 });
 
-it('shows a global database host to a node-restricted admin without its password', function () {
+it('shows a global database host to a node-restricted admin without its password', function (): void {
     $global = DatabaseHost::factory()->create(['password' => 'global-host-password']);
 
     $this->actingAs(nodeRestrictedAdmin(RolePermissionModels::DatabaseHost, Node::factory()->create()));
@@ -200,7 +200,7 @@ it('shows a global database host to a node-restricted admin without its password
         ->and($page->html(stripInitialData: false))->not->toContain('global-host-password');
 });
 
-it('requires a node-restricted admin to link a database host to a node', function () {
+it('requires a node-restricted admin to link a database host to a node', function (): void {
     fakeRemoteDatabaseConnection();
     $this->actingAs(nodeRestrictedAdmin(RolePermissionModels::DatabaseHost, Node::factory()->create()));
 
@@ -219,7 +219,7 @@ it('requires a node-restricted admin to link a database host to a node', functio
     $this->assertDatabaseMissing('database_hosts', ['name' => 'global-host']);
 });
 
-it('does not let a node-restricted admin unlink every node from a database host', function () {
+it('does not let a node-restricted admin unlink every node from a database host', function (): void {
     fakeRemoteDatabaseConnection();
     $node = Node::factory()->create();
     $databaseHost = DatabaseHost::factory()->create();
@@ -234,7 +234,7 @@ it('does not let a node-restricted admin unlink every node from a database host'
     expect($databaseHost->nodes()->pluck('nodes.id')->all())->toBe([$node->id]);
 });
 
-it('does not let a node-restricted admin bulk delete a global database host', function () {
+it('does not let a node-restricted admin bulk delete a global database host', function (): void {
     $global = DatabaseHost::factory()->create();
 
     $this->actingAs(nodeRestrictedAdmin(RolePermissionModels::DatabaseHost, Node::factory()->create()));
@@ -245,7 +245,7 @@ it('does not let a node-restricted admin bulk delete a global database host', fu
     $this->assertDatabaseHas('database_hosts', ['id' => $global->id]);
 });
 
-it('counts and lists only the databases of a node-restricted admin\'s servers on a database host', function () {
+it('counts and lists only the databases of a node-restricted admin\'s servers on a database host', function (): void {
     $node = Node::factory()->create();
     $global = DatabaseHost::factory()->create();
 
@@ -262,7 +262,7 @@ it('counts and lists only the databases of a node-restricted admin\'s servers on
         ->assertTableColumnStateSet('databases_count', 1, $global);
 });
 
-it('tells a node-restricted admin a database host also serves nodes they cannot see, without naming them', function () {
+it('tells a node-restricted admin a database host also serves nodes they cannot see, without naming them', function (): void {
     config()->set('panel.client_features.databases.allow_random', true);
 
     $node = Node::factory()->create(['name' => 'Visible Node']);
@@ -285,7 +285,7 @@ it('tells a node-restricted admin a database host also serves nodes they cannot 
         ->assertDontSee('Hidden Node');
 });
 
-it('sets the panel address back to localhost when the database is on the same server again', function () {
+it('sets the panel address back to localhost when the database is on the same server again', function (): void {
     config()->set('app.url', 'http://127.0.0.2:8080');
 
     livewire(CreateDatabaseHost::class)

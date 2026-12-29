@@ -88,7 +88,7 @@ class FilamentServiceProvider extends ServiceProvider
             fn () => Blade::render("@vite(['resources/js/app.js'])"),
         );
 
-        before('dehydrate', function (Component $component) {
+        before('dehydrate', function (Component $component): void {
             if (!Livewire::isLivewireRequest()) {
                 return;
             }
@@ -114,51 +114,51 @@ class FilamentServiceProvider extends ServiceProvider
         SelectColumn::configureUsing(fn (SelectColumn $select) => $select->native(false));
 
         KeyValue::configureUsing(fn (KeyValue $keyValue) => $keyValue
-            ->addAction(function (Action $action) {
+            ->addAction(function (Action $action): void {
                 $action->tooltip(fn () => $action->getLabel());
                 $action->iconSize(IconSize::Large);
             })
-            ->deleteAction(function (Action $action) {
+            ->deleteAction(function (Action $action): void {
                 $action->tooltip(fn () => $action->getLabel());
                 $action->iconSize(IconSize::Large);
             })
-            ->reorderAction(function (Action $action) {
+            ->reorderAction(function (Action $action): void {
                 $action->tooltip(fn () => $action->getLabel());
                 $action->iconSize(IconSize::Large);
             })
         );
 
         Repeater::configureUsing(fn (Repeater $repeater) => $repeater
-            ->addAction(function (Action $action) {
+            ->addAction(function (Action $action): void {
                 $action->tooltip(fn () => $action->getLabel());
                 $action->iconSize(IconSize::Large);
             })
-            ->deleteAction(function (Action $action) {
+            ->deleteAction(function (Action $action): void {
                 $action->tooltip(fn () => $action->getLabel());
                 $action->iconSize(IconSize::Large);
             })
-            ->reorderAction(function (Action $action) {
+            ->reorderAction(function (Action $action): void {
                 $action->tooltip(fn () => $action->getLabel());
                 $action->iconSize(IconSize::Large);
             })
         );
 
-        ShowPasswordAction::configureUsing(function (ShowPasswordAction $action) {
+        ShowPasswordAction::configureUsing(function (ShowPasswordAction $action): void {
             $action->tooltip(fn () => $action->getLabel());
             $action->iconSize(IconSize::Large);
         });
 
-        HidePasswordAction::configureUsing(function (HidePasswordAction $action) {
+        HidePasswordAction::configureUsing(function (HidePasswordAction $action): void {
             $action->tooltip(fn () => $action->getLabel());
             $action->iconSize(IconSize::Large);
         });
 
-        CopyAction::configureUsing(function (CopyAction $action) {
+        CopyAction::configureUsing(function (CopyAction $action): void {
             $action->tooltip(fn () => $action->getLabel());
             $action->iconSize(IconSize::Large);
         });
 
-        DeleteAction::configureUsing(function (DeleteAction $action) {
+        DeleteAction::configureUsing(function (DeleteAction $action): void {
             $action->icon(TablerIcon::Trash);
             $action->tooltip(fn () => $action->getLabel());
             $action->hiddenLabel();
@@ -170,7 +170,7 @@ class FilamentServiceProvider extends ServiceProvider
             }
         });
 
-        CreateAction::configureUsing(function (CreateAction $action) {
+        CreateAction::configureUsing(function (CreateAction $action): void {
             $action->icon(TablerIcon::Plus);
             $action->tooltip(fn () => $action->getLabel());
             $action->hiddenLabel();
@@ -182,7 +182,7 @@ class FilamentServiceProvider extends ServiceProvider
             }
         });
 
-        EditAction::configureUsing(function (EditAction $action) {
+        EditAction::configureUsing(function (EditAction $action): void {
             $action->icon(TablerIcon::Pencil);
             $action->tooltip(fn () => $action->getLabel());
             $action->hiddenLabel();
@@ -194,7 +194,7 @@ class FilamentServiceProvider extends ServiceProvider
             }
         });
 
-        ViewAction::configureUsing(function (ViewAction $action) {
+        ViewAction::configureUsing(function (ViewAction $action): void {
             $action->icon(TablerIcon::Eye);
             $action->tooltip(fn () => $action->getLabel());
             $action->hiddenLabel();
@@ -206,7 +206,7 @@ class FilamentServiceProvider extends ServiceProvider
             }
         });
 
-        AssociateAction::configureUsing(function (AssociateAction $action) {
+        AssociateAction::configureUsing(function (AssociateAction $action): void {
             $action->icon(TablerIcon::Link);
             $action->tooltip(fn () => $action->getLabel());
             $action->hiddenLabel();
@@ -218,7 +218,7 @@ class FilamentServiceProvider extends ServiceProvider
             }
         });
 
-        DissociateAction::configureUsing(function (DissociateAction $action) {
+        DissociateAction::configureUsing(function (DissociateAction $action): void {
             $action->icon(TablerIcon::Unlink);
             $action->tooltip(fn () => $action->getLabel());
             $action->hiddenLabel();
@@ -230,7 +230,7 @@ class FilamentServiceProvider extends ServiceProvider
             }
         });
 
-        Action::configureUsing(function (Action $action) {
+        Action::configureUsing(function (Action $action): void {
             $action->iconSize(IconSize::Large);
 
             if (user()?->getCustomization(CustomizationKey::ButtonStyle)) {
@@ -274,7 +274,7 @@ class FilamentServiceProvider extends ServiceProvider
             }
         });
 
-        FileUpload::configureUsing(function (FileUpload $fileUpload) {
+        FileUpload::configureUsing(function (FileUpload $fileUpload): void {
             $fileUpload->preventFilePathTampering();
         });
 

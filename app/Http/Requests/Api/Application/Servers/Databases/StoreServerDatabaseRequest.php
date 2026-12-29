@@ -34,7 +34,7 @@ class StoreServerDatabaseRequest extends ApplicationApiRequest
                 'alpha_dash',
                 'min:1',
                 'max:48',
-                Rule::unique('databases')->where(function (Builder $query) use ($server) {
+                Rule::unique('databases')->where(function (Builder $query) use ($server): void {
                     $query->where('server_id', $server->id)->where('database', $this->databaseName());
                 }),
             ],

@@ -218,11 +218,11 @@ class UserResource extends Resource
                                 ->label(trans('admin/user.password_reset'))
                                 ->hidden(fn (string $operation) => $operation === 'create' || config('mail.default', 'log') === 'log')
                                 ->icon(TablerIcon::Send)
-                                ->action(function (User $user) {
+                                ->action(function (User $user): void {
                                     $status = Password::broker(Filament::getPanel('app')->getAuthPasswordBroker())->sendResetLink([
                                         'email' => $user->email,
                                     ],
-                                        function (User $user, string $token) {
+                                        function (User $user, string $token): void {
                                             $notification = new ResetPassword($token);
                                             $notification->url = Filament::getPanel('app')->getResetPasswordUrl($token, $user);
 
@@ -346,7 +346,7 @@ class UserResource extends Resource
                                     ->requiresConfirmation()
                                     ->color($color)
                                     ->disabled(fn () => !user()?->can('update', $user))
-                                    ->action(function ($livewire) use ($oauthService, $user, $name, $schema) {
+                                    ->action(function ($livewire) use ($oauthService, $user, $name, $schema): void {
                                         $oauthService->unlinkUser($user, $schema);
                                         $livewire->form->fill($user->attributesToArray());
                                         Notification::make()
@@ -376,7 +376,7 @@ class UserResource extends Resource
                         ->relationship('roles', 'name', fn (Builder $query) => $query->whereNot('id', Role::getRootAdmin()->id))
                         ->disableOptionWhen(fn ($value) => !user()?->isRootAdmin() && !user()?->holdsPermissionsOf(Role::whereKey($value)->get()))
                         // Checks the roles together, since leaving one out can lift a node limit
-                        ->rule(fn () => function (string $attribute, mixed $value, Closure $fail) {
+                        ->rule(fn () => function (string $attribute, mixed $value, Closure $fail): void {
                             if (!user()?->canGrantRoles(Role::whereKey($value)->get())) {
                                 $fail(trans('admin/user.roles_exceed_own_access'));
                             }
@@ -415,8 +415,8 @@ class UserResource extends Resource
                                 ->relationship('apiKeys')
                                 ->addable(false)
                                 ->itemLabel(fn ($state) => $state['identifier'])
-                                ->deleteAction(function (Action $action) {
-                                    $action->requiresConfirmation()->action(function (array $arguments, Repeater $component, ?User $user) {
+                                ->deleteAction(function (Action $action): void {
+                                    $action->requiresConfirmation()->action(function (array $arguments, Repeater $component, ?User $user): void {
                                         $items = $component->getState();
                                         $key = $items[$arguments['item']] ?? null;
 
@@ -463,8 +463,8 @@ class UserResource extends Resource
                                 ->relationship('sshKeys')
                                 ->addable(false)
                                 ->itemLabel(fn ($state) => $state['name'])
-                                ->deleteAction(function (Action $action) {
-                                    $action->requiresConfirmation()->action(function (array $arguments, Repeater $component, User $user) {
+                                ->deleteAction(function (Action $action): void {
+                                    $action->requiresConfirmation()->action(function (array $arguments, Repeater $component, User $user): void {
                                         $items = $component->getState();
                                         $key = $items[$arguments['item']];
 

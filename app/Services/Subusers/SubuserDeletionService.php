@@ -17,7 +17,7 @@ class SubuserDeletionService
             ->property('email', $subuser->user->email)
             ->property('revoked', true);
 
-        $log->transaction(function ($instance) use ($server, $subuser) {
+        $log->transaction(function ($instance) use ($server, $subuser): void {
             $subuser->delete();
 
             event(new SubUserRemoved($subuser->server, $subuser->user));

@@ -16,7 +16,7 @@ use Filament\Forms\Components\ToggleButtons;
 
 use function Pest\Livewire\livewire;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
 
     [$this->admin] = generateTestAccount();
@@ -27,7 +27,7 @@ afterEach(fn () => Filament::setCurrentPanel(null));
 
 // A single-select ToggleButtons that is not required renders as a toggle the user can click
 // again to clear, which sends null to closures that expect one of the options (e.g. swap_support).
-it('makes every editable single-select toggle required', function (string $page, ?Closure $record) {
+it('makes every editable single-select toggle required', function (string $page, ?Closure $record): void {
     $params = $record ? ['record' => $record()->getKey()] : [];
 
     // Settings disables every field when the environment file is not writable, as in CI.

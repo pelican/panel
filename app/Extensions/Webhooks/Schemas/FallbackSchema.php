@@ -28,7 +28,7 @@ class FallbackSchema extends RegularSchema
         }
 
         $payload = $webhookConfiguration->payload;
-        array_walk_recursive($payload, function (&$value) use ($webhookConfiguration, $eventData) {
+        array_walk_recursive($payload, function (&$value) use ($webhookConfiguration, $eventData): void {
             if (is_string($value)) {
                 $value = $webhookConfiguration->replaceVars($eventData, $value);
             }

@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Log;
  */
 function fakeS3Bucket(array $responses, array &$sent): void
 {
-    $mock = new MockHandler($responses, function () {}, function () {});
+    $mock = new MockHandler($responses, function (): void {}, function (): void {});
 
     app()->bind(S3Client::class, function ($app, array $parameters) use ($mock, &$sent) {
         $client = new S3Client($parameters['args']);
@@ -56,7 +56,7 @@ function noSuchUpload(): callable
     return fn (CommandInterface $command) => new S3Exception('The specified upload does not exist.', $command, ['code' => 'NoSuchUpload']);
 }
 
-it('aborts the multipart upload when deleting a backup that did not complete', function () {
+it('aborts the multipart upload when deleting a backup that did not complete', function (): void {
     $sent = [];
     fakeS3Bucket([new Result(), new Result()], $sent);
 
@@ -67,7 +67,7 @@ it('aborts the multipart upload when deleting a backup that did not complete', f
     expect($sent)->toBe(['AbortMultipartUpload', 'DeleteObject']);
 });
 
-it('treats an upload that no longer exists as aborted when deleting a backup', function () {
+it('treats an upload that no longer exists as aborted when deleting a backup', function (): void {
     $sent = [];
     fakeS3Bucket([noSuchUpload(), new Result()], $sent);
 
@@ -78,7 +78,7 @@ it('treats an upload that no longer exists as aborted when deleting a backup', f
     expect($sent)->toBe(['AbortMultipartUpload', 'DeleteObject']);
 });
 
-it('only deletes the object of a completed backup', function () {
+it('only deletes the object of a completed backup', function (): void {
     $sent = [];
     fakeS3Bucket([new Result()], $sent);
 
@@ -89,7 +89,7 @@ it('only deletes the object of a completed backup', function () {
     expect($sent)->toBe(['DeleteObject']);
 });
 
-it('aborts the earlier upload before starting a new one for the same backup', function () {
+it('aborts the earlier upload before starting a new one for the same backup', function (): void {
     $sent = [];
     fakeS3Bucket([new Result(), new Result(['UploadId' => 'upload-2'])], $sent);
 
@@ -100,7 +100,7 @@ it('aborts the earlier upload before starting a new one for the same backup', fu
     expect($sent)->toBe(['AbortMultipartUpload', 'CreateMultipartUpload']);
 });
 
-it('does not fail a backup report for an upload that was already aborted', function () {
+it('does not fail a backup report for an upload that was already aborted', function (): void {
     $sent = [];
     fakeS3Bucket([noSuchUpload()], $sent);
 
@@ -111,7 +111,7 @@ it('does not fail a backup report for an upload that was already aborted', funct
     expect($sent)->toBe(['AbortMultipartUpload']);
 });
 
-it('logs the upload of a backup it could not abort and still deletes the backup', function () {
+it('logs the upload of a backup it could not abort and still deletes the backup', function (): void {
     $sent = [];
     fakeS3Bucket([
         fn (CommandInterface $command) => new S3Exception('Access Denied', $command, ['code' => 'AccessDenied']),

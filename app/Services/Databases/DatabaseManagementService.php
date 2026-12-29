@@ -151,7 +151,7 @@ class DatabaseManagementService
     {
         $password = Utilities::randomStringWithSpecialCharacters(24);
 
-        $this->connection->transaction(function () use ($database, $password) {
+        $this->connection->transaction(function () use ($database, $password): void {
             $database->update([
                 'password' => $password,
             ]);

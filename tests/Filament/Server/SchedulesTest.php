@@ -14,7 +14,7 @@ use Filament\Facades\Filament;
 
 use function Pest\Livewire\livewire;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Filament::setCurrentPanel('server');
 
     /** @var User $user */
@@ -35,7 +35,7 @@ function scheduleCron(Schedule $schedule): string
     return implode(' ', [$schedule->cron_minute, $schedule->cron_hour, $schedule->cron_day_of_month, $schedule->cron_month, $schedule->cron_day_of_week]);
 }
 
-it('creates a schedule through each frequency', function (array $form, string $cron) {
+it('creates a schedule through each frequency', function (array $form, string $cron): void {
     livewire(CreateSchedule::class)
         ->fillForm(['name' => 'Test schedule', ...$form])
         ->call('create')
@@ -56,12 +56,12 @@ it('creates a schedule through each frequency', function (array $form, string $c
     'custom' => [['frequency' => ScheduleFrequency::Custom, 'cron_minute' => '0', 'cron_hour' => '9', 'cron_day_of_month' => '*', 'cron_month' => '*', 'cron_day_of_week' => '1-5'], '0 9 * * 1-5'],
 ]);
 
-it('keeps the default of every 5 minutes for a new schedule', function () {
+it('keeps the default of every 5 minutes for a new schedule', function (): void {
     livewire(CreateSchedule::class)
         ->assertSchemaStateSet(['frequency' => ScheduleFrequency::Minutes, 'interval_minutes' => 5]);
 });
 
-it('opens an existing schedule in the matching frequency', function (string $cron, array $state) {
+it('opens an existing schedule in the matching frequency', function (string $cron, array $state): void {
     [$minute, $hour, $dayOfMonth, $month, $dayOfWeek] = explode(' ', $cron);
 
     $schedule = Schedule::factory()->create([
@@ -104,7 +104,7 @@ it('opens an existing schedule in the matching frequency', function (string $cro
     'Sunday as both 0 and 7' => ['0 9 * * 0,7', ['frequency' => ScheduleFrequency::Weekly, 'days' => ['0'], 'time' => '09:00']],
 ]);
 
-it('reads every day of week the same way the cron parser runs it', function () {
+it('reads every day of week the same way the cron parser runs it', function (): void {
     $values = ['0,7', '7,0', '7-7,3', '5-7,1', '6-0,1'];
     foreach (range(0, 7) as $from) {
         $values[] = (string) $from;
@@ -132,7 +132,7 @@ it('reads every day of week the same way the cron parser runs it', function () {
     }
 });
 
-it('describes an existing schedule with Sunday as 0 or 7 and previews its next runs', function (string $dayOfWeek, string $summary, array $nextRuns) {
+it('describes an existing schedule with Sunday as 0 or 7 and previews its next runs', function (string $dayOfWeek, string $summary, array $nextRuns): void {
     $this->travelTo(Carbon::parse('2026-12-07 08:00', 'UTC'));
 
     $schedule = Schedule::factory()->create([
@@ -155,7 +155,7 @@ it('describes an existing schedule with Sunday as 0 or 7 and previews its next r
     '0,7' => ['0,7', 'Runs every week on Sunday at 9:00 AM.', ['Sun, Dec 13, 2026 9:00 AM', 'Sun, Dec 20, 2026 9:00 AM', 'Sun, Dec 27, 2026 9:00 AM']],
 ]);
 
-it('does not change the stored cron when an existing schedule is saved untouched', function (string $cron) {
+it('does not change the stored cron when an existing schedule is saved untouched', function (string $cron): void {
     [$minute, $hour, $dayOfMonth, $month, $dayOfWeek] = explode(' ', $cron);
 
     $schedule = Schedule::factory()->create([
@@ -185,7 +185,7 @@ it('does not change the stored cron when an existing schedule is saved untouched
     'Sunday as both 0 and 7' => '0 9 * * 0,7',
 ]);
 
-it('keeps the same days when only the time of a Sunday as 0 or 7 schedule changes', function (string $dayOfWeek, string $saved) {
+it('keeps the same days when only the time of a Sunday as 0 or 7 schedule changes', function (string $dayOfWeek, string $saved): void {
     $schedule = Schedule::factory()->create([
         'server_id' => $this->server->id,
         'cron_minute' => '0',
@@ -211,7 +211,7 @@ it('keeps the same days when only the time of a Sunday as 0 or 7 schedule change
     '0,7' => ['0,7', '0'],
 ]);
 
-it('rewrites the cron when an existing schedule switches frequency', function () {
+it('rewrites the cron when an existing schedule switches frequency', function (): void {
     $schedule = Schedule::factory()->create([
         'server_id' => $this->server->id,
         'cron_minute' => '*/5',
@@ -229,7 +229,7 @@ it('rewrites the cron when an existing schedule switches frequency', function ()
     expect(scheduleCron($schedule->refresh()))->toBe('15 23 * * *');
 });
 
-it('carries the current cron into custom mode', function () {
+it('carries the current cron into custom mode', function (): void {
     livewire(CreateSchedule::class)
         ->fillForm(['frequency' => ScheduleFrequency::Weekly, 'days' => ['1', '3'], 'time' => '06:00'])
         ->fillForm(['frequency' => ScheduleFrequency::Custom])
@@ -242,7 +242,7 @@ it('carries the current cron into custom mode', function () {
         ]);
 });
 
-it('rejects invalid custom cron fields', function (string $field, string $value) {
+it('rejects invalid custom cron fields', function (string $field, string $value): void {
     livewire(CreateSchedule::class)
         ->fillForm(['name' => 'Test schedule', 'frequency' => 'custom', $field => $value])
         ->call('create')
@@ -258,7 +258,7 @@ it('rejects invalid custom cron fields', function (string $field, string $value)
     'not cron syntax' => ['cron_minute', 'every'],
 ]);
 
-it('rejects invalid friendly fields', function (array $form, string $field) {
+it('rejects invalid friendly fields', function (array $form, string $field): void {
     livewire(CreateSchedule::class)
         ->fillForm(['name' => 'Test schedule', ...$form])
         ->call('create')
@@ -271,7 +271,7 @@ it('rejects invalid friendly fields', function (array $form, string $field) {
     'no days' => [['frequency' => ScheduleFrequency::Weekly, 'days' => []], 'days'],
 ]);
 
-it('describes the schedule in plain words', function (array $form, string $summary) {
+it('describes the schedule in plain words', function (array $form, string $summary): void {
     livewire(CreateSchedule::class)
         ->fillForm($form)
         ->assertSee($summary);
@@ -286,7 +286,7 @@ it('describes the schedule in plain words', function (array $form, string $summa
     'custom' => [['frequency' => ScheduleFrequency::Custom, 'cron_hour' => '*/2'], 'Runs on a custom cron schedule: */5 */2 * * *'],
 ]);
 
-it('flags an invalid custom cron field as soon as it changes', function () {
+it('flags an invalid custom cron field as soon as it changes', function (): void {
     livewire(CreateSchedule::class)
         ->fillForm(['frequency' => ScheduleFrequency::Custom, 'cron_hour' => '25'])
         ->assertHasFormErrors(['cron_hour'])
@@ -294,14 +294,14 @@ it('flags an invalid custom cron field as soon as it changes', function () {
         ->assertHasNoFormErrors(['cron_hour']);
 });
 
-it('opens the edit page after creating a schedule', function () {
+it('opens the edit page after creating a schedule', function (): void {
     livewire(CreateSchedule::class)
         ->fillForm(['name' => 'Redirected schedule', 'frequency' => ScheduleFrequency::Minutes, 'interval_minutes' => 5])
         ->call('create')
         ->assertRedirect(EditSchedule::getUrl(['record' => Schedule::query()->where('name', 'Redirected schedule')->sole()]));
 });
 
-it('opens the view page after creating a schedule the user may not edit', function () {
+it('opens the view page after creating a schedule the user may not edit', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::ScheduleRead, SubuserPermission::ScheduleCreate]);
     $this->actingAs($user);
     Filament::setTenant($server);

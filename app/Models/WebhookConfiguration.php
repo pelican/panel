@@ -114,11 +114,11 @@ class WebhookConfiguration extends Model
 
     private static function updateCache(Collection $eventList): void
     {
-        $eventList->each(function (string $event) {
+        $eventList->each(function (string $event): void {
             cache()->forget("webhooks.$event");
         });
 
-        $eventList->each(function (string $event) {
+        $eventList->each(function (string $event): void {
             cache()->forever("webhooks.$event", static::query()
                 ->where('scope', WebhookScope::Global)
                 ->whereJsonContains('events', $event)

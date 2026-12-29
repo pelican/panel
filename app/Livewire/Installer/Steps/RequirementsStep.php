@@ -40,7 +40,7 @@ class RequirementsStep
         return Step::make('requirements')
             ->label(trans('installer.requirements.title'))
             ->schema($fields)
-            ->afterValidation(function () use ($checks, $health) {
+            ->afterValidation(function () use ($checks, $health): void {
                 if ($health->hasFailures($checks)) {
                     Notification::make()
                         ->title(trans('installer.health.preflight_failed'))

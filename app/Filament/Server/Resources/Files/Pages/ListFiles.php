@@ -161,7 +161,7 @@ class ListFiles extends ListRecords
                                 ->default(fn (File $file) => $file->name)
                                 ->required(),
                         ])
-                        ->action(function ($data, File $file) {
+                        ->action(function ($data, File $file): void {
                             $files = [['to' => $data['name'], 'from' => $file->name]];
 
                             $this->getDaemonFileRepository()->renameFiles($this->path, $files);
@@ -186,7 +186,7 @@ class ListFiles extends ListRecords
                         ->label(trans('server/file.actions.copy.title'))
                         ->icon(TablerIcon::Copy)->iconSize(IconSize::Large)
                         ->visible(fn (File $file) => $file->is_file)
-                        ->action(function (File $file) {
+                        ->action(function (File $file): void {
                             $this->getDaemonFileRepository()->copyFile(join_paths($this->path, $file->name));
 
                             Activity::event('server:file.copy')
@@ -219,7 +219,7 @@ class ListFiles extends ListRecords
                             TextEntry::make('new_location')
                                 ->state(fn (Get $get, File $file) => resolve_path(join_paths($this->path, str_ends_with($get('location') ?? '/', '/') ? join_paths($get('location') ?? '/', $file->name) : $get('location') ?? '/'))),
                         ])
-                        ->action(function ($data, File $file) {
+                        ->action(function ($data, File $file): void {
                             $location = $data['location'];
                             $endsWithSlash = str_ends_with($location, '/');
                             $to = $endsWithSlash ? join_paths($location, $file->name) : $location;
@@ -293,7 +293,7 @@ class ListFiles extends ListRecords
                                     return $this->getPermissionsFromModeBit($mode);
                                 }),
                         ])
-                        ->action(function ($data, File $file) {
+                        ->action(function ($data, File $file): void {
                             $owner = (in_array('read', $data['owner']) ? 4 : 0) | (in_array('write', $data['owner']) ? 2 : 0) | (in_array('execute', $data['owner']) ? 1 : 0);
                             $group = (in_array('read', $data['group']) ? 4 : 0) | (in_array('write', $data['group']) ? 2 : 0) | (in_array('execute', $data['group']) ? 1 : 0);
                             $public = (in_array('read', $data['public']) ? 4 : 0) | (in_array('write', $data['public']) ? 2 : 0) | (in_array('execute', $data['public']) ? 1 : 0);
@@ -330,7 +330,7 @@ class ListFiles extends ListRecords
                                         ->columnSpan(1),
                                 ]),
                         ])
-                        ->action(function ($data, File $file) {
+                        ->action(function ($data, File $file): void {
                             $archive = $this->getDaemonFileRepository()->compressFiles($this->path, [$file->name], $data['name'], $data['extension']);
 
                             Activity::event('server:file.compress')
@@ -352,7 +352,7 @@ class ListFiles extends ListRecords
                         ->label(trans('server/file.actions.unarchive.title'))
                         ->icon(TablerIcon::Archive)->iconSize(IconSize::Large)
                         ->visible(fn (File $file) => $file->isArchive())
-                        ->action(function (File $file) {
+                        ->action(function (File $file): void {
                             $this->getDaemonFileRepository()->decompressFile($this->path, $file->name);
 
                             Activity::event('server:file.decompress')
@@ -372,7 +372,7 @@ class ListFiles extends ListRecords
                     ->authorize(fn () => user()?->can(SubuserPermission::FileDelete, $server))
                     ->requiresConfirmation()
                     ->modalHeading(fn (File $file) => trans('filament-actions::delete.single.modal.heading', ['label' => $file->name . ' ' . ($file->is_directory ? 'folder' : 'file')]))
-                    ->action(function (File $file) {
+                    ->action(function (File $file): void {
                         $this->deselectAllTableRecords();
                         $this->getDaemonFileRepository()->deleteFiles($this->path, [$file->name]);
 
@@ -399,7 +399,7 @@ class ListFiles extends ListRecords
                             TextEntry::make('new_location')
                                 ->state(fn (Get $get) => resolve_path('./' . join_paths($this->path, $get('location') ?? ''))),
                         ])
-                        ->action(function (Collection $files, $data) {
+                        ->action(function (Collection $files, $data): void {
                             $location = $data['location'];
 
                             $files = $files->map(fn ($file) => ['to' => join_paths($location, $file['name']), 'from' => $file['name']])->toArray();
@@ -440,7 +440,7 @@ class ListFiles extends ListRecords
                                         ->columnSpan(1),
                                 ]),
                         ])
-                        ->action(function ($data, Collection $files) {
+                        ->action(function ($data, Collection $files): void {
                             $files = $files->map(fn ($file) => $file['name'])->toArray();
 
                             $archive = $this->getDaemonFileRepository()->compressFiles($this->path, $files, $data['name'], $data['extension']);
@@ -462,7 +462,7 @@ class ListFiles extends ListRecords
                     DeleteBulkAction::make('fm_delete')
                         ->successNotificationTitle(null)
                         ->authorize(fn () => user()?->can(SubuserPermission::FileDelete, $server))
-                        ->action(function (Collection $files) {
+                        ->action(function (Collection $files): void {
                             $files = $files->map(fn ($file) => $file['name'])->toArray();
                             $this->getDaemonFileRepository()->deleteFiles($this->path, $files);
 
@@ -486,7 +486,7 @@ class ListFiles extends ListRecords
                     ->hiddenLabel()->icon(TablerIcon::FilePlus)
                     ->color('primary')
                     ->modalSubmitActionLabel(trans('server/file.actions.new_file.create'))
-                    ->action(function ($data) {
+                    ->action(function ($data): void {
                         $path = join_paths($this->path, $data['name']);
                         try {
                             $this->getDaemonFileRepository()->putContent($path, $data['editor'] ?? '');
@@ -527,7 +527,7 @@ class ListFiles extends ListRecords
                     ->hiddenLabel()->icon(TablerIcon::FolderPlus)
                     ->tooltip(trans('server/file.actions.new_folder.title'))
                     ->color('primary')
-                    ->action(function ($data) {
+                    ->action(function ($data): void {
                         try {
                             $this->getDaemonFileRepository()->createDirectory($data['name'], $this->path);
 
@@ -563,7 +563,7 @@ class ListFiles extends ListRecords
                     ->tooltip(trans('server/file.actions.upload.from_url'))
                     ->modalHeading(trans('server/file.actions.upload.from_url'))
                     ->color('success')
-                    ->action(function ($data) use ($server) {
+                    ->action(function ($data) use ($server): void {
                         static::throttle(ResourceLimit::FilePull, $server);
 
                         try {

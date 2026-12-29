@@ -234,12 +234,12 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
             return true;
         });
 
-        static::saving(function (self $user) {
+        static::saving(function (self $user): void {
             $user->username = str($user->username)->lower()->toString();
             $user->email = str($user->email)->lower()->toString();
         });
 
-        static::deleting(function (self $user) {
+        static::deleting(function (self $user): void {
             throw_if($user->servers()->count() > 0, new DisplayException(trans('exceptions.users.has_servers')));
 
             throw_if(request()->user()?->id === $user->id, new DisplayException(trans('exceptions.users.is_self')));
@@ -340,7 +340,7 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
         if ($this->canned('viewAny', Server::class)) {
             return Server::select('servers.*')
                 ->leftJoin('subusers', 'subusers.server_id', '=', 'servers.id')
-                ->where(function (Builder $builder) {
+                ->where(function (Builder $builder): void {
                     $builder->where('servers.owner_id', $this->id)->orWhere('subusers.user_id', $this->id)->orWhereIn('servers.node_id', $this->accessibleNodes()->pluck('id'));
                 })
                 ->distinct('servers.id');
@@ -357,7 +357,7 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
     {
         return Server::select('servers.*')
             ->leftJoin('subusers', 'subusers.server_id', '=', 'servers.id')
-            ->where(function (Builder $builder) {
+            ->where(function (Builder $builder): void {
                 $builder->where('servers.owner_id', $this->id)->orWhere('subusers.user_id', $this->id);
             })
             ->distinct('servers.id');
@@ -452,7 +452,7 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
 
     public function setCustomization(CustomizationKey $key, string|int|bool $value): void
     {
-        DB::transaction(function () use ($key, $value) {
+        DB::transaction(function () use ($key, $value): void {
             // Re-read the raw stored data under lock so concurrent updates to other
             // keys aren't lost, and merge into it rather than getCustomization(),
             // which mixes in enum defaults that don't all pass this model's

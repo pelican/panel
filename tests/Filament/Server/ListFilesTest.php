@@ -50,7 +50,7 @@ function listFilesWithArchive(array $permissions): array
     return [$page, $page->instance()->getTableRecords()->first(), $server];
 }
 
-it('waits for the deferred table load to list the directory on the node', function () {
+it('waits for the deferred table load to list the directory on the node', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::FileRead]);
 
     Http::fake(fn () => Http::response([]));
@@ -82,7 +82,7 @@ it('waits for the deferred table load to list the directory on the node', functi
     expect($listed->values()->all())->toBe(['/']);
 });
 
-it('does not let a subuser without file.create unarchive files', function () {
+it('does not let a subuser without file.create unarchive files', function (): void {
     [$page, $archive] = listFilesWithArchive([SubuserPermission::FileRead, SubuserPermission::FileArchive]);
 
     $page->assertActionHidden(TestAction::make('fm_unarchive')->table($archive));
@@ -90,7 +90,7 @@ it('does not let a subuser without file.create unarchive files', function () {
     Http::assertNotSent(fn (Request $request) => str($request->url())->contains('/files/decompress'));
 });
 
-it('lets a subuser with file.create unarchive files', function () {
+it('lets a subuser with file.create unarchive files', function (): void {
     [$page, $archive, $server] = listFilesWithArchive([SubuserPermission::FileRead, SubuserPermission::FileCreate]);
 
     $page
@@ -101,7 +101,7 @@ it('lets a subuser with file.create unarchive files', function () {
         && $request['file'] === 'world.zip');
 });
 
-it('tells the user when the node starts downloading a file from a url', function () {
+it('tells the user when the node starts downloading a file from a url', function (): void {
     [$user, $server] = generateTestAccount();
 
     Http::fake(['*' => Http::response([])]);
@@ -114,7 +114,7 @@ it('tells the user when the node starts downloading a file from a url', function
         ->assertNotified(trans('server/file.actions.upload.pull_started'));
 });
 
-it('shows the error of the node when it refuses to download a file from a url', function () {
+it('shows the error of the node when it refuses to download a file from a url', function (): void {
     [$user, $server] = generateTestAccount();
 
     Http::fake(fn (Request $request) => str($request->url())->contains('/files/pull')
@@ -135,7 +135,7 @@ it('shows the error of the node when it refuses to download a file from a url', 
     $this->assertDatabaseMissing('activity_logs', ['event' => 'server:file.pull']);
 });
 
-it('names the edited file in the page title', function () {
+it('names the edited file in the page title', function (): void {
     [$user, $server] = generateTestAccount();
 
     Http::fake(['*' => Http::response('hello')]);

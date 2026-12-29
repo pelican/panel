@@ -20,7 +20,7 @@ use Spatie\Permission\Models\Permission;
 
 use function Pest\Livewire\livewire;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
 
     [$this->admin] = generateTestAccount();
@@ -29,7 +29,7 @@ beforeEach(function () {
 });
 afterEach(fn () => Filament::setCurrentPanel(null));
 
-it('can create a user', function () {
+it('can create a user', function (): void {
     livewire(CreateUser::class)
         ->fillForm([
             'username' => 'newuser',
@@ -44,7 +44,7 @@ it('can create a user', function () {
     ]);
 });
 
-it('can create a user with a role', function () {
+it('can create a user with a role', function (): void {
     $role = Role::factory()->create(['name' => 'Support Staff', 'guard_name' => 'web']);
 
     livewire(CreateUser::class)
@@ -60,7 +60,7 @@ it('can create a user with a role', function () {
     expect($user->hasRole('Support Staff'))->toBeTrue();
 });
 
-it('validates required fields when creating a user', function () {
+it('validates required fields when creating a user', function (): void {
     livewire(CreateUser::class)
         ->fillForm(['username' => 'nomail'])
         ->call('create')
@@ -69,7 +69,7 @@ it('validates required fields when creating a user', function () {
     $this->assertDatabaseMissing('users', ['username' => 'nomail']);
 });
 
-it('can edit a user', function () {
+it('can edit a user', function (): void {
     $user = User::factory()->create();
 
     livewire(EditUser::class, ['record' => $user->getKey()])
@@ -80,7 +80,7 @@ it('can edit a user', function () {
     $this->assertDatabaseHas('users', ['id' => $user->id, 'username' => 'renameduser']);
 });
 
-it('can delete a user', function () {
+it('can delete a user', function (): void {
     $user = User::factory()->create();
 
     livewire(EditUser::class, ['record' => $user->getKey()])
@@ -89,7 +89,7 @@ it('can delete a user', function () {
     $this->assertDatabaseMissing('users', ['id' => $user->id]);
 });
 
-it('non root admin without permission cannot create users', function () {
+it('non root admin without permission cannot create users', function (): void {
     $role = Role::factory()->create(['name' => 'Egg Viewer', 'guard_name' => 'web']);
     // Egg permission is on purpose, we check the wrong permissions.
     $role->givePermissionTo(Permission::findOrCreate(RolePermissionModels::Egg->viewAny(), 'web'));
@@ -100,7 +100,7 @@ it('non root admin without permission cannot create users', function () {
     livewire(CreateUser::class)->assertForbidden();
 });
 
-it('only offers suspend all when the user has unsuspended servers', function () {
+it('only offers suspend all when the user has unsuspended servers', function (): void {
     [$user, $server] = generateTestAccount();
     $server->forceFill(['status' => ServerState::Suspended])->saveQuietly();
     createServerModel(); // Another user's unsuspended server.
@@ -110,7 +110,7 @@ it('only offers suspend all when the user has unsuspended servers', function () 
         ->assertActionVisible(TestAction::make('exclude_toggle_unsuspend')->table());
 });
 
-it('lists the servers a user owns or is a subuser of', function () {
+it('lists the servers a user owns or is a subuser of', function (): void {
     $user = User::factory()->create();
     $owned = createServerModel(['owner_id' => $user->id]);
     $shared = createServerModel();
@@ -127,7 +127,7 @@ it('lists the servers a user owns or is a subuser of', function () {
         ->assertTableColumnStateSet('access', trans('admin/user.subuser'), $shared);
 });
 
-it('hides servers on nodes a restricted admin cannot access', function () {
+it('hides servers on nodes a restricted admin cannot access', function (): void {
     $user = User::factory()->create();
     $visible = createServerModel(['owner_id' => $user->id]);
     $hiddenOwned = createServerModel(['owner_id' => $user->id]);
@@ -148,7 +148,7 @@ it('hides servers on nodes a restricted admin cannot access', function () {
         ->assertCanNotSeeTableRecords([$hiddenOwned, $hiddenShared]);
 });
 
-it('only suspends and unsuspends servers on nodes a restricted admin can access', function () {
+it('only suspends and unsuspends servers on nodes a restricted admin can access', function (): void {
     Http::fake();
 
     $user = User::factory()->create();
@@ -182,7 +182,7 @@ it('only suspends and unsuspends servers on nodes a restricted admin can access'
         ->and($otherSuspended->refresh()->isSuspended())->toBeTrue();
 });
 
-it('only lets admins who can update a user unlink their oauth', function () {
+it('only lets admins who can update a user unlink their oauth', function (): void {
     $user = User::factory()->create(['oauth' => ['discord' => '123456']]);
     $unlink = TestAction::make('oauth_discord')->schemaComponent('oauth');
 
@@ -213,7 +213,7 @@ it('only lets admins who can update a user unlink their oauth', function () {
     expect($user->refresh()->oauth)->toBeEmpty();
 });
 
-it('does not send activity ips on the user pages to admins who cannot see them', function (string $page) {
+it('does not send activity ips on the user pages to admins who cannot see them', function (string $page): void {
     $user = User::factory()->create();
     $log = Activity::event('user:api-key.delete')->actor($this->admin)->subject($user)->property('identifier', 'pacc_test')->log();
     ActivityLog::query()->whereKey($log->id)->update(['ip' => '203.0.113.77']);
@@ -234,7 +234,7 @@ it('does not send activity ips on the user pages to admins who cannot see them',
     expect($component->html())->not->toContain('203.0.113.77');
 })->with(['view' => ViewUser::class, 'edit' => EditUser::class]);
 
-it('can still save a user who has activity', function () {
+it('can still save a user who has activity', function (): void {
     $user = User::factory()->create();
     Activity::event('user:api-key.delete')->actor($this->admin)->subject($user)->property('identifier', 'pacc_test')->log();
 
@@ -246,7 +246,7 @@ it('can still save a user who has activity', function () {
     expect($user->refresh()->username)->toBe('renamedactive');
 });
 
-it('stops showing the activity table once access to the user is revoked', function () {
+it('stops showing the activity table once access to the user is revoked', function (): void {
     $user = User::factory()->create();
     $component = livewire(UserActivityTable::class, ['record' => $user, 'adminView' => true])->assertSuccessful();
 

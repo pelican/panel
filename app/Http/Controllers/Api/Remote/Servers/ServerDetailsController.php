@@ -103,7 +103,7 @@ class ServerDetailsController extends Controller
             ->where('status', ServerState::RestoringBackup)
             ->get();
 
-        $this->connection->transaction(function () use ($node, $servers) {
+        $this->connection->transaction(function () use ($node, $servers): void {
             /** @var Server $server */
             foreach ($servers as $server) {
                 /** @var ActivityLog|null $activity */

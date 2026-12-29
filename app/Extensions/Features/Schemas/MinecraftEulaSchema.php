@@ -43,7 +43,7 @@ class MinecraftEulaSchema implements FeatureSchemaInterface
             ->modalHeading(trans('server/feature.eula.heading'))
             ->modalDescription(new HtmlString(Blade::render(trans('server/feature.eula.description'))))
             ->modalSubmitActionLabel(trans('server/feature.eula.accept'))
-            ->action(function (DaemonFileRepository $fileRepository, DaemonServerRepository $serverRepository) {
+            ->action(function (DaemonFileRepository $fileRepository, DaemonServerRepository $serverRepository): void {
                 try {
                     /** @var Server $server */
                     $server = Filament::getTenant();

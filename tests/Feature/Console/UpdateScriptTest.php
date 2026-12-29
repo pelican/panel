@@ -43,7 +43,7 @@ switch ($argv[1] ?? '') {
 }
 PHP;
 
-beforeEach(function () {
+beforeEach(function (): void {
     if (PHP_OS_FAMILY === 'Windows') {
         $this->markTestSkipped('update.sh only runs on Linux');
     }
@@ -55,7 +55,7 @@ function fakeInstall(): array
     $base = "$root/panel";
     $release = "$base/storage/app/private/update/staging/release";
 
-    $put = function (string $path, string $contents) {
+    $put = function (string $path, string $contents): void {
         File::ensureDirectoryExists(dirname($path));
         File::put($path, $contents);
     };
@@ -128,7 +128,7 @@ function thingName(string $base): string
     return (string) (new PDO("sqlite:$base/database/database.sqlite"))->query('SELECT name FROM things')->fetchColumn();
 }
 
-it('swaps the release in without losing user data', function () {
+it('swaps the release in without losing user data', function (): void {
     [$root, $base, $state] = fakeInstall();
 
     try {
@@ -163,7 +163,7 @@ it('swaps the release in without losing user data', function () {
     }
 });
 
-it('rolls the code, database and plugin metadata back when a migration fails', function () {
+it('rolls the code, database and plugin metadata back when a migration fails', function (): void {
     [$root, $base, $state] = fakeInstall();
     touch("$root/fail-migrate");
 
@@ -192,7 +192,7 @@ it('rolls the code, database and plugin metadata back when a migration fails', f
     }
 });
 
-it('rolls back when the update is killed partway through', function () {
+it('rolls back when the update is killed partway through', function (): void {
     [$root, $base, $state] = fakeInstall();
     touch("$root/hang-migrate");
 
@@ -221,7 +221,7 @@ it('rolls back when the update is killed partway through', function () {
     }
 });
 
-it('gives up and brings the panel back up when the queue never goes idle', function () {
+it('gives up and brings the panel back up when the queue never goes idle', function (): void {
     [$root, $base, $state] = fakeInstall();
     // A live artisan that always reports a running job, and a short wait.
     File::put("$base/artisan", str_replace('echo "0\n";', 'echo "1\n";', FAKE_ARTISAN));

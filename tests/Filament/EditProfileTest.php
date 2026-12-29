@@ -15,11 +15,11 @@ use Illuminate\Support\Facades\Hash;
 
 use function Pest\Livewire\livewire;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Filament::setCurrentPanel('app');
 });
 
-it('renders the activity tab when the user has activity logs', function () {
+it('renders the activity tab when the user has activity logs', function (): void {
     /** @var User $user */
     $user = User::factory()->create();
 
@@ -39,7 +39,7 @@ it('renders the activity tab when the user has activity logs', function () {
         ->assertSuccessful();
 });
 
-it('hides admin activity on a server from the activity tab when the option is enabled', function (bool $hide) {
+it('hides admin activity on a server from the activity tab when the option is enabled', function (bool $hide): void {
     config()->set('activity.hide_admin_activity', $hide);
 
     /** @var User $user */
@@ -61,7 +61,7 @@ it('hides admin activity on a server from the activity tab when the option is en
     $hide ? $page->assertDontSee('hidden-staff') : $page->assertSee('hidden-staff');
 })->with([true, false]);
 
-it('cannot delete another user\'s api key by tampering with the repeater state', function () {
+it('cannot delete another user\'s api key by tampering with the repeater state', function (): void {
     /** @var User $user */
     $user = User::factory()->create();
     /** @var User $victim */
@@ -83,7 +83,7 @@ it('cannot delete another user\'s api key by tampering with the repeater state',
         ->and(ApiKey::query()->find($ownKey->id))->not->toBeNull();
 });
 
-it('cannot delete another user\'s ssh key by tampering with the repeater state', function () {
+it('cannot delete another user\'s ssh key by tampering with the repeater state', function (): void {
     /** @var User $user */
     $user = User::factory()->create();
     /** @var User $victim */
@@ -105,7 +105,7 @@ it('cannot delete another user\'s ssh key by tampering with the repeater state',
         ->and(UserSSHKey::query()->find($ownKey->id))->not->toBeNull();
 });
 
-it('deletes the user\'s own api key', function () {
+it('deletes the user\'s own api key', function (): void {
     /** @var User $user */
     $user = User::factory()->create();
     $key = ApiKey::factory()->create(['user_id' => $user->id, 'key_type' => ApiKey::TYPE_ACCOUNT]);
@@ -122,7 +122,7 @@ it('deletes the user\'s own api key', function () {
     expect(ApiKey::query()->find($key->id))->toBeNull();
 });
 
-it('lets a user delete their own account with their current password', function () {
+it('lets a user delete their own account with their current password', function (): void {
     /** @var User $user */
     $user = User::factory()->create(['password' => bcrypt('secret-password')]);
     $subuserServer = createServerModel();
@@ -139,7 +139,7 @@ it('lets a user delete their own account with their current password', function 
     $this->assertGuest();
 });
 
-it('does not delete the account with a wrong password', function () {
+it('does not delete the account with a wrong password', function (): void {
     /** @var User $user */
     $user = User::factory()->create(['password' => bcrypt('secret-password')]);
 
@@ -152,7 +152,7 @@ it('does not delete the account with a wrong password', function () {
     expect(User::query()->find($user->id))->not->toBeNull();
 });
 
-it('blocks account deletion while the user owns a server', function () {
+it('blocks account deletion while the user owns a server', function (): void {
     /** @var User $user */
     $user = User::factory()->create();
     createServerModel(['owner_id' => $user->id]);
@@ -163,7 +163,7 @@ it('blocks account deletion while the user owns a server', function () {
         ->assertActionDisabled('delete_account');
 });
 
-it('blocks account deletion for the last root admin', function () {
+it('blocks account deletion for the last root admin', function (): void {
     /** @var User $user */
     $user = User::factory()->create(['password' => bcrypt('secret-password')]);
     $user->syncRoles(Role::getRootAdmin());
@@ -176,7 +176,7 @@ it('blocks account deletion for the last root admin', function () {
     expect(User::query()->find($user->id))->not->toBeNull();
 });
 
-it('fills the button style toggle with one of its options and requires every toggle', function () {
+it('fills the button style toggle with one of its options and requires every toggle', function (): void {
     /** @var User $user */
     $user = User::factory()->create();
     $this->actingAs($user);
@@ -190,7 +190,7 @@ it('fills the button style toggle with one of its options and requires every tog
         ->and($toggles->reject->isRequired()->map->getName()->values()->all())->toBe([]);
 });
 
-it('creates an api key from the profile page', function () {
+it('creates an api key from the profile page', function (): void {
     /** @var User $user */
     $user = User::factory()->create();
     $this->actingAs($user);
@@ -206,7 +206,7 @@ it('creates an api key from the profile page', function () {
         ->and($key->allowed_ips)->toBe(['127.0.0.1', '10.0.0.0/8']);
 });
 
-it('applies the account api key limit on the profile page', function () {
+it('applies the account api key limit on the profile page', function (): void {
     /** @var User $user */
     $user = User::factory()->create();
     ApiKey::factory()->times(config('panel.api.key_limit'))->create(['user_id' => $user->id, 'key_type' => ApiKey::TYPE_ACCOUNT]);
@@ -220,7 +220,7 @@ it('applies the account api key limit on the profile page', function () {
     expect($user->apiKeys()->count())->toBe(config('panel.api.key_limit'));
 });
 
-it('rejects invalid allowed ips on the profile page', function (array $ips, string $error) {
+it('rejects invalid allowed ips on the profile page', function (array $ips, string $error): void {
     /** @var User $user */
     $user = User::factory()->create();
     $this->actingAs($user);
@@ -239,7 +239,7 @@ it('rejects invalid allowed ips on the profile page', function (array $ips, stri
     'too many' => [array_map(fn ($i) => "127.0.0.$i", range(0, 50)), 'data.allowed_ips'],
 ]);
 
-it('requires the current password to change the username, email or password', function (array $changes) {
+it('requires the current password to change the username, email or password', function (array $changes): void {
     /** @var User $user */
     $user = User::factory()->create(['password' => bcrypt('secret-password')]);
 
@@ -263,7 +263,7 @@ it('requires the current password to change the username, email or password', fu
     'password' => [['password' => 'new-password', 'passwordConfirmation' => 'new-password']],
 ]);
 
-it('tells OAuth users how to set a password when the current password is required', function (array $oauth, bool $hintShown) {
+it('tells OAuth users how to set a password when the current password is required', function (array $oauth, bool $hintShown): void {
     /** @var User $user */
     $user = User::factory()->create(['oauth' => $oauth]);
 
@@ -282,7 +282,7 @@ it('tells OAuth users how to set a password when the current password is require
     'password user' => [[], false],
 ]);
 
-it('changes the username, email and password with the current password', function () {
+it('changes the username, email and password with the current password', function (): void {
     /** @var User $user */
     $user = User::factory()->create(['password' => bcrypt('secret-password')]);
 
@@ -307,7 +307,7 @@ it('changes the username, email and password with the current password', functio
         ->and(Hash::check('new-password', $user->password))->toBeTrue();
 });
 
-it('saves other profile settings without the current password', function () {
+it('saves other profile settings without the current password', function (): void {
     /** @var User $user */
     $user = User::factory()->create(['password' => bcrypt('secret-password')]);
 
@@ -321,7 +321,7 @@ it('saves other profile settings without the current password', function () {
     expect($user->refresh()->timezone)->toBe('Europe/Berlin');
 });
 
-it('does not ask externally managed users for a password', function () {
+it('does not ask externally managed users for a password', function (): void {
     /** @var User $user */
     $user = User::factory()->create(['is_managed_externally' => true]);
 
@@ -336,7 +336,7 @@ it('does not ask externally managed users for a password', function () {
         ->and($user->email)->not->toBe('new@example.com');
 });
 
-it('logs username, email and password changes like the client api', function (array $changes, string $event, array $properties) {
+it('logs username, email and password changes like the client api', function (array $changes, string $event, array $properties): void {
     /** @var User $user */
     $user = User::factory()->create(['username' => 'old_username', 'email' => 'old@example.com', 'password' => bcrypt('secret-password')]);
 
@@ -361,7 +361,7 @@ it('logs username, email and password changes like the client api', function (ar
     'password' => [['password' => 'new-password', 'passwordConfirmation' => 'new-password'], 'user:account.password-changed', []],
 ]);
 
-it('does not log account changes when only other settings are saved', function () {
+it('does not log account changes when only other settings are saved', function (): void {
     /** @var User $user */
     $user = User::factory()->create();
 
@@ -375,7 +375,7 @@ it('does not log account changes when only other settings are saved', function (
     expect(ActivityLog::query()->where('event', 'like', 'user:account.%')->exists())->toBeFalse();
 });
 
-it('does not send the ip of another user\'s activity to the profile page', function () {
+it('does not send the ip of another user\'s activity to the profile page', function (): void {
     /** @var User $user */
     $user = User::factory()->create();
     $server = createServerModel();
@@ -393,7 +393,7 @@ it('does not send the ip of another user\'s activity to the profile page', funct
     expect($page->html())->not->toContain('203.0.113.77')->not->toContain('state-only@example.com');
 });
 
-it('still shows activity ips on the profile page to users who can see them', function () {
+it('still shows activity ips on the profile page to users who can see them', function (): void {
     /** @var User $user */
     $user = User::factory()->create();
     $user->syncRoles(Role::getRootAdmin());
@@ -410,7 +410,7 @@ it('still shows activity ips on the profile page to users who can see them', fun
         ->assertHasNoFormErrors();
 });
 
-it('pages through the activity on the profile page', function () {
+it('pages through the activity on the profile page', function (): void {
     /** @var User $user */
     $user = User::factory()->create();
     foreach (range(1, 12) as $i) {
@@ -428,14 +428,14 @@ it('pages through the activity on the profile page', function () {
         ->assertCanSeeTableRecords(ActivityLog::findMany($logs->skip(10)));
 });
 
-it('does not show another user\'s activity table', function (bool $adminView) {
+it('does not show another user\'s activity table', function (bool $adminView): void {
     $this->actingAs(User::factory()->create());
 
     livewire(UserActivityTable::class, ['record' => User::factory()->create(), 'adminView' => $adminView])
         ->assertForbidden();
 })->with([true, false]);
 
-it('searches and filters the activity on the profile page', function () {
+it('searches and filters the activity on the profile page', function (): void {
     /** @var User $user */
     $user = User::factory()->create(['username' => 'viewer']);
     /** @var User $other */
@@ -468,7 +468,7 @@ it('searches and filters the activity on the profile page', function () {
         ->assertCanNotSeeTableRecords([$created, $audit]);
 });
 
-it('searches the values displayed in the activity, but not the hidden ones', function () {
+it('searches the values displayed in the activity, but not the hidden ones', function (): void {
     /** @var User $user */
     $user = User::factory()->create(['username' => 'viewer']);
     $key = Activity::event('user:api-key.delete')->actor($user)->subject($user)->property(['identifier' => 'pacc_test', 'useragent' => 'SecretBrowser'])->log();
@@ -492,7 +492,7 @@ it('searches the values displayed in the activity, but not the hidden ones', fun
     }
 });
 
-it('searches the fallback text of activity that is not translated', function () {
+it('searches the fallback text of activity that is not translated', function (): void {
     /** @var User $user */
     $user = User::factory()->create(['username' => 'viewer', 'language' => 'xx']);
     $renamed = Activity::event('user:session.rename')->actor($user)->subject($user)->property(['old' => 'Laptop', 'new' => 'Workstation'])->log();
@@ -516,7 +516,7 @@ it('searches the fallback text of activity that is not translated', function () 
     $table->searchTable('Created new')->assertCountTableRecords(0);
 });
 
-it('shows users only their own ips in the activity on the profile page', function () {
+it('shows users only their own ips in the activity on the profile page', function (): void {
     /** @var User $user */
     $user = User::factory()->create();
     /** @var User $other */

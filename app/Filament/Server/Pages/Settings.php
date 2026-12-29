@@ -208,7 +208,7 @@ class Settings extends ServerFormPage
                             ->modalHeading(trans('server/setting.reinstall.modal'))
                             ->modalDescription(trans('server/setting.reinstall.modal_description'))
                             ->modalSubmitActionLabel(trans('server/setting.reinstall.yes'))
-                            ->action(function (Server $server, ReinstallServerService $reinstallService) {
+                            ->action(function (Server $server, ReinstallServerService $reinstallService): void {
                                 abort_unless(user()?->can(SubuserPermission::SettingsReinstall, $server), 403);
 
                                 try {

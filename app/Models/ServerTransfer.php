@@ -99,7 +99,7 @@ class ServerTransfer extends Model implements Validatable
      */
     public function markFailed(): void
     {
-        $this->getConnection()->transaction(function () {
+        $this->getConnection()->transaction(function (): void {
             $updated = static::query()->whereKey($this->id)->whereNull('successful')->update(['successful' => false]);
             $this->refresh();
 

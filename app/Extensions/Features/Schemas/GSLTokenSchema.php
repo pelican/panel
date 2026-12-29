@@ -51,7 +51,7 @@ class GSLTokenSchema implements FeatureSchemaInterface
 
     private function getServerVariable(Server $server): ?ServerVariable
     {
-        return $server->serverVariables()->whereHas('variable', function (Builder $query) {
+        return $server->serverVariables()->whereHas('variable', function (Builder $query): void {
             $query->where('env_variable', 'STEAM_ACC');
         })->first();
     }
@@ -80,7 +80,7 @@ class GSLTokenSchema implements FeatureSchemaInterface
                     // The value is stored as a string, so the egg's rules must not be checked against another type from the (client controlled) form state.
                     ->string()
                     ->rules([
-                        fn (): Closure => function (string $attribute, $value, Closure $fail) use ($serverVariable) {
+                        fn (): Closure => function (string $attribute, $value, Closure $fail) use ($serverVariable): void {
                             $validator = Validator::make(['validatorkey' => $value], [
                                 'validatorkey' => $serverVariable->variable->rules,
                             ]);
@@ -97,7 +97,7 @@ class GSLTokenSchema implements FeatureSchemaInterface
                     ->prefix(fn () => '{{' . $serverVariable->variable->env_variable . '}}')
                     ->helperText(fn () => empty($serverVariable->variable->description) ? '—' : $serverVariable->variable->description),
             ])
-            ->action(function (Action $action, array $data, DaemonServerRepository $serverRepository) use ($serverVariable) {
+            ->action(function (Action $action, array $data, DaemonServerRepository $serverRepository) use ($serverVariable): void {
                 /** @var Server $server */
                 $server = Filament::getTenant();
 

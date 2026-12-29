@@ -98,14 +98,14 @@ class Allocation extends Model
 
     protected static function booted(): void
     {
-        static::updating(function (self $allocation) {
+        static::updating(function (self $allocation): void {
             if (is_null($allocation->server_id)) {
                 $allocation->is_locked = false;
                 $allocation->show_port = true;
             }
         });
 
-        static::deleting(function (self $allocation) {
+        static::deleting(function (self $allocation): void {
             throw_if($allocation->server_id, new ServerUsingAllocationException(trans('exceptions.allocations.server_using')));
         });
     }

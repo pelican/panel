@@ -85,7 +85,7 @@ function tarGz(array $entries): string
     return gzencode($tar . str_repeat("\0", 1024));
 }
 
-it('exports only the variables users can see', function () {
+it('exports only the variables users can see', function (): void {
     [$server] = serverWithVariables();
 
     $config = app(ServerConfigExporterService::class)->handle($server);
@@ -102,7 +102,7 @@ it('exports only the variables users can see', function () {
         ->and($config['server'])->not->toHaveKeys(['owner_uuid', 'node_uuid']);
 });
 
-it('stores the configuration with a backup unless it is turned off', function () {
+it('stores the configuration with a backup unless it is turned off', function (): void {
     config(['backups.throttles.period' => 0]);
     BackupHost::factory()->create();
     $daemon = $this->mock(DaemonBackupRepository::class);
@@ -120,7 +120,7 @@ it('stores the configuration with a backup unless it is turned off', function ()
         ->and($without->pelican_config)->toBeNull();
 });
 
-it('turns a configuration into the create server form state', function () {
+it('turns a configuration into the create server form state', function (): void {
     [$server, $visible, $hidden] = serverWithVariables();
     $config = app(ServerConfigExporterService::class)->handle($server);
     $config = json_decode(json_encode($config), true);
@@ -139,7 +139,7 @@ it('turns a configuration into the create server form state', function () {
         ->and($state)->not->toHaveKeys(['owner_id', 'node_id']);
 });
 
-it('uses the egg defaults for a configuration without a startup command or image', function () {
+it('uses the egg defaults for a configuration without a startup command or image', function (): void {
     [$server] = serverWithVariables();
     $config = json_decode(json_encode(app(ServerConfigExporterService::class)->handle($server)), true);
     unset($config['startup'], $config['image']);
@@ -154,7 +154,7 @@ it('uses the egg defaults for a configuration without a startup command or image
         ->and($state['select_image'])->toBe(Arr::first($egg->docker_images));
 });
 
-it('keeps a startup command and image of 0 from the configuration', function () {
+it('keeps a startup command and image of 0 from the configuration', function (): void {
     [$server] = serverWithVariables();
     $config = json_decode(json_encode(app(ServerConfigExporterService::class)->handle($server)), true);
     $config['startup'] = '0';
@@ -169,7 +169,7 @@ it('keeps a startup command and image of 0 from the configuration', function () 
         ->and($state['select_image'])->toBe('ghcr.io/custom-image');
 });
 
-it('clears the startup command and image when neither the configuration nor the egg has one', function () {
+it('clears the startup command and image when neither the configuration nor the egg has one', function (): void {
     [$server] = serverWithVariables();
     $server->egg->update(['startup_commands' => [], 'docker_images' => []]);
     $config = json_decode(json_encode(app(ServerConfigExporterService::class)->handle($server)), true);
@@ -188,11 +188,11 @@ it('clears the startup command and image when neither the configuration nor the 
         ->and($state['select_image'])->toBe('ghcr.io/custom-image');
 });
 
-it('rejects configurations it does not understand', function () {
+it('rejects configurations it does not understand', function (): void {
     app(ServerConfigImporterService::class)->parse(['meta' => ['version' => 'PLCN_SRV_v999']]);
 })->throws(DisplayException::class);
 
-it('matches the original allocations when they are free', function () {
+it('matches the original allocations when they are free', function (): void {
     [$server] = serverWithVariables();
     $config = json_decode(json_encode(app(ServerConfigExporterService::class)->handle($server)), true);
     $node = $server->node;
@@ -214,7 +214,7 @@ it('matches the original allocations when they are free', function () {
         ->toBe(["$primary->ip:$primary->port", "$primary->ip:25570"]);
 });
 
-it('reads the configuration from the start of an archive', function () {
+it('reads the configuration from the start of an archive', function (): void {
     $resolver = app(BackupConfigResolver::class);
     $config = ['meta' => ['version' => ServerConfigExporterService::VERSION]];
 
@@ -229,7 +229,7 @@ it('reads the configuration from the start of an archive', function () {
         ->and($resolver->fromArchiveStart('not an archive'))->toBeNull();
 });
 
-it('keeps finished backups when deleting a server if asked', function () {
+it('keeps finished backups when deleting a server if asked', function (): void {
     $host = BackupHost::factory()->create();
     [$server] = serverWithVariables();
     $kept = Backup::factory()->create([
@@ -259,7 +259,7 @@ it('keeps finished backups when deleting a server if asked', function () {
         ->and(Backup::query()->orphaned()->pluck('id')->all())->toBe([$kept->id]);
 });
 
-it('deletes backups with the server by default', function () {
+it('deletes backups with the server by default', function (): void {
     $host = BackupHost::factory()->create();
     [$server] = serverWithVariables();
     $backup = Backup::factory()->create(['server_id' => $server->id, 'server_uuid' => $server->uuid, 'backup_host_id' => $host->id]);
@@ -273,7 +273,7 @@ it('deletes backups with the server by default', function () {
     expect(Backup::query()->find($backup->id))->toBeNull();
 });
 
-it('restores a backup from the same node into a new server', function () {
+it('restores a backup from the same node into a new server', function (): void {
     $host = BackupHost::factory()->create();
     [$old] = serverWithVariables();
     $backup = Backup::factory()->create(['server_id' => null, 'server_uuid' => $old->uuid, 'node_id' => $old->node_id, 'backup_host_id' => $host->id]);
@@ -304,7 +304,7 @@ it('restores a backup from the same node into a new server', function () {
         ->toContain(trans('admin/backup.restore.completed_title', ['server' => $new->name]));
 });
 
-it('downloads a wings backup from its node when restoring on another node', function () {
+it('downloads a wings backup from its node when restoring on another node', function (): void {
     $host = BackupHost::factory()->create();
     [$old] = serverWithVariables();
     $backup = Backup::factory()->create(['server_id' => $old->id, 'server_uuid' => $old->uuid, 'node_id' => $old->node_id, 'backup_host_id' => $host->id]);
@@ -320,7 +320,7 @@ it('downloads a wings backup from its node when restoring on another node', func
     $service->start($service->create($new, RestoreSource::backup($backup), false));
 });
 
-it('restores from a link using the restore identifier', function () {
+it('restores from a link using the restore identifier', function (): void {
     $new = createServerModel();
 
     $daemon = $this->mock(DaemonBackupRepository::class);
@@ -339,7 +339,7 @@ it('restores from a link using the restore identifier', function () {
         ->and($new->refresh()->status)->toBeNull();
 });
 
-it('keeps reports of two restores of the same backup on one node apart', function () {
+it('keeps reports of two restores of the same backup on one node apart', function (): void {
     $host = BackupHost::factory()->create();
     [$old] = serverWithVariables();
     $backup = Backup::factory()->create(['server_id' => null, 'server_uuid' => $old->uuid, 'node_id' => $old->node_id, 'backup_host_id' => $host->id]);
@@ -363,7 +363,7 @@ it('keeps reports of two restores of the same backup on one node apart', functio
         ->and($service->findRunning($secondRestore->uuid, $old->node)?->id)->toBe($secondRestore->id);
 });
 
-it('starts a restore only once', function () {
+it('starts a restore only once', function (): void {
     $new = createServerModel();
 
     $daemon = $this->mock(DaemonBackupRepository::class);
@@ -378,7 +378,7 @@ it('starts a restore only once', function () {
     expect($restore->refresh()->status)->toBe(ServerRestore::STATUS_RUNNING);
 });
 
-it('keeps a server suspended during its restore suspended and stopped', function () {
+it('keeps a server suspended during its restore suspended and stopped', function (): void {
     $new = createServerModel(['status' => null]);
 
     $daemon = $this->mock(DaemonBackupRepository::class);
@@ -397,7 +397,7 @@ it('keeps a server suspended during its restore suspended and stopped', function
         ->and($restore->refresh()->status)->toBe(ServerRestore::STATUS_COMPLETED);
 });
 
-it('accepts configurations with empty lists and pinning to cpu 0', function () {
+it('accepts configurations with empty lists and pinning to cpu 0', function (): void {
     [$server] = serverWithVariables();
     $config = json_decode(json_encode(app(ServerConfigExporterService::class)->handle($server)), true);
     $config['variables'] = null;
@@ -414,7 +414,7 @@ it('accepts configurations with empty lists and pinning to cpu 0', function () {
         ->and($importer->matchAllocations($parsed, $server->node)['missing'])->toHaveCount(1);
 });
 
-it('only inflates as much of an archive as the configuration needs', function () {
+it('only inflates as much of an archive as the configuration needs', function (): void {
     $resolver = app(BackupConfigResolver::class);
     $config = ['meta' => ['version' => ServerConfigExporterService::VERSION]];
 
@@ -428,7 +428,7 @@ it('only inflates as much of an archive as the configuration needs', function ()
         ->and(memory_get_peak_usage() - $before)->toBeLessThan(16 * 1024 * 1024);
 });
 
-it('does not fetch links to internal addresses', function () {
+it('does not fetch links to internal addresses', function (): void {
     Http::fake();
     $resolver = app(BackupConfigResolver::class);
 
@@ -440,7 +440,7 @@ it('does not fetch links to internal addresses', function () {
     Http::assertNothingSent();
 });
 
-it('follows redirects of a link to read its configuration', function () {
+it('follows redirects of a link to read its configuration', function (): void {
     $config = ['meta' => ['version' => ServerConfigExporterService::VERSION], 'server' => ['name' => 'from-a-release']];
     Http::fake([
         'https://93.184.215.14/download/backup.tar.gz' => Http::response('', 302, ['Location' => 'https://1.1.1.1/assets/backup.tar.gz?sig=1']),
@@ -451,7 +451,7 @@ it('follows redirects of a link to read its configuration', function () {
         ->toBe($config);
 });
 
-it('does not follow a redirect of a link to an internal address', function () {
+it('does not follow a redirect of a link to an internal address', function (): void {
     Http::fake([
         'https://93.184.215.14/*' => Http::response('', 302, ['Location' => 'http://10.0.0.5/backup.tar.gz']),
         '*' => Http::response('should not be requested'),
@@ -462,7 +462,7 @@ it('does not follow a redirect of a link to an internal address', function () {
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '10.0.0.5'));
 });
 
-it('gives up on a link that redirects to a location that is not a link', function () {
+it('gives up on a link that redirects to a location that is not a link', function (): void {
     Http::fake(['*' => Http::response('', 302, ['Location' => 'http:///x'])]);
 
     expect(app(BackupConfigResolver::class)->resolve(RestoreSource::url('https://93.184.215.14/backup.tar.gz')))->toBeNull();
@@ -470,7 +470,7 @@ it('gives up on a link that redirects to a location that is not a link', functio
     Http::assertSentCount(1);
 });
 
-it('gives up on a link after a few redirects', function () {
+it('gives up on a link after a few redirects', function (): void {
     Http::fake(['*' => Http::response('', 302, ['Location' => 'https://93.184.215.14/again'])]);
 
     expect(app(BackupConfigResolver::class)->resolve(RestoreSource::url('https://93.184.215.14/start')))->toBeNull();
@@ -478,25 +478,25 @@ it('gives up on a link after a few redirects', function () {
     Http::assertSentCount(BackupConfigResolver::MAX_REDIRECTS + 1);
 });
 
-it('keeps the exact S3 object key, including a leading slash', function () {
+it('keeps the exact S3 object key, including a leading slash', function (): void {
     $host = BackupHost::factory()->create(['schema' => 's3']);
 
     expect(RestoreSource::s3($host, ' /snapshots/server.tar.gz ')->key)->toBe('/snapshots/server.tar.gz')
         ->and(RestoreSource::fromArray(RestoreSource::s3($host, '/snapshots/server.tar.gz')->toArray())->key)->toBe('/snapshots/server.tar.gz');
 });
 
-it('only accepts http links as a restore source', function () {
+it('only accepts http links as a restore source', function (): void {
     RestoreSource::url('file:///etc/passwd');
 })->throws(InvalidArgumentException::class);
 
-it('lets only administrators who can create servers see all backups', function () {
+it('lets only administrators who can create servers see all backups', function (): void {
     $policy = new BackupPolicy();
 
     expect($policy->viewAny(User::factory()->create()))->toBeFalse()
         ->and($policy->create(User::factory()->create()))->toBeFalse();
 });
 
-it('still deletes backups with a server deleted outside the deletion service', function () {
+it('still deletes backups with a server deleted outside the deletion service', function (): void {
     $host = BackupHost::factory()->create();
     [$server] = serverWithVariables();
     $backup = Backup::factory()->create(['server_id' => $server->id, 'server_uuid' => $server->uuid, 'backup_host_id' => $host->id]);
@@ -507,7 +507,7 @@ it('still deletes backups with a server deleted outside the deletion service', f
     expect(Backup::query()->find($backup->id))->toBeNull();
 });
 
-it('does not restore a backup in place while it is restored into a new server on the same node', function () {
+it('does not restore a backup in place while it is restored into a new server on the same node', function (): void {
     $host = BackupHost::factory()->create();
     [$server] = serverWithVariables();
     $server->update(['status' => null]);
@@ -531,7 +531,7 @@ it('does not restore a backup in place while it is restored into a new server on
     expect($server->refresh()->status)->toBeNull();
 });
 
-it('fills in the server and node of existing backups when migrating', function () {
+it('fills in the server and node of existing backups when migrating', function (): void {
     $host = BackupHost::factory()->create();
     [$server] = serverWithVariables();
     $backup = Backup::factory()->create(['server_id' => $server->id, 'backup_host_id' => $host->id]);
@@ -544,7 +544,7 @@ it('fills in the server and node of existing backups when migrating', function (
         ->and($backup->node_id)->toBe($server->node_id);
 });
 
-it('holds the backup restore lock while an in-place restore starts', function () {
+it('holds the backup restore lock while an in-place restore starts', function (): void {
     $host = BackupHost::factory()->create();
     [$server] = serverWithVariables();
     $server->update(['status' => null]);
@@ -567,7 +567,7 @@ it('holds the backup restore lock while an in-place restore starts', function ()
         ->and(Cache::lock("backup-restore:$backup->uuid")->get())->toBeTrue();
 });
 
-it('holds the backup restore lock while a new-server restore records how the node reports it', function () {
+it('holds the backup restore lock while a new-server restore records how the node reports it', function (): void {
     $host = BackupHost::factory()->create();
     [$old] = serverWithVariables();
     $backup = Backup::factory()->create(['server_id' => null, 'server_uuid' => $old->uuid, 'node_id' => $old->node_id, 'backup_host_id' => $host->id]);
@@ -581,7 +581,7 @@ it('holds the backup restore lock while a new-server restore records how the nod
     $restore = $service->create($new, RestoreSource::backup($backup), false);
 
     $lockedWhileRecorded = null;
-    ServerRestore::updating(function (ServerRestore $model) use ($backup, &$lockedWhileRecorded) {
+    ServerRestore::updating(function (ServerRestore $model) use ($backup, &$lockedWhileRecorded): void {
         if ($model->isDirty('callback_uuid')) {
             $lockedWhileRecorded = !Cache::lock("backup-restore:$backup->uuid")->get();
         }
@@ -593,7 +593,7 @@ it('holds the backup restore lock while a new-server restore records how the nod
         ->and($restore->refresh()->callback_uuid)->toBe($backup->uuid);
 });
 
-it('holds the backup restore lock for longer than the longest daemon request', function () {
+it('holds the backup restore lock for longer than the longest daemon request', function (): void {
     config(['panel.guzzle.timeout' => 60, 'panel.guzzle.connect_timeout' => 60]);
 
     expect(app(ServerRestoreService::class)->lockSeconds())->toBe(180);

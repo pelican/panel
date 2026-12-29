@@ -5,12 +5,12 @@ use App\Models\Plugin;
 use App\Services\Helpers\PluginService;
 use Illuminate\Support\Facades\File;
 
-afterEach(function () {
+afterEach(function (): void {
     File::deleteDirectory(plugin_path('test-loader-crash'));
     Plugin::refreshRows();
 });
 
-it('keeps a plugin crashed when the loader catches its boot error', function () {
+it('keeps a plugin crashed when the loader catches its boot error', function (): void {
     File::ensureDirectoryExists(plugin_path('test-loader-crash', 'config'));
     File::put(plugin_path('test-loader-crash', 'plugin.json'), json_encode([
         'id' => 'test-loader-crash',

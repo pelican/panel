@@ -145,11 +145,11 @@ class ActivityLog extends Model implements HasIcon, HasLabel
         $members = $server->subusers()->pluck('user_id')->merge([$server->owner_id]);
 
         return $builder->select('activity_logs.*')
-            ->leftJoin('users', function (JoinClause $join) {
+            ->leftJoin('users', function (JoinClause $join): void {
                 $join->on('users.id', 'activity_logs.actor_id')
                     ->where('activity_logs.actor_type', (new User())->getMorphClass());
             })
-            ->where(function (Builder $builder) use ($members) {
+            ->where(function (Builder $builder) use ($members): void {
                 $builder->whereNull('users.id')
                     ->orWhereNotIn('users.id', User::whereHas('roles')->select('id'))
                     ->orWhereIn('users.id', $members);
@@ -184,7 +184,7 @@ class ActivityLog extends Model implements HasIcon, HasLabel
     {
         parent::boot();
 
-        static::creating(function (self $model) {
+        static::creating(function (self $model): void {
             $model->timestamp = Carbon::now();
         });
 

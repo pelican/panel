@@ -44,31 +44,31 @@ class MultiFieldServerFilter implements Filter
                 // Without the allocation.read permission only the primary allocation of a server is
                 // returned to the user, so the other ones must not be searchable either. This mirrors
                 // User::hasPermission(): owner, admin that can update the server or subuser permission.
-                ->where(function (Builder $builder) {
+                ->where(function (Builder $builder): void {
                     $builder->whereColumn('allocations.id', 'servers.allocation_id')
                         ->orWhere('servers.owner_id', $this->user->id)
                         ->orWhereIn('servers.id', Subuser::query()->select('server_id')
                             ->where('user_id', $this->user->id)
                             ->whereJsonContains('permissions', SubuserPermission::AllocationRead->value))
-                        ->when($this->user->can('update server'), function (Builder $builder) {
+                        ->when($this->user->can('update server'), function (Builder $builder): void {
                             $builder->orWhereIn('servers.node_id', $this->user->accessibleNodes()->pluck('id'));
                         });
                 })
-                ->where(function (Builder $builder) use ($value) {
+                ->where(function (Builder $builder) use ($value): void {
                     $parts = explode(':', $value);
 
                     $builder->when(
                         !Str::startsWith($value, ':'),
                         // When the string does not start with a ":" it means we're looking for an IP or IP:Port
                         // combo, so use a query to handle that.
-                        function (Builder $builder) use ($parts) {
+                        function (Builder $builder) use ($parts): void {
                             $builder->orWhere('allocations.ip', $parts[0]);
                             if (!is_null($parts[1] ?? null)) {
                                 $builder->where('allocations.port', 'LIKE', "{$parts[1]}%");
                             }
                         },
                         // Otherwise, just try to search for that specific port in the allocations.
-                        function (Builder $builder) use ($value) {
+                        function (Builder $builder) use ($value): void {
                             $builder->orWhere('allocations.port', 'LIKE', substr($value, 1) . '%');
                         }
                     );
@@ -79,7 +79,7 @@ class MultiFieldServerFilter implements Filter
         }
 
         $query
-            ->where(function (Builder $builder) use ($value) {
+            ->where(function (Builder $builder) use ($value): void {
                 $builder->where('servers.uuid', $value)
                     ->orWhere('servers.uuid', 'LIKE', "$value%")
                     ->orWhere('servers.uuid_short', $value)

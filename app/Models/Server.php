@@ -218,7 +218,7 @@ class Server extends Model implements HasAvatar, Validatable
 
     protected static function booted(): void
     {
-        static::saved(function (self $server) {
+        static::saved(function (self $server): void {
             $subuser = $server->subusers()->where('user_id', $server->owner_id)->first();
             if ($subuser) {
                 // @phpstan-ignore myCustomRules.forbiddenGlobalFunctions
@@ -257,7 +257,7 @@ class Server extends Model implements HasAvatar, Validatable
      */
     public function releaseAllocations(array $ids, bool $keepOne = false): void
     {
-        DB::transaction(function () use ($ids, $keepOne) {
+        DB::transaction(function () use ($ids, $keepOne): void {
             // Lock the server row so concurrent releases see each other's primary changes.
             $this->allocation_id = static::query()->whereKey($this->id)->lockForUpdate()->value('allocation_id');
 
@@ -366,7 +366,7 @@ class Server extends Model implements HasAvatar, Validatable
     {
         return $this->hasMany(EggVariable::class, 'egg_id', 'egg_id')
             ->select(['egg_variables.*', 'server_variables.variable_value as server_value'])
-            ->leftJoin('server_variables', function (JoinClause $join) {
+            ->leftJoin('server_variables', function (JoinClause $join): void {
                 // Don't forget to join against the server ID as well since the way we're using this relationship
                 // would actually return all the variables and their values for _all_ servers using that egg,
                 // rather than only the server for this model. This also means it can't be eager loaded,

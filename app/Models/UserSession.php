@@ -187,7 +187,7 @@ class UserSession extends Model
     {
         $days = static::inactivityDays();
 
-        return static::query()->where(function (Builder $query) use ($days) {
+        return static::query()->where(function (Builder $query) use ($days): void {
             if ($days) {
                 $query->where('last_active_at', '<=', now()->subDays($days));
             }

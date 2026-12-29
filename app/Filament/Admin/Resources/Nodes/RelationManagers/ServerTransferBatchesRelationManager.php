@@ -95,7 +95,7 @@ class ServerTransferBatchesRelationManager extends RelationManager
                     ->modalDescription(trans('admin/node.transfer_batch.cancel_help'))
                     ->authorize(fn () => user()?->can('update server') && user()->canTarget($this->getOwnerRecord()))
                     ->visible(fn (ServerTransferBatch $batch) => !$this->isReadOnly() && $batch->status === ServerTransferBatchStatus::Running)
-                    ->action(function (ServerTransferBatch $batch, ServerTransferBatchService $service) {
+                    ->action(function (ServerTransferBatch $batch, ServerTransferBatchService $service): void {
                         try {
                             $isDone = $service->cancel($batch);
                         } catch (LockTimeoutException) {

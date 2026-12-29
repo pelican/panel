@@ -6,12 +6,12 @@ use App\Services\Helpers\SoftwareVersionService;
 use Illuminate\Support\Facades\Http;
 use Spatie\Health\Enums\Status;
 
-beforeEach(function () {
+beforeEach(function (): void {
     cache()->flush();
     config()->set('panel.wings.min_version', '1.0.0');
 });
 
-it('checks wings compatibility against the configured minimum', function (string $version, bool $expected) {
+it('checks wings compatibility against the configured minimum', function (string $version, bool $expected): void {
     expect(app(SoftwareVersionService::class)->isCompatibleWings($version))->toBe($expected);
 })->with([
     'develop' => ['develop', true],
@@ -27,14 +27,14 @@ it('checks wings compatibility against the configured minimum', function (string
     'older' => ['0.9.0', false],
 ]);
 
-it('honours a config override of the minimum', function () {
+it('honours a config override of the minimum', function (): void {
     config()->set('panel.wings.min_version', '1.2.0');
 
     expect(app(SoftwareVersionService::class)->isCompatibleWings('1.1.9'))->toBeFalse()
         ->and(app(SoftwareVersionService::class)->isCompatibleWings('1.2.0'))->toBeTrue();
 });
 
-it('compares prereleases fully when the minimum is a prerelease', function (string $version, bool $expected) {
+it('compares prereleases fully when the minimum is a prerelease', function (string $version, bool $expected): void {
     config()->set('panel.wings.min_version', '1.0.0-rc.3');
 
     expect(app(SoftwareVersionService::class)->isCompatibleWings($version))->toBe($expected);
@@ -44,7 +44,7 @@ it('compares prereleases fully when the minimum is a prerelease', function (stri
     'final release' => ['1.0.0', true],
 ]);
 
-it('reports node versions by compatibility', function (array $versions, string $status) {
+it('reports node versions by compatibility', function (array $versions, string $status): void {
     $fakes = ['api.github.com/*' => Http::response(['tag_name' => 'v1.1.0'])];
 
     foreach ($versions as $version) {

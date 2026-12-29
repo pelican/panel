@@ -34,7 +34,7 @@ class ExportScheduleAction extends Action
 
         $this->authorize(fn () => user()?->can(SubuserPermission::ScheduleRead, $server));
 
-        $this->action(fn (ScheduleExporterService $service, Schedule $schedule) => response()->streamDownload(function () use ($service, $schedule) {
+        $this->action(fn (ScheduleExporterService $service, Schedule $schedule) => response()->streamDownload(function () use ($service, $schedule): void {
             echo $service->handle($schedule);
         }, 'schedule-' . str($schedule->name)->kebab()->lower()->trim() . '.json', [
             'Content-Type' => 'application/json',

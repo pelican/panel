@@ -98,7 +98,7 @@ class AllocationResource extends Resource
                     ->label(trans('server/network.delete'))
                     ->hiddenLabel()
                     ->tooltip(trans('server/network.delete'))
-                    ->action(function (Allocation $allocation) use ($server) {
+                    ->action(function (Allocation $allocation) use ($server): void {
                         $server->releaseAllocations([$allocation->id], keepOne: true);
 
                         Activity::event('server:allocation.delete')
@@ -120,7 +120,7 @@ class AllocationResource extends Resource
                     ->hidden(fn () => !config('panel.client_features.allocations.enabled'))
                     ->disabled(fn () => $server->allocation === null || $server->allocations()->count() >= $server->allocation_limit)
                     ->color(fn () => $server->allocation === null || $server->allocations()->count() >= $server->allocation_limit ? 'danger' : 'primary')
-                    ->action(function (FindAssignableAllocationService $service) use ($server) {
+                    ->action(function (FindAssignableAllocationService $service) use ($server): void {
                         static::throttle(ResourceLimit::AllocationCreate, $server);
 
                         $allocation = $service->handle($server);

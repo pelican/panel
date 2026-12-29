@@ -9,7 +9,7 @@ use App\Services\Servers\TransferServerService;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
-it('stores the selected backup uuids on the transfer and forwards them to wings', function () {
+it('stores the selected backup uuids on the transfer and forwards them to wings', function (): void {
     Http::fake();
 
     $server = createServerModel();

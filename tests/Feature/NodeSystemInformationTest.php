@@ -4,7 +4,7 @@ use App\Models\Node;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 
-it('only keeps a failed system information lookup for a few seconds', function () {
+it('only keeps a failed system information lookup for a few seconds', function (): void {
     $node = Node::factory()->create();
     $up = false;
 
@@ -28,7 +28,7 @@ it('only keeps a failed system information lookup for a few seconds', function (
     expect($node->systemInformation())->toMatchArray(['version' => '1.0.0']);
 });
 
-it('does not keep a failed lookup longer when it is read again', function () {
+it('does not keep a failed lookup longer when it is read again', function (): void {
     $node = Node::factory()->create();
     $up = false;
 

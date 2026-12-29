@@ -92,7 +92,7 @@ class UpdateCommand extends Command
         try {
             // The confirmations above take time, another update may have been queued or failed to roll back since the
             // preflight.
-            $updateService->whileLaunching(function () use ($updateService, $target, $secret, $forcePlugins, $skipBackup) {
+            $updateService->whileLaunching(function () use ($updateService, $target, $secret, $forcePlugins, $skipBackup): void {
                 $updateService->ensureCanQueue();
                 $updateService->queue((string) $target, $secret, $forcePlugins, $skipBackup, null);
             });

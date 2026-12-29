@@ -27,7 +27,7 @@ function eggRole(string $name, array $abilities): Role
     return $role;
 }
 
-it('lets a user with view permission open the view page', function () {
+it('lets a user with view permission open the view page', function (): void {
     $egg = Egg::factory()->create();
 
     [$user] = generateTestAccount([]);
@@ -41,7 +41,7 @@ it('lets a user with view permission open the view page', function () {
         ->assertSuccessful();
 });
 
-it('forbids the view page without view permission', function () {
+it('forbids the view page without view permission', function (): void {
     $egg = Egg::factory()->create();
 
     [$user] = generateTestAccount([]);
@@ -54,7 +54,7 @@ it('forbids the view page without view permission', function () {
         ->assertForbidden();
 });
 
-it('forbids the edit page for a view-only user', function () {
+it('forbids the edit page for a view-only user', function (): void {
     $egg = Egg::factory()->create();
 
     [$user] = generateTestAccount([]);
@@ -68,7 +68,7 @@ it('forbids the edit page for a view-only user', function () {
         ->assertForbidden();
 });
 
-it('hides the icon action on the view page but keeps it on edit', function () {
+it('hides the icon action on the view page but keeps it on edit', function (): void {
     $egg = Egg::factory()->create();
 
     [$editor] = generateTestAccount([]);
@@ -93,7 +93,7 @@ it('hides the icon action on the view page but keeps it on edit', function () {
         ->assertActionDoesNotExist(TestAction::make('upload_icon')->schemaComponent(true));
 });
 
-it('shows the view row action only when the user cannot edit', function () {
+it('shows the view row action only when the user cannot edit', function (): void {
     $egg = Egg::factory()->create();
 
     [$viewer] = generateTestAccount([]);
@@ -121,7 +121,7 @@ it('shows the view row action only when the user cannot edit', function () {
         ->assertActionHidden(TestAction::make('view')->table($egg));
 });
 
-it('hides servers on nodes a restricted admin cannot access', function () {
+it('hides servers on nodes a restricted admin cannot access', function (): void {
     $visible = createServerModel();
     $hidden = createServerModel();
 

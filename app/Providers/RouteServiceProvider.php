@@ -28,11 +28,11 @@ class RouteServiceProvider extends ServiceProvider
             return preg_match(self::FILE_PATH_REGEX, $request->getPathInfo()) === 1;
         });
 
-        $this->routes(function () {
+        $this->routes(function (): void {
             // No middleware group: monitors poll this, so it shouldn't start a session on every hit.
             Route::get('health', HealthController::class)->name('health');
 
-            Route::middleware('web')->group(function () {
+            Route::middleware('web')->group(function (): void {
                 Route::middleware(['auth.session'])
                     ->prefix('docs')
                     ->group(base_path('routes/docs.php'));
@@ -43,7 +43,7 @@ class RouteServiceProvider extends ServiceProvider
                 Route::middleware('guest')->prefix('/auth')->group(base_path('routes/auth.php'));
             });
 
-            Route::middleware(['api'])->group(function () {
+            Route::middleware(['api'])->group(function (): void {
                 Route::middleware(['application-api', 'throttle:api.application'])
                     ->prefix('/api/application')
                     ->scopeBindings()

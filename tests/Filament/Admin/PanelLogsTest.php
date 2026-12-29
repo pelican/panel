@@ -11,7 +11,7 @@ use Spatie\Permission\Models\Permission;
 
 use function Pest\Livewire\livewire;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
 
     // A folder of its own, so the logs already on the machine don't push this one to another page of the table.
@@ -22,7 +22,7 @@ beforeEach(function () {
     file_put_contents(panelLogPath(), "[2020-01-02 10:00:00] testing.ERROR: An older error\n");
 });
 
-afterEach(function () {
+afterEach(function (): void {
     if (file_exists(panelLogPath())) {
         unlink(panelLogPath());
     }
@@ -56,11 +56,11 @@ function panelLogUser(array $permissions): User
     return $user->syncRoles($role);
 }
 
-it('offers a delete permission for the panel log', function () {
+it('offers a delete permission for the panel log', function (): void {
     expect(Role::getPermissionList()['panelLog'])->toContain('view', 'delete');
 });
 
-it('user with only view panelLog cannot delete a log from the view page', function () {
+it('user with only view panelLog cannot delete a log from the view page', function (): void {
     $this->actingAs(panelLogUser(['view panelLog']));
 
     livewire(ViewLogs::class, ['record' => '2020-01-02'])
@@ -72,7 +72,7 @@ it('user with only view panelLog cannot delete a log from the view page', functi
     expect(file_exists(panelLogPath()))->toBeTrue();
 });
 
-it('user with only view panelLog cannot delete a log from the list page', function () {
+it('user with only view panelLog cannot delete a log from the list page', function (): void {
     $this->actingAs(panelLogUser(['view panelLog']));
 
     $key = panelLogRecordKey();
@@ -86,7 +86,7 @@ it('user with only view panelLog cannot delete a log from the list page', functi
     expect(file_exists(panelLogPath()))->toBeTrue();
 });
 
-it('user with only view panelLog cannot bulk delete logs', function () {
+it('user with only view panelLog cannot bulk delete logs', function (): void {
     $this->actingAs(panelLogUser(['view panelLog']));
 
     $key = panelLogRecordKey();
@@ -101,7 +101,7 @@ it('user with only view panelLog cannot bulk delete logs', function () {
     expect(file_exists(panelLogPath()))->toBeTrue();
 });
 
-it('user with delete panelLog can delete a log from the view page', function () {
+it('user with delete panelLog can delete a log from the view page', function (): void {
     $this->actingAs(panelLogUser(['view panelLog', 'delete panelLog']));
 
     livewire(ViewLogs::class, ['record' => '2020-01-02'])
@@ -112,7 +112,7 @@ it('user with delete panelLog can delete a log from the view page', function () 
     expect(file_exists(panelLogPath()))->toBeFalse();
 });
 
-it('user with delete panelLog can delete a log from the list page', function () {
+it('user with delete panelLog can delete a log from the list page', function (): void {
     $this->actingAs(panelLogUser(['view panelLog', 'delete panelLog']));
 
     livewire(ListLogs::class)
@@ -122,7 +122,7 @@ it('user with delete panelLog can delete a log from the list page', function () 
     expect(file_exists(panelLogPath()))->toBeFalse();
 });
 
-it('user with delete panelLog can bulk delete logs', function () {
+it('user with delete panelLog can bulk delete logs', function (): void {
     $this->actingAs(panelLogUser(['view panelLog', 'delete panelLog']));
 
     livewire(ListLogs::class)
@@ -133,7 +133,7 @@ it('user with delete panelLog can bulk delete logs', function () {
     expect(file_exists(panelLogPath()))->toBeFalse();
 });
 
-it('names the log in the delete and download labels on the list page', function () {
+it('names the log in the delete and download labels on the list page', function (): void {
     $this->actingAs(panelLogUser(['view panelLog', 'delete panelLog']));
 
     $key = panelLogRecordKey();
@@ -145,7 +145,7 @@ it('names the log in the delete and download labels on the list page', function 
         ->assertDontSeeHtml(':log');
 });
 
-it('names the log in the delete and download labels on the view page', function () {
+it('names the log in the delete and download labels on the view page', function (): void {
     $this->actingAs(panelLogUser(['view panelLog', 'delete panelLog']));
 
     livewire(ViewLogs::class, ['record' => '2020-01-02'])

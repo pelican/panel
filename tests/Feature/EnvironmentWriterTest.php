@@ -4,7 +4,7 @@ use App\Traits\EnvironmentWriterTrait;
 use Illuminate\Support\Facades\File;
 use Spatie\TemporaryDirectory\TemporaryDirectory;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->envDir = TemporaryDirectory::make();
     File::put($this->envDir->path('.env'), "APP_NAME=Pelican\n");
     app()->useEnvironmentPath($this->envDir->path());
@@ -17,7 +17,7 @@ beforeEach(function () {
 
 afterEach(fn () => $this->envDir->delete());
 
-it('writes to the environment file', function () {
+it('writes to the environment file', function (): void {
     expect($this->writer->environmentIsWritable())->toBeTrue();
 
     $this->writer->writeToEnvironment(['APP_NAME' => 'Changed']);
@@ -25,7 +25,7 @@ it('writes to the environment file', function () {
     expect(File::get($this->envDir->path('.env')))->toContain('APP_NAME=Changed');
 });
 
-it('never writes to the environment file when PANEL_ENV_READ_ONLY is set', function () {
+it('never writes to the environment file when PANEL_ENV_READ_ONLY is set', function (): void {
     config()->set('panel.env_read_only', true);
 
     expect($this->writer->environmentIsWritable())->toBeFalse()
@@ -34,7 +34,7 @@ it('never writes to the environment file when PANEL_ENV_READ_ONLY is set', funct
     expect(File::get($this->envDir->path('.env')))->toBe("APP_NAME=Pelican\n");
 });
 
-it('does not let a value add lines to the environment file', function (string $value) {
+it('does not let a value add lines to the environment file', function (string $value): void {
     expect(fn () => $this->writer->writeToEnvironment(['APP_NAME' => $value]))->toThrow(InvalidArgumentException::class);
 
     expect(File::get($this->envDir->path('.env')))->toBe("APP_NAME=Pelican\n");
@@ -47,7 +47,7 @@ it('does not let a value add lines to the environment file', function (string $v
     'double quote and backslash' => 'Pel"ic\\an',
 ]);
 
-it('does not write variables with invalid names', function (string $key) {
+it('does not write variables with invalid names', function (string $key): void {
     expect(fn () => $this->writer->writeToEnvironment([$key => 'value']))->toThrow(InvalidArgumentException::class);
 
     expect(File::get($this->envDir->path('.env')))->toBe("APP_NAME=Pelican\n");
@@ -58,7 +58,7 @@ it('does not write variables with invalid names', function (string $key) {
     'APP-NAME',
 ]);
 
-it('writes values with quotes, backslashes and dollar signs so they read back the same', function (string $value) {
+it('writes values with quotes, backslashes and dollar signs so they read back the same', function (string $value): void {
     $this->writer->writeToEnvironment(['APP_NAME' => $value]);
 
     $parsed = Dotenv\Dotenv::parse(File::get($this->envDir->path('.env')));

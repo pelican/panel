@@ -192,7 +192,7 @@ class Egg extends Model implements Validatable
             return true;
         });
 
-        static::deleting(function (self $egg) {
+        static::deleting(function (self $egg): void {
             throw_if($egg->servers()->count(), new HasActiveServersException(trans('exceptions.egg.delete_has_servers')));
 
             throw_if($egg->children()->count(), new HasChildrenException(trans('exceptions.egg.has_children')));

@@ -297,7 +297,7 @@ class ServerTransferBatchService
             $isAborted = true;
 
             // By id: settling takes an item out of these queries, and paging by offset would then skip others.
-            $batch->items()->whereIn('status', [ItemStatus::Stopping, ItemStatus::Transferring])->eachById(function (ServerTransferBatchItem $item) use (&$isAborted) {
+            $batch->items()->whereIn('status', [ItemStatus::Stopping, ItemStatus::Transferring])->eachById(function (ServerTransferBatchItem $item) use (&$isAborted): void {
                 $isAborted = $this->abort($item, ItemStatus::Cancelled, null) && $isAborted;
             });
 

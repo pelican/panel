@@ -16,7 +16,7 @@ use function Pest\Livewire\livewire;
 beforeEach(fn () => Filament::setCurrentPanel(Filament::getPanel('admin')));
 afterEach(fn () => Filament::setCurrentPanel(null));
 
-it('does not query per row for a non root admin', function () {
+it('does not query per row for a non root admin', function (): void {
     Http::fake();
 
     $role = Role::factory()->create(['name' => 'Server Ops', 'guard_name' => 'web']);
@@ -48,7 +48,7 @@ it('does not query per row for a non root admin', function () {
     expect($count())->toBe($baseline);
 });
 
-it('asks the daemon about a whole page of servers with one request', function () {
+it('asks the daemon about a whole page of servers with one request', function (): void {
     $node = Node::factory()->create();
     $states = [ContainerStatus::Running, ContainerStatus::Starting, ContainerStatus::Offline];
 

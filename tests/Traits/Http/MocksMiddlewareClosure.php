@@ -15,7 +15,7 @@ trait MocksMiddlewareClosure
     {
         throw_if(is_null($this->request), new \BadFunctionCallException('Calling getClosureAssertions without defining a request object is not supported.'));
 
-        return function ($response) {
+        return function ($response): void {
             $this->assertInstanceOf(Request::class, $response);
             $this->assertSame($this->request, $response);
         };

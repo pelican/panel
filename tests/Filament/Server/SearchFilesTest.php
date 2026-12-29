@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Http;
 
 use function Pest\Livewire\livewire;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Filament::setCurrentPanel('server');
 
     // Every server has a single file, named after the server.
@@ -53,7 +53,7 @@ function searchFileNames(User $user, Server $server): array
         ->all();
 }
 
-it('does not show the search results of another server', function () {
+it('does not show the search results of another server', function (): void {
     [$userA, $serverA] = generateTestAccount([SubuserPermission::FileRead]);
     [$userB, $serverB] = generateTestAccount([SubuserPermission::FileRead]);
 
@@ -61,7 +61,7 @@ it('does not show the search results of another server', function () {
         ->and(searchFileNames($userB, $serverB))->toBe(["config-$serverB->uuid.yml"]);
 });
 
-it('caches a repeated search on the same server', function () {
+it('caches a repeated search on the same server', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::FileRead]);
 
     expect(searchFileNames($user, $server))->toBe(["config-$server->uuid.yml"])

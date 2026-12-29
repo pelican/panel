@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\Http;
 
 beforeEach(fn () => cache()->flush());
 
-it('caches a failed github lookup briefly instead of retrying every call', function () {
+it('caches a failed github lookup briefly instead of retrying every call', function (): void {
     Http::fake(['api.github.com/*' => Http::response(null, 500)]);
     $service = new SoftwareVersionService();
 
@@ -19,7 +19,7 @@ it('caches a failed github lookup briefly instead of retrying every call', funct
     Http::assertSentCount(2);
 });
 
-it('shares one github request for the panel version and changelog', function () {
+it('shares one github request for the panel version and changelog', function (): void {
     Http::fake(['api.github.com/*' => Http::response(['tag_name' => 'v1.2.3', 'body' => 'notes'])]);
     $service = new SoftwareVersionService();
 

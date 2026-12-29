@@ -199,7 +199,7 @@ class RoleResource extends Resource
                     ->bulkToggleable()
                     ->live()
                     ->afterStateHydrated(
-                        function (Component $component, string $operation, ?Role $record) use ($options) {
+                        function (Component $component, string $operation, ?Role $record) use ($options): void {
                             if (in_array($operation, ['edit', 'view'])) {
 
                                 if (blank($record)) {

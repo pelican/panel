@@ -133,7 +133,7 @@ class PluginResource extends Resource
                         ->icon(TablerIcon::Terminal)
                         ->color('success')
                         ->hidden(fn (Plugin $plugin) => $plugin->status !== PluginStatus::NotInstalled)
-                        ->action(function (Plugin $plugin) {
+                        ->action(function (Plugin $plugin): void {
                             try {
                                 InstallPlugin::dispatch(user(), $plugin->id);
 
@@ -156,7 +156,7 @@ class PluginResource extends Resource
                         ->icon(TablerIcon::Download)
                         ->color('success')
                         ->visible(fn (Plugin $plugin) => $plugin->isUpdateAvailable())
-                        ->action(function (Plugin $plugin) {
+                        ->action(function (Plugin $plugin): void {
                             try {
                                 UpdatePlugin::dispatch(user(), $plugin->id);
 
@@ -184,7 +184,7 @@ class PluginResource extends Resource
                         ->modalHeading(fn (Plugin $plugin) => $plugin->isSwitchableTheme() ? trans('admin/plugin.default_theme_modal.heading') : trans('admin/plugin.enable_theme_modal.heading'))
                         ->modalDescription(fn (Plugin $plugin) => $plugin->isSwitchableTheme() ? trans('admin/plugin.default_theme_modal.description') : trans('admin/plugin.enable_theme_modal.description'))
                         ->schema(fn (Plugin $plugin, ThemeService $themeService) => $plugin->isSwitchableTheme() && user()?->can('update settings') && $themeService->environmentIsWritable() ? static::defaultThemeSchema() : null)
-                        ->action(function (Plugin $plugin, array $data, $livewire, PluginService $pluginService, ThemeService $themeService) {
+                        ->action(function (Plugin $plugin, array $data, $livewire, PluginService $pluginService, ThemeService $themeService): void {
                             $pluginService->enablePlugin($plugin);
 
                             if (($data['set_as_default'] ?? false) && user()?->can('update settings') && $themeService->environmentIsWritable()) {
@@ -210,7 +210,7 @@ class PluginResource extends Resource
                                 ->helperText(trans('admin/plugin.default_theme_modal.force_theme_help'))
                                 ->default(fn (ThemeService $themeService) => $themeService->isForced()),
                         ])
-                        ->action(function (Plugin $plugin, array $data, $livewire, ThemeService $themeService) {
+                        ->action(function (Plugin $plugin, array $data, $livewire, ThemeService $themeService): void {
                             $themeService->setDefaultTheme($plugin->id, (bool) ($data['force_theme'] ?? false));
 
                             redirect(ListPlugins::getUrl(['tab' => $livewire->activeTab]));
@@ -227,7 +227,7 @@ class PluginResource extends Resource
                         ->icon(TablerIcon::X)
                         ->color('warning')
                         ->visible(fn (Plugin $plugin) => $plugin->canDisable())
-                        ->action(function (Plugin $plugin, $livewire, PluginService $pluginService) {
+                        ->action(function (Plugin $plugin, $livewire, PluginService $pluginService): void {
                             $pluginService->disablePlugin($plugin);
 
                             redirect(ListPlugins::getUrl(['tab' => $livewire->activeTab]));
@@ -244,7 +244,7 @@ class PluginResource extends Resource
                         ->color('danger')
                         ->requiresConfirmation()
                         ->visible(fn (Plugin $plugin) => $plugin->status === PluginStatus::NotInstalled || $plugin->status === PluginStatus::Errored)
-                        ->action(function (Plugin $plugin, $livewire, PluginService $pluginService) {
+                        ->action(function (Plugin $plugin, $livewire, PluginService $pluginService): void {
                             $pluginService->deletePlugin($plugin);
 
                             redirect(ListPlugins::getUrl(['tab' => $livewire->activeTab]));
@@ -261,7 +261,7 @@ class PluginResource extends Resource
                         ->color('danger')
                         ->requiresConfirmation()
                         ->hidden(fn (Plugin $plugin) => $plugin->status === PluginStatus::NotInstalled || $plugin->status === PluginStatus::Errored)
-                        ->action(function (Plugin $plugin) {
+                        ->action(function (Plugin $plugin): void {
                             try {
                                 UninstallPlugin::dispatch(user(), $plugin->id);
 
@@ -305,7 +305,7 @@ class PluginResource extends Resource
                             ->previewable(false)
                             ->storeFiles(false),
                     ])
-                    ->action(function ($data, $livewire, PluginService $pluginService) {
+                    ->action(function ($data, $livewire, PluginService $pluginService): void {
                         try {
                             /** @var UploadedFile $file */
                             $file = $data['file'];
@@ -346,7 +346,7 @@ class PluginResource extends Resource
                             ->url()
                             ->endsWith('.zip'),
                     ])
-                    ->action(function ($data, $livewire, PluginService $pluginService) {
+                    ->action(function ($data, $livewire, PluginService $pluginService): void {
                         try {
                             $id = $pluginService->downloadPluginFromUrl($data['url']);
 

@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Http;
 
 use function Pest\Livewire\livewire;
 
-it('returns the upload size limit of the server node', function () {
+it('returns the upload size limit of the server node', function (): void {
     [$user, $server] = generateTestAccount();
 
     $this->actingAs($user);
@@ -20,7 +20,7 @@ it('returns the upload size limit of the server node', function () {
         ->assertReturned($server->node->upload_size * 1024 * 1024);
 });
 
-it('denies users without the file create permission', function () {
+it('denies users without the file create permission', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::FileRead]);
 
     $this->actingAs($user);
@@ -38,7 +38,7 @@ it('denies users without the file create permission', function () {
         ->assertForbidden();
 });
 
-it('returns not found for an unknown server uuid', function () {
+it('returns not found for an unknown server uuid', function (): void {
     [$user] = generateTestAccount();
 
     $this->actingAs($user);
@@ -48,7 +48,7 @@ it('returns not found for an unknown server uuid', function () {
         ->assertNotFound();
 });
 
-it('rejects folder paths that try to escape the server root', function () {
+it('rejects folder paths that try to escape the server root', function (): void {
     [$user, $server] = generateTestAccount();
 
     Http::fake();
@@ -66,7 +66,7 @@ it('rejects folder paths that try to escape the server root', function () {
     Http::assertNothingSent();
 });
 
-it('logs uploaded files against the server', function () {
+it('logs uploaded files against the server', function (): void {
     [$user, $server] = generateTestAccount();
 
     $this->actingAs($user);
@@ -78,7 +78,7 @@ it('logs uploaded files against the server', function () {
     $this->assertActivityFor('server:files.uploaded', $user, $server);
 });
 
-it('describes uploaded files in the activity log', function () {
+it('describes uploaded files in the activity log', function (): void {
     [$user, $server] = generateTestAccount();
 
     $this->actingAs($user);
@@ -96,7 +96,7 @@ it('describes uploaded files in the activity log', function () {
     ]);
 });
 
-it('creates folders through the daemon and logs the activity', function () {
+it('creates folders through the daemon and logs the activity', function (): void {
     [$user, $server] = generateTestAccount();
 
     Http::fake(['*' => Http::response('', 200)]);
@@ -114,7 +114,7 @@ it('creates folders through the daemon and logs the activity', function () {
     $this->assertActivityFor('server:file.create-directory', $user, $server);
 });
 
-it('ignores folders that already exist', function () {
+it('ignores folders that already exist', function (): void {
     [$user, $server] = generateTestAccount();
 
     Event::fake([ActivityLogged::class]);
@@ -129,7 +129,7 @@ it('ignores folders that already exist', function () {
     Event::assertNotDispatched(ActivityLogged::class);
 });
 
-it('mounts the upload manager and the drop zone on the files page', function () {
+it('mounts the upload manager and the drop zone on the files page', function (): void {
     [$user, $server] = generateTestAccount();
 
     Http::fake(['*' => Http::response(['/' => []], 200)]);

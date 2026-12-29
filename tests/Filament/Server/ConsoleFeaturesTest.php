@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Http;
 
 use function Pest\Livewire\livewire;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Filament::setCurrentPanel('server');
     Http::fake();
 });
@@ -53,7 +53,7 @@ dataset('features', [
     'gsl token' => ['gsl_token', SubuserPermission::StartupUpdate],
 ]);
 
-it('opens a feature popup with its own and the restart permission', function (string $feature, SubuserPermission $permission) {
+it('opens a feature popup with its own and the restart permission', function (string $feature, SubuserPermission $permission): void {
     [$user, $server] = generateTestAccount([$permission, SubuserPermission::ControlRestart]);
     prepareFeatureServer($server);
 
@@ -63,7 +63,7 @@ it('opens a feature popup with its own and the restart permission', function (st
     mountFeature($feature)->assertActionMounted($feature);
 })->with('features');
 
-it('does not offer a feature popup without both permissions', function (string $feature, SubuserPermission $permission, bool $restartOnly) {
+it('does not offer a feature popup without both permissions', function (string $feature, SubuserPermission $permission, bool $restartOnly): void {
     [$user, $server] = generateTestAccount([$restartOnly ? SubuserPermission::ControlRestart : $permission]);
     prepareFeatureServer($server);
 
@@ -75,7 +75,7 @@ it('does not offer a feature popup without both permissions', function (string $
         ->assertActionDoesNotExist($feature);
 })->with('features')->with(['restart only' => true, 'no restart' => false]);
 
-it('does not offer a feature popup while the server is in a conflict state', function (string $feature, SubuserPermission $permission, ?ServerState $state) {
+it('does not offer a feature popup while the server is in a conflict state', function (string $feature, SubuserPermission $permission, ?ServerState $state): void {
     [$user, $server] = generateTestAccount();
     prepareFeatureServer($server);
 
@@ -98,7 +98,7 @@ it('does not offer a feature popup while the server is in a conflict state', fun
     'node maintenance' => null,
 ]);
 
-it('offers an informational popup without the restart permission, but not on a suspended server', function () {
+it('offers an informational popup without the restart permission, but not on a suspended server', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::WebsocketConnect]);
     prepareFeatureServer($server);
 
@@ -114,7 +114,7 @@ it('offers an informational popup without the restart permission, but not on a s
         ->assertActionDoesNotExist('pid_limit');
 });
 
-it('does not run a feature popup that was open when the server got suspended', function () {
+it('does not run a feature popup that was open when the server got suspended', function (): void {
     [$user, $server] = generateTestAccount();
     prepareFeatureServer($server);
 
@@ -137,7 +137,7 @@ it('does not run a feature popup that was open when the server got suspended', f
     Http::assertNotSent(fn (Request $request) => isRestartRequest($request));
 });
 
-it('does not offer the gsl token popup when users can not edit the variable', function (bool $viewable, bool $editable) {
+it('does not offer the gsl token popup when users can not edit the variable', function (bool $viewable, bool $editable): void {
     [$user, $server] = generateTestAccount();
     prepareFeatureServer($server, $viewable, $editable);
 
@@ -153,7 +153,7 @@ it('does not offer the gsl token popup when users can not edit the variable', fu
     'hidden and read-only' => [false, false],
 ]);
 
-it('does not offer the gsl token popup when the server has no such variable', function () {
+it('does not offer the gsl token popup when the server has no such variable', function (): void {
     [$user, $server] = generateTestAccount();
     $server->egg->forceFill(['features' => ['gsl_token']])->saveOrFail();
 
@@ -166,7 +166,7 @@ it('does not offer the gsl token popup when the server has no such variable', fu
         ->assertActionDoesNotExist('gsl_token');
 });
 
-it('stores an editable gsl token and restarts the server', function () {
+it('stores an editable gsl token and restarts the server', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::StartupUpdate, SubuserPermission::ControlRestart]);
     prepareFeatureServer($server);
 

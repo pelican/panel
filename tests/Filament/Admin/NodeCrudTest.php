@@ -12,7 +12,7 @@ use Spatie\Permission\Models\Permission;
 
 use function Pest\Livewire\livewire;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
 
     [$this->admin] = generateTestAccount();
@@ -21,7 +21,7 @@ beforeEach(function () {
 });
 afterEach(fn () => Filament::setCurrentPanel(null));
 
-it('can create a node', function () {
+it('can create a node', function (): void {
     // An IP avoids the DNS resolution check that fqdn hostnames go through.
     livewire(CreateNode::class)
         ->fillForm([
@@ -37,7 +37,7 @@ it('can create a node', function () {
     ]);
 });
 
-it('validates required fields when creating a node', function () {
+it('validates required fields when creating a node', function (): void {
     livewire(CreateNode::class)
         ->fillForm([
             'fqdn' => '192.168.1.100',
@@ -47,7 +47,7 @@ it('validates required fields when creating a node', function () {
         ->assertHasFormErrors(['name' => 'required']);
 });
 
-it('can edit a node', function () {
+it('can edit a node', function (): void {
     $node = Node::factory()->create();
 
     // Renaming is in EditNode's excluded-fields list, so no daemon call happens.
@@ -59,7 +59,7 @@ it('can edit a node', function () {
     $this->assertDatabaseHas('nodes', ['id' => $node->id, 'name' => 'renamed-node']);
 });
 
-it('does not store empty wings config fields when editing a node', function () {
+it('does not store empty wings config fields when editing a node', function (): void {
     $node = Node::factory()->create();
 
     livewire(EditNode::class, ['record' => $node->getKey()])
@@ -70,7 +70,7 @@ it('does not store empty wings config fields when editing a node', function () {
     expect($node->refresh()->daemon_config)->toBeNull();
 });
 
-it('can set wings config overrides on a node', function () {
+it('can set wings config overrides on a node', function (): void {
     Http::fake();
     $node = Node::factory()->create();
 
@@ -96,7 +96,7 @@ it('can set wings config overrides on a node', function () {
         && $request['throttles']['enabled'] === false);
 });
 
-it('keeps custom ssl paths when the node is not using ssl', function () {
+it('keeps custom ssl paths when the node is not using ssl', function (): void {
     $node = Node::factory()->create([
         'scheme' => 'http',
         'daemon_config' => ['api' => ['ssl' => ['cert' => '/etc/ssl/wings.crt', 'key' => '/etc/ssl/wings.key']]],
@@ -111,7 +111,7 @@ it('keeps custom ssl paths when the node is not using ssl', function () {
         ->toBe(['api' => ['ssl' => ['cert' => '/etc/ssl/wings.crt', 'key' => '/etc/ssl/wings.key']]]);
 });
 
-it('keeps disabled wings config overrides stored as false', function () {
+it('keeps disabled wings config overrides stored as false', function (): void {
     $node = Node::factory()->create();
     // Simulate a value written as a JSON boolean, e.g. by an older API client.
     DB::table('nodes')->where('id', $node->id)->update(['daemon_config' => '{"throttles":{"enabled":false}}']);
@@ -124,7 +124,7 @@ it('keeps disabled wings config overrides stored as false', function () {
     expect($node->refresh()->daemon_config)->toBe(['throttles' => ['enabled' => 0]]);
 });
 
-it('non root admin without permission cannot create nodes', function () {
+it('non root admin without permission cannot create nodes', function (): void {
     $role = Role::factory()->create(['name' => 'Egg Viewer', 'guard_name' => 'web']);
     // Egg permission is on purpose, we check the wrong permissions.
     $role->givePermissionTo(Permission::findOrCreate(RolePermissionModels::Egg->viewAny(), 'web'));

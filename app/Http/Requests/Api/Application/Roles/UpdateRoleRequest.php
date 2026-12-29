@@ -14,7 +14,7 @@ class UpdateRoleRequest extends StoreRoleRequest
      */
     public function withValidator(Validator $validator): void
     {
-        $validator->after(function (Validator $validator) {
+        $validator->after(function (Validator $validator): void {
             $role = $this->route()?->parameter('role');
 
             if ($role instanceof Role && $role->isRootAdmin()) {

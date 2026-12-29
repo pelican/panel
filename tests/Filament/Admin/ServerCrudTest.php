@@ -31,7 +31,7 @@ function serverMount(string $name): Mount
     ]);
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
 
     [$this->admin] = generateTestAccount();
@@ -40,7 +40,7 @@ beforeEach(function () {
 });
 afterEach(fn () => Filament::setCurrentPanel(null));
 
-it('can create a server', function () {
+it('can create a server', function (): void {
     $daemon = Mockery::mock(DaemonServerRepository::class);
     $daemon->expects('setServer')->andReturnSelf();
     $daemon->expects('create')->andReturnUndefined();
@@ -72,7 +72,7 @@ it('can create a server', function () {
     ]);
 });
 
-it('can edit a server', function () {
+it('can edit a server', function (): void {
     $server = Server::factory()->withNode()->create();
 
     // Renaming is excluded from the daemon sync diff, so no daemon call happens.
@@ -88,7 +88,7 @@ it('can edit a server', function () {
     $this->assertDatabaseHas('servers', ['id' => $server->id, 'name' => 'renamed-server']);
 });
 
-it('validates a text startup variable as the string that is stored', function (mixed $value, array $rules) {
+it('validates a text startup variable as the string that is stored', function (mixed $value, array $rules): void {
     $server = Server::factory()->withNode()->create();
     $variable = EggVariable::factory()->create(['egg_id' => $server->egg_id, 'env_variable' => 'SLOTS', 'default_value' => '10', 'rules' => $rules, 'user_viewable' => true, 'user_editable' => true]);
     $server->ensureVariablesExist();
@@ -107,7 +107,7 @@ it('validates a text startup variable as the string that is stored', function (m
     'a list' => [[str_repeat('x', 30)], ['required', 'max:20']],
 ]);
 
-it('can delete a server', function () {
+it('can delete a server', function (): void {
     $daemon = Mockery::mock(DaemonServerRepository::class);
     $daemon->shouldReceive('setServer')->andReturnSelf();
     // Rendering the edit page polls the server's container status.
@@ -123,7 +123,7 @@ it('can delete a server', function () {
     $this->assertDatabaseMissing('servers', ['id' => $server->id]);
 });
 
-it('moves the primary allocation when it is removed from a server', function () {
+it('moves the primary allocation when it is removed from a server', function (): void {
     $server = createServerModel();
     $primary = $server->allocation;
     $primary->update(['notes' => 'mine', 'is_locked' => true]);
@@ -140,7 +140,7 @@ it('moves the primary allocation when it is removed from a server', function () 
         ->and($server->refresh()->allocation_id)->toBe($other->id);
 });
 
-it('clears the primary allocation when the last allocation is removed from a server', function () {
+it('clears the primary allocation when the last allocation is removed from a server', function (): void {
     $server = createServerModel();
     $primary = $server->allocation;
 
@@ -153,7 +153,7 @@ it('clears the primary allocation when the last allocation is removed from a ser
         ->and(json_encode($server->getAllocationMappings()))->toBe('{"":[]}');
 });
 
-it('moves the primary allocation when it is removed from a server in bulk', function () {
+it('moves the primary allocation when it is removed from a server in bulk', function (): void {
     $server = createServerModel();
     $primary = $server->allocation;
     [$removed, $kept] = Allocation::factory()->count(2)->forServer($server)->create(['notes' => 'mine', 'is_locked' => true]);
@@ -174,7 +174,7 @@ it('moves the primary allocation when it is removed from a server in bulk', func
         ->and($server->refresh()->allocation_id)->toBe($kept->id);
 });
 
-it('non root admin without permission cannot create servers', function () {
+it('non root admin without permission cannot create servers', function (): void {
     $role = Role::factory()->create(['name' => 'Egg Viewer', 'guard_name' => 'web']);
     // Egg permission is on purpose, we check the wrong permissions.
     $role->givePermissionTo(Permission::findOrCreate(RolePermissionModels::Egg->viewAny(), 'web'));
@@ -185,7 +185,7 @@ it('non root admin without permission cannot create servers', function () {
     livewire(CreateServer::class)->assertForbidden();
 });
 
-it('only offers allocations of nodes the administrator can access when creating a server', function () {
+it('only offers allocations of nodes the administrator can access when creating a server', function (): void {
     $visibleNode = Node::factory()->create();
     $hiddenNode = Node::factory()->create();
     $visible = Allocation::factory()->create(['node_id' => $visibleNode->id]);
@@ -212,7 +212,7 @@ it('only offers allocations of nodes the administrator can access when creating 
     expect($options())->toBeEmpty();
 });
 
-it('only offers allocations of nodes the administrator can access when transferring a server', function () {
+it('only offers allocations of nodes the administrator can access when transferring a server', function (): void {
     $daemon = Mockery::mock(DaemonServerRepository::class);
     $daemon->shouldReceive('setServer')->andReturnSelf();
     $daemon->shouldReceive('getState')->andReturn(ContainerStatus::Offline);
@@ -250,7 +250,7 @@ it('only offers allocations of nodes the administrator can access when transferr
         ->and($options('allocation_additional'))->toBeEmpty();
 });
 
-it('only accepts mounts allowed for the node and egg of the edited server', function () {
+it('only accepts mounts allowed for the node and egg of the edited server', function (): void {
     $server = Server::factory()->withNode()->create(['allocation_limit' => 0, 'database_limit' => 0]);
 
     $allowed = serverMount('allowed');
@@ -279,7 +279,7 @@ it('only accepts mounts allowed for the node and egg of the edited server', func
     expect($server->mounts()->pluck('mounts.id')->all())->toBe([$allowed->id]);
 });
 
-it('keeps offering a mount that is attached but no longer allowed for the node', function () {
+it('keeps offering a mount that is attached but no longer allowed for the node', function (): void {
     $server = Server::factory()->withNode()->create(['allocation_limit' => 0, 'database_limit' => 0]);
 
     $mount = serverMount('moved');
@@ -304,7 +304,7 @@ it('keeps offering a mount that is attached but no longer allowed for the node',
 });
 
 // Filament adds the array rule to fields that validate each item against their options.
-it('rejects mounts that are not sent as a list', function () {
+it('rejects mounts that are not sent as a list', function (): void {
     $server = Server::factory()->withNode()->create(['allocation_limit' => 0, 'database_limit' => 0]);
 
     $otherNode = serverMount('other-node');
@@ -318,7 +318,7 @@ it('rejects mounts that are not sent as a list', function () {
     expect($server->mounts()->count())->toBe(0);
 });
 
-it('only offers mounts of accessible nodes when creating a server', function () {
+it('only offers mounts of accessible nodes when creating a server', function (): void {
     $node = Node::factory()->create();
     $foreignNode = Node::factory()->create();
     $egg = Egg::factory()->create();
@@ -352,7 +352,7 @@ it('only offers mounts of accessible nodes when creating a server', function () 
         ->assertFormFieldExists('mounts', $offers([$unrestricted->id]));
 });
 
-it('asks for confirmation before suspending a server', function () {
+it('asks for confirmation before suspending a server', function (): void {
     $server = Server::factory()->create();
 
     livewire(EditServer::class, ['record' => $server->getKey()])

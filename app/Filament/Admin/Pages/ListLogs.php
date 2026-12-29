@@ -184,7 +184,7 @@ class ListLogs extends BaseListLogs
         return DeleteBulkAction::make('exclude_delete')
             ->authorize(fn () => user()?->can('delete panelLog'))
             ->modalHeading(trans('filament-log-viewer::log.table.actions.delete.bulk.label'))
-            ->action(function (DeleteBulkAction $action) {
+            ->action(function (DeleteBulkAction $action): void {
                 $action->process(function (Collection $records): void {
                     /** @var array<string, mixed> $record */
                     foreach ($records as $record) {

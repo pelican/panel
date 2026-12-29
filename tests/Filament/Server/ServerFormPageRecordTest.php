@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Http;
 
 use function Pest\Livewire\livewire;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Http::preventStrayRequests();
     Http::fake(['*' => Http::response([])]);
     Filament::setCurrentPanel('server');
@@ -19,7 +19,7 @@ beforeEach(function () {
 
 afterEach(fn () => Filament::setCurrentPanel(null));
 
-it('does not give the server record to the browser', function (string $page, array $permissions) {
+it('does not give the server record to the browser', function (string $page, array $permissions): void {
     [$user, $server] = generateTestAccount($permissions);
     $server->update(['external_id' => 'record-only-value']);
 
@@ -36,7 +36,7 @@ it('does not give the server record to the browser', function (string $page, arr
     'mounts' => [Mounts::class, [SubuserPermission::MountRead]],
 ]);
 
-it('does not give hidden startup variables to the browser after a preview', function () {
+it('does not give hidden startup variables to the browser after a preview', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::StartupRead]);
 
     $egg = cloneEggAndVariables($server->egg);

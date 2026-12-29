@@ -2,7 +2,7 @@
 
 use App\Models\ServerVariable;
 
-it('returns each server\'s own variable values in the remote boot list', function () {
+it('returns each server\'s own variable values in the remote boot list', function (): void {
     $server = createServerModel();
     $other = createServerModel(['node_id' => $server->node_id]);
     $variable = $server->egg->variables()->firstOrFail();

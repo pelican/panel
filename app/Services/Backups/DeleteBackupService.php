@@ -34,7 +34,7 @@ class DeleteBackupService
             throw new Exception('Backup has unknown backup adapter.');
         }
 
-        $this->connection->transaction(function () use ($schema, $backup) {
+        $this->connection->transaction(function () use ($schema, $backup): void {
             try {
                 $schema->deleteBackup($backup);
             } catch (Exception $exception) {

@@ -87,7 +87,7 @@ class EggController extends ApplicationApiController
     {
         $format = EggFormat::tryFrom($request->input('format')) ?? EggFormat::YAML;
 
-        return response()->streamDownload(function () use ($egg, $format) {
+        return response()->streamDownload(function () use ($egg, $format): void {
             echo $this->exporterService->handle($egg->id, $format);
         }, 'egg-' . $egg->getKebabName() . '.' . $format->value, [
             'Content-Type' => 'application/' . $format->value,

@@ -11,7 +11,7 @@ pest()->group('API');
 
 covers(SettingsController::class);
 
-it('server name cannot be changed', function () {
+it('server name cannot be changed', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::WebsocketConnect]);
     $originalName = $server->name;
 
@@ -26,7 +26,7 @@ it('server name cannot be changed', function () {
         ->and($server->name)->toBe($originalName);
 });
 
-it('server description can be changed', function () {
+it('server description can be changed', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::SettingsDescription]);
     $originalDescription = $server->description;
 
@@ -45,7 +45,7 @@ it('server description can be changed', function () {
         ->and($server->description)->toBe($newDescription);
 });
 
-it('server description cannot be changed', function () {
+it('server description cannot be changed', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::SettingsDescription]);
     Config::set('panel.editable_server_descriptions', false);
     $originalDescription = $server->description;
@@ -61,7 +61,7 @@ it('server description cannot be changed', function () {
         ->and($server->description)->toBe($originalDescription);
 });
 
-it('server name can be changed', function () {
+it('server name can be changed', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::WebsocketConnect, SubuserPermission::SettingsRename]);
     $originalName = $server->name;
 
@@ -76,7 +76,7 @@ it('server name can be changed', function () {
         ->and($server->name)->not()->toBe($originalName);
 });
 
-test('unauthorized user cannot change docker image in use by server', function () {
+test('unauthorized user cannot change docker image in use by server', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::WebsocketConnect]);
     $originalImage = $server->image;
 
@@ -91,7 +91,7 @@ test('unauthorized user cannot change docker image in use by server', function (
         ->and($server->image)->toBe($originalImage);
 });
 
-test('cannot change docker image to image not allowed by egg', function () {
+test('cannot change docker image to image not allowed by egg', function (): void {
 
     [$user, $server] = generateTestAccount([SubuserPermission::StartupDockerImage]);
     $server->image = 'ghcr.io/pelican-eggs/yolks:java_17';
@@ -112,7 +112,7 @@ test('cannot change docker image to image not allowed by egg', function () {
         ->and($server->image)->not()->toBe($newImage);
 });
 
-test('can change docker image in use by server', function () {
+test('can change docker image in use by server', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::StartupDockerImage]);
     $oldImage = 'ghcr.io/pelican-eggs/yolks:java_17';
     $server->image = $oldImage;
@@ -135,7 +135,7 @@ test('can change docker image in use by server', function () {
         ->and($server->image)->toBe($newImage);
 });
 
-test('unable to change the docker image set by administrator', function () {
+test('unable to change the docker image set by administrator', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::StartupDockerImage]);
     $oldImage = 'ghcr.io/pelican-eggs/yolks:java_custom';
     $server->image = $oldImage;
@@ -155,7 +155,7 @@ test('unable to change the docker image set by administrator', function () {
         ->and($server->image)->toBe($oldImage);
 });
 
-test('can be reinstalled', function () {
+test('can be reinstalled', function (): void {
     [$user, $server] = generateTestAccount([SubuserPermission::SettingsReinstall]);
     expect($server->isInstalled())->toBeTrue();
 

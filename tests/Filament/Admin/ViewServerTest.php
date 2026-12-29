@@ -41,7 +41,7 @@ function serverAllocation(Server $server): Allocation
     ]);
 }
 
-it('lets a user with view permission open the view page', function () {
+it('lets a user with view permission open the view page', function (): void {
     [$user, $server] = generateTestAccount([]);
     $user->syncRoles(serverRole('Server Viewer', [
         RolePermissionModels::Server->viewAny(),
@@ -53,7 +53,7 @@ it('lets a user with view permission open the view page', function () {
         ->assertSuccessful();
 });
 
-it('forbids the view page without view permission', function () {
+it('forbids the view page without view permission', function (): void {
     [$user, $server] = generateTestAccount([]);
     $user->syncRoles(serverRole('Egg Viewer', [
         RolePermissionModels::Egg->view(),
@@ -64,7 +64,7 @@ it('forbids the view page without view permission', function () {
         ->assertForbidden();
 });
 
-it('forbids the edit page for a view-only user', function () {
+it('forbids the edit page for a view-only user', function (): void {
     [$user, $server] = generateTestAccount([]);
     $user->syncRoles(serverRole('Server Viewer', [
         RolePermissionModels::Server->viewAny(),
@@ -76,7 +76,7 @@ it('forbids the edit page for a view-only user', function () {
         ->assertForbidden();
 });
 
-it('does not materialize server variables when the view page is mounted', function () {
+it('does not materialize server variables when the view page is mounted', function (): void {
     [$user, $server] = generateTestAccount([]);
     $user->syncRoles(serverRole('Server Viewer', [
         RolePermissionModels::Server->viewAny(),
@@ -93,7 +93,7 @@ it('does not materialize server variables when the view page is mounted', functi
     expect(ServerVariable::query()->where('server_id', $server->getKey())->count())->toBe($before);
 });
 
-it('only offers the current owner and egg in the selects of the view page', function () {
+it('only offers the current owner and egg in the selects of the view page', function (): void {
     [$editor, $server] = generateTestAccount([]);
     $editor->syncRoles(serverRole('Server Editor', [
         RolePermissionModels::Server->viewAny(),
@@ -129,7 +129,7 @@ it('only offers the current owner and egg in the selects of the view page', func
             && array_key_exists($stranger->id, $field->getSearchResults($stranger->email)));
 });
 
-it('hides the reinstall action on the view page but keeps it on edit', function () {
+it('hides the reinstall action on the view page but keeps it on edit', function (): void {
     [$editor, $server] = generateTestAccount([]);
     $editor->syncRoles(serverRole('Server Editor', [
         RolePermissionModels::Server->viewAny(),
@@ -152,7 +152,7 @@ it('hides the reinstall action on the view page but keeps it on edit', function 
         ->assertActionDoesNotExist(TestAction::make('exclude_reinstall')->schemaComponent(true));
 });
 
-it('shows the view row action only when the user cannot edit', function () {
+it('shows the view row action only when the user cannot edit', function (): void {
     [$viewer, $server] = generateTestAccount([]);
     $viewer->syncRoles(serverRole('Server Viewer', [
         RolePermissionModels::Server->viewAny(),
@@ -177,7 +177,7 @@ it('shows the view row action only when the user cannot edit', function () {
         ->assertActionHidden(TestAction::make('view')->table($server));
 });
 
-it('keeps the server relation managers read-only on the view page', function () {
+it('keeps the server relation managers read-only on the view page', function (): void {
     [$editor, $server] = generateTestAccount([]);
     $editor->syncRoles(serverRole('Server Editor', [
         RolePermissionModels::Server->viewAny(),

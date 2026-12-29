@@ -21,7 +21,7 @@ class PreviewStartupAction extends Action
 
         $this->label(fn (Get $get) => $get('previewing') ? trans('server/startup.disable_preview') : trans('server/startup.enable_preview'));
 
-        $this->action(function (Get $get, Set $set, Server $server) {
+        $this->action(function (Get $get, Set $set, Server $server): void {
             $previewing = !$get('previewing');
 
             $set('previewing', $previewing);

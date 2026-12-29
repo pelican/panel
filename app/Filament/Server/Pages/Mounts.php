@@ -50,11 +50,11 @@ class Mounts extends ServerFormPage
 
         return Mount::query()
             ->where('user_mountable', true)
-            ->where(function ($query) use ($server) {
+            ->where(function ($query) use ($server): void {
                 $query->whereDoesntHave('nodes')
                     ->orWhereHas('nodes', fn ($q) => $q->where('nodes.id', $server->node_id));
             })
-            ->where(function ($query) use ($server) {
+            ->where(function ($query) use ($server): void {
                 $query->whereDoesntHave('eggs')
                     ->orWhereHas('eggs', fn ($q) => $q->where('eggs.id', $server->egg_id));
             })
@@ -78,7 +78,7 @@ class Mounts extends ServerFormPage
                         ->disabled(fn (Server $server) => !user()?->can(SubuserPermission::MountUpdate, $server))
                         ->bulkToggleable()
                         ->live()
-                        ->afterStateUpdated(function ($state) {
+                        ->afterStateUpdated(function ($state): void {
                             $this->save();
                         })
                         ->columnSpanFull(),

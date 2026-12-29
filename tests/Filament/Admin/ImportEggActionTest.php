@@ -12,7 +12,7 @@ use function Pest\Livewire\livewire;
 beforeEach(fn () => Filament::setCurrentPanel(Filament::getPanel('admin')));
 afterEach(fn () => Filament::setCurrentPanel(null));
 
-it('does not start a github install when no github eggs are selected', function () {
+it('does not start a github install when no github eggs are selected', function (): void {
     Queue::fake();
     cache()->put('eggs.index', ['Minecraft' => ['https://example.com/egg-paper.json' => 'Paper']]);
 

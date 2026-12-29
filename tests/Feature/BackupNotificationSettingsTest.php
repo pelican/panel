@@ -25,7 +25,7 @@ function runBackupCompletedListener(Server $server, bool $scheduled = false): vo
     (new BackupCompletedListener())->handle(new BackupCompleted($backup));
 }
 
-it('does not notify anyone by default', function () {
+it('does not notify anyone by default', function (): void {
     Notification::fake();
 
     [$subuser, $server] = generateTestAccount([SubuserPermission::WebsocketConnect]);
@@ -39,7 +39,7 @@ it('does not notify anyone by default', function () {
     Notification::assertNotSentTo($subuser, BackupCompletedNotification::class);
 });
 
-it('notifies owners who opted in to manual backups only for manual backups', function () {
+it('notifies owners who opted in to manual backups only for manual backups', function (): void {
     Notification::fake();
 
     [$owner, $server] = generateTestAccount();
@@ -57,7 +57,7 @@ it('notifies owners who opted in to manual backups only for manual backups', fun
     Notification::assertSentTo($owner, BackupCompletedNotification::class);
 });
 
-it('notifies owners who opted in to scheduled backups only for scheduled backups', function () {
+it('notifies owners who opted in to scheduled backups only for scheduled backups', function (): void {
     Notification::fake();
 
     [$owner, $server] = generateTestAccount();
@@ -75,7 +75,7 @@ it('notifies owners who opted in to scheduled backups only for scheduled backups
     Notification::assertSentTo($owner, BackupCompletedNotification::class);
 });
 
-it('notifies subusers who opted in', function () {
+it('notifies subusers who opted in', function (): void {
     Notification::fake();
 
     [$subuser, $server] = generateTestAccount([SubuserPermission::WebsocketConnect, SubuserPermission::BackupRead]);
@@ -88,7 +88,7 @@ it('notifies subusers who opted in', function () {
     Notification::assertSentTo($subuser, BackupCompletedNotification::class);
 });
 
-it('does not notify subusers who opted in but cannot read backups', function () {
+it('does not notify subusers who opted in but cannot read backups', function (): void {
     Notification::fake();
 
     [$subuser, $server] = generateTestAccount([SubuserPermission::WebsocketConnect]);
@@ -103,7 +103,7 @@ it('does not notify subusers who opted in but cannot read backups', function () 
     Notification::assertNotSentTo($subuser, BackupCompletedNotification::class);
 });
 
-it('does not notify users who opted back out', function () {
+it('does not notify users who opted back out', function (): void {
     Notification::fake();
 
     [$owner, $server] = generateTestAccount();
@@ -117,7 +117,7 @@ it('does not notify users who opted back out', function () {
     Notification::assertNotSentTo($owner, BackupCompletedNotification::class);
 });
 
-it('defaults backup notifications off for everyone', function () {
+it('defaults backup notifications off for everyone', function (): void {
     [$owner, $server] = generateTestAccount();
 
     /** @var User $subuser */
@@ -129,7 +129,7 @@ it('defaults backup notifications off for everyone', function () {
     }
 });
 
-it('updates a single settings row per user and server', function () {
+it('updates a single settings row per user and server', function (): void {
     [$owner, $server] = generateTestAccount();
 
     $owner->updateServerSetting($server, ServerUserSettingKey::ManualBackupNotifications, false);
@@ -141,7 +141,7 @@ it('updates a single settings row per user and server', function () {
         ->and($owner->getServerSetting($server, ServerUserSettingKey::ScheduledBackupNotifications))->toBeTrue();
 });
 
-it('drops unknown keys when updating settings', function () {
+it('drops unknown keys when updating settings', function (): void {
     [$owner, $server] = generateTestAccount();
 
     ServerUserSettings::factory()->create([

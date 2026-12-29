@@ -30,7 +30,7 @@ class CopyFrom extends Select
 
         $this->relationship('configFrom', 'name', ignoreRecord: true);
 
-        $this->afterStateUpdated(function ($state, Set $set) {
+        $this->afterStateUpdated(function ($state, Set $set): void {
             $set('copy_script_from', $state);
             if ($state === null) {
                 $set('config_stop', '');
@@ -54,7 +54,7 @@ class CopyFrom extends Select
     {
         $this->relationship('scriptFrom', 'name', ignoreRecord: true);
 
-        $this->afterStateUpdated(function ($state, Set $set, Component $livewire) {
+        $this->afterStateUpdated(function ($state, Set $set, Component $livewire): void {
             if ($state === null) {
                 $set('script_container', 'ghcr.io/pelican-eggs/installers:debian');
                 $set('script_entry', 'bash');

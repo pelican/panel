@@ -101,7 +101,7 @@ class PluginService
                 // Load translations
                 $translations = plugin_path($plugin->id, 'lang');
                 if (file_exists($translations)) {
-                    $this->app->afterResolving('translator', function ($translator) use ($plugin, $translations) {
+                    $this->app->afterResolving('translator', function ($translator) use ($plugin, $translations): void {
                         if ($plugin->isLanguage()) {
                             $translator->addPath($translations);
                         } else {
@@ -125,7 +125,7 @@ class PluginService
                         continue;
                     }
 
-                    ConsoleApplication::starting(function ($artisan) use ($command) {
+                    ConsoleApplication::starting(function ($artisan) use ($command): void {
                         $artisan->resolve($command);
                     });
                 }
@@ -133,7 +133,7 @@ class PluginService
                 // Load migrations
                 $migrations = plugin_path($plugin->id, 'database', 'migrations');
                 if (file_exists($migrations)) {
-                    $this->app->afterResolving('migrator', function ($migrator) use ($migrations) {
+                    $this->app->afterResolving('migrator', function ($migrator) use ($migrations): void {
                         $migrator->path($migrations);
                     });
                 }
@@ -141,7 +141,7 @@ class PluginService
                 // Load views
                 $views = plugin_path($plugin->id, 'resources', 'views');
                 if (file_exists($views)) {
-                    $this->app->afterResolving('view', function ($view) use ($plugin, $views) {
+                    $this->app->afterResolving('view', function ($view) use ($plugin, $views): void {
                         $view->addNamespace($plugin->id, $views);
                     });
                 }

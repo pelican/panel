@@ -24,7 +24,7 @@ function createCollapsingWebhook(int $serverId): WebhookConfiguration
     ]);
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Filament::setCurrentPanel('server');
 
     [$this->user, $this->server] = generateTestAccount();
@@ -75,7 +75,7 @@ beforeEach(function () {
 
 afterEach(fn () => Filament::setCurrentPanel(null));
 
-it('persists the type payload when creating a server webhook', function () {
+it('persists the type payload when creating a server webhook', function (): void {
     livewire(CreateWebhook::class)
         ->fillForm([
             'type' => 'collapsing',
@@ -96,7 +96,7 @@ it('persists the type payload when creating a server webhook', function () {
         ->and($webhook->payload)->toBe(['username' => 'Valheim-Server', 'content' => 'Valheim-Server: {{event}}']);
 });
 
-it('fills the payload fields and keeps the payload when editing a server webhook', function () {
+it('fills the payload fields and keeps the payload when editing a server webhook', function (): void {
     $webhook = createCollapsingWebhook($this->server->id);
 
     livewire(EditWebhook::class, ['record' => $webhook->getKey()])
@@ -110,7 +110,7 @@ it('fills the payload fields and keeps the payload when editing a server webhook
     expect($webhook->refresh()->payload)->toBe(['username' => 'Valheim-Server', 'content' => 'Valheim-Server: {{event}}']);
 });
 
-it('fills the payload fields when viewing a server webhook', function () {
+it('fills the payload fields when viewing a server webhook', function (): void {
     $webhook = createCollapsingWebhook($this->server->id);
 
     livewire(ViewWebhook::class, ['record' => $webhook->getKey()])

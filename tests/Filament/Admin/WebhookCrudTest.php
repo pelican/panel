@@ -17,7 +17,7 @@ use Spatie\Permission\Models\Permission;
 
 use function Pest\Livewire\livewire;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
 
     [$this->admin] = generateTestAccount();
@@ -26,7 +26,7 @@ beforeEach(function () {
 });
 afterEach(fn () => Filament::setCurrentPanel(null));
 
-it('can create a webhook configuration', function () {
+it('can create a webhook configuration', function (): void {
     livewire(CreateWebhookConfiguration::class)
         ->fillForm([
             'name' => 'Notifier',
@@ -43,7 +43,7 @@ it('can create a webhook configuration', function () {
     ]);
 });
 
-it('validates required fields when creating a webhook configuration', function () {
+it('validates required fields when creating a webhook configuration', function (): void {
     livewire(CreateWebhookConfiguration::class)
         ->fillForm([
             'name' => 'Broken Hook',
@@ -54,7 +54,7 @@ it('validates required fields when creating a webhook configuration', function (
         ->assertHasFormErrors(['endpoint' => 'required']);
 });
 
-it('can edit a webhook configuration', function () {
+it('can edit a webhook configuration', function (): void {
     $webhookConfig = WebhookConfiguration::factory()->create([
         'events' => ['eloquent.created: '.Server::class],
     ]);
@@ -67,7 +67,7 @@ it('can edit a webhook configuration', function () {
     $this->assertDatabaseHas('webhook_configurations', ['id' => $webhookConfig->id, 'name' => 'Renamed Hook']);
 });
 
-it('can delete a webhook configuration', function () {
+it('can delete a webhook configuration', function (): void {
     $webhookConfig = WebhookConfiguration::factory()->create();
 
     livewire(EditWebhookConfiguration::class, ['record' => $webhookConfig->getKey()])
@@ -76,7 +76,7 @@ it('can delete a webhook configuration', function () {
     $this->assertSoftDeleted('webhook_configurations', ['id' => $webhookConfig->id]);
 });
 
-it('fills the payload fields when viewing a webhook configuration', function () {
+it('fills the payload fields when viewing a webhook configuration', function (): void {
     app(WebhookTypeService::class)->register(new class extends BaseSchema
     {
         public function getId(): string
@@ -111,7 +111,7 @@ it('fills the payload fields when viewing a webhook configuration', function () 
         ]);
 });
 
-it('non root admin without permission cannot create webhook configurations', function () {
+it('non root admin without permission cannot create webhook configurations', function (): void {
     $role = Role::factory()->create(['name' => 'Egg Viewer', 'guard_name' => 'web']);
     // Egg permission is on purpose, we check the wrong permissions.
     $role->givePermissionTo(Permission::findOrCreate(RolePermissionModels::Egg->viewAny(), 'web'));

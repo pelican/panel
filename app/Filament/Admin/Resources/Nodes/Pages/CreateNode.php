@@ -131,7 +131,7 @@ class CreateNode extends CreateRecord
 
                             return null;
                         })
-                        ->afterStateUpdated(function (Set $set, ?string $state) {
+                        ->afterStateUpdated(function (Set $set, ?string $state): void {
                             $set('ip', null);
 
                             if (!$state) {
@@ -215,7 +215,7 @@ class CreateNode extends CreateRecord
                         ->default(fn () => request()->isSecure() ? 'https' : 'http')
                         ->live()
                         ->dehydrated(false)
-                        ->afterStateUpdated(function ($state, Set $set) {
+                        ->afterStateUpdated(function ($state, Set $set): void {
                             $set('scheme', $state === 'http' ? 'http' : 'https');
                             $set('behind_proxy', $state === 'https_proxy');
 

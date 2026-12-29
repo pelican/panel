@@ -31,7 +31,7 @@ class RevokeSftpAccessJobTest extends IntegrationTestCase
     {
         $node = Node::factory()->make(['uuid' => 'uuid-1234']);
 
-        $mock = $this->mock(DaemonServerRepository::class, function ($mock) {
+        $mock = $this->mock(DaemonServerRepository::class, function ($mock): void {
             $mock->expects('setNode')->andReturnSelf();
             $mock->expects('deauthorize')->andThrows(new ConnectionException());
         });
@@ -46,7 +46,7 @@ class RevokeSftpAccessJobTest extends IntegrationTestCase
     {
         $node = Node::factory()->make(['uuid' => 'uuid-1234']);
 
-        $mock = $this->mock(DaemonServerRepository::class, function ($mock) {
+        $mock = $this->mock(DaemonServerRepository::class, function ($mock): void {
             $mock->expects('setNode')->andReturnSelf();
             $mock->expects('deauthorize')->with('user-1')->andReturnUndefined();
         });
@@ -59,7 +59,7 @@ class RevokeSftpAccessJobTest extends IntegrationTestCase
         $node = Node::factory()->make(['uuid' => 'node-1234']);
         $server = Server::factory()->make(['uuid' => 'server-1234'])->setRelation('node', $node);
 
-        $mock = $this->mock(DaemonServerRepository::class, function ($mock) {
+        $mock = $this->mock(DaemonServerRepository::class, function ($mock): void {
             $mock->expects('setServer')->with(\Mockery::on(fn (Server $server) => $server->uuid === 'server-1234'))->andReturnSelf();
             $mock->expects('deauthorize')->with('user-1')->andReturnUndefined();
         });

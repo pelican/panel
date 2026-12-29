@@ -44,9 +44,9 @@ function useApplicationApiKey(array $resources = [Server::RESOURCE_NAME, Node::R
         ->withHeader('Authorization', 'Bearer ' . $key->identifier . $key->token);
 }
 
-it('does not query per server on the client server list', function () {
+it('does not query per server on the client server list', function (): void {
     $owner = User::factory()->create();
-    $addServer = function () use ($owner) {
+    $addServer = function () use ($owner): void {
         $server = createServerModel(['owner_id' => $owner->id]);
         Subuser::query()->create(['user_id' => User::factory()->create()->id, 'server_id' => $server->id, 'permissions' => []]);
     };
@@ -65,7 +65,7 @@ it('does not query per server on the client server list', function () {
     expect(countApiQueries($request))->toBe($baseline);
 });
 
-it('does not query per server on the application server list', function () {
+it('does not query per server on the application server list', function (): void {
     useApplicationApiKey();
     createServerModel();
 
@@ -81,7 +81,7 @@ it('does not query per server on the application server list', function () {
     expect(countApiQueries($request))->toBe($baseline);
 });
 
-it('does not query per node on the application node list', function () {
+it('does not query per node on the application node list', function (): void {
     useApplicationApiKey();
     createServerModel();
 
@@ -97,7 +97,7 @@ it('does not query per node on the application node list', function () {
     expect(countApiQueries($request))->toBe($baseline);
 });
 
-it('does not query per user on the application user list', function () {
+it('does not query per user on the application user list', function (): void {
     useApplicationApiKey();
 
     $request = fn () => $this->getJson('/api/application/users')->assertOk();
@@ -110,7 +110,7 @@ it('does not query per user on the application user list', function () {
     expect(countApiQueries($request))->toBe($baseline);
 });
 
-it('does not query per server on the remote server list', function () {
+it('does not query per server on the remote server list', function (): void {
     $node = createServerModel()->node;
 
     $this->withHeader('Authorization', "Bearer $node->daemon_token_id." . $node->daemon_token);
@@ -126,7 +126,7 @@ it('does not query per server on the remote server list', function () {
     expect(countApiQueries($request))->toBe($baseline);
 });
 
-it('does not eager load includes the key cannot read', function () {
+it('does not eager load includes the key cannot read', function (): void {
     useApplicationApiKey([Egg::RESOURCE_NAME]);
     createServerModel();
 

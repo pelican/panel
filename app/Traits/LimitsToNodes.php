@@ -68,7 +68,7 @@ trait LimitsToNodes
 
         $nodes = $user ? $user->accessibleNodes()->pluck('id')->all() : [];
 
-        return $query->where(function (Builder $query) use ($user, $nodes) {
+        return $query->where(function (Builder $query) use ($user, $nodes): void {
             $query->whereHas('nodes')
                 ->whereDoesntHave('nodes', fn (Builder $query) => $query->whereNotIn('nodes.id', $nodes));
 

@@ -151,7 +151,7 @@ class BackupResource extends Resource
                                 ->maxLength(255)
                                 ->default(fn (Backup $backup) => $backup->name),
                         ])
-                        ->action(function (Backup $backup, $data) {
+                        ->action(function (Backup $backup, $data): void {
                             $oldName = $backup->name;
                             $newName = $data['name'];
 
@@ -229,7 +229,7 @@ class BackupResource extends Resource
                                         return false;
                                     }
 
-                                    $log->transaction(function () use ($downloadLinkService, $daemonRepository, $backup, $server, $data) {
+                                    $log->transaction(function () use ($downloadLinkService, $daemonRepository, $backup, $server, $data): void {
                                         $url = $downloadLinkService->handle($backup, user());
 
                                         // Update the status right away for the server so that we know not to allow certain
@@ -274,7 +274,7 @@ class BackupResource extends Resource
                         ->modalDescription(fn (Backup $backup) => trans('server/backup.actions.delete.description', ['backup' => $backup->name]))
                         ->modalSubmitActionLabel(trans('server/backup.actions.delete.title'))
                         ->successNotificationTitle(null)
-                        ->action(function (Backup $backup, DeleteBackupService $deleteBackupService, Component $livewire) {
+                        ->action(function (Backup $backup, DeleteBackupService $deleteBackupService, Component $livewire): void {
                             try {
                                 $deleteBackupService->handle($backup);
 

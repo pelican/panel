@@ -11,7 +11,7 @@ use Spatie\Permission\Models\Permission;
 
 use function Pest\Livewire\livewire;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
 
     [$this->admin] = generateTestAccount();
@@ -20,7 +20,7 @@ beforeEach(function () {
 });
 afterEach(fn () => Filament::setCurrentPanel(null));
 
-it('can create a role with permissions', function () {
+it('can create a role with permissions', function (): void {
     livewire(CreateRole::class)
         ->fillForm([
             'name' => 'Support',
@@ -33,14 +33,14 @@ it('can create a role with permissions', function () {
     expect($role->hasPermissionTo(RolePermissionModels::User->viewAny()))->toBeTrue();
 });
 
-it('validates required fields when creating a role', function () {
+it('validates required fields when creating a role', function (): void {
     livewire(CreateRole::class)
         ->fillForm(['name' => null])
         ->call('create')
         ->assertHasFormErrors(['name' => 'required']);
 });
 
-it('can edit a role', function () {
+it('can edit a role', function (): void {
     $role = Role::factory()->create(['name' => 'Old Name', 'guard_name' => 'web']);
 
     livewire(EditRole::class, ['record' => $role->getKey()])
@@ -51,7 +51,7 @@ it('can edit a role', function () {
     $this->assertDatabaseHas('roles', ['id' => $role->id, 'name' => 'New Name']);
 });
 
-it('limits a role to the selected nodes until it is saved without any', function () {
+it('limits a role to the selected nodes until it is saved without any', function (): void {
     $node = Node::factory()->create();
     $role = Role::factory()->create(['name' => 'Node Operator', 'guard_name' => 'web']);
 
@@ -76,7 +76,7 @@ it('limits a role to the selected nodes until it is saved without any', function
     expect($role->refresh()->restricted_to_nodes)->toBeFalse();
 });
 
-it('can save the root admin role', function () {
+it('can save the root admin role', function (): void {
     $role = Role::getRootAdmin();
 
     livewire(EditRole::class, ['record' => $role->getKey()])
@@ -86,7 +86,7 @@ it('can save the root admin role', function () {
     $this->assertDatabaseHas('roles', ['id' => $role->id, 'name' => Role::ROOT_ADMIN]);
 });
 
-it('cannot rename the root admin role by changing the submitted name', function () {
+it('cannot rename the root admin role by changing the submitted name', function (): void {
     $role = Role::getRootAdmin();
 
     livewire(EditRole::class, ['record' => $role->getKey()])
@@ -98,7 +98,7 @@ it('cannot rename the root admin role by changing the submitted name', function 
     expect($this->admin->fresh()->isRootAdmin())->toBeTrue();
 });
 
-it('cannot give another role the root admin name', function () {
+it('cannot give another role the root admin name', function (): void {
     $role = Role::factory()->create(['name' => 'Old Name', 'guard_name' => 'web']);
 
     livewire(EditRole::class, ['record' => $role->getKey()])
@@ -109,7 +109,7 @@ it('cannot give another role the root admin name', function () {
     $this->assertDatabaseHas('roles', ['id' => $role->id, 'name' => 'Old Name']);
 });
 
-it('can delete a role with no users', function () {
+it('can delete a role with no users', function (): void {
     $role = Role::factory()->create(['name' => 'Doomed Role', 'guard_name' => 'web']);
 
     livewire(EditRole::class, ['record' => $role->getKey()])
@@ -118,7 +118,7 @@ it('can delete a role with no users', function () {
     $this->assertDatabaseMissing('roles', ['id' => $role->id]);
 });
 
-it('non root admin without permission cannot create roles', function () {
+it('non root admin without permission cannot create roles', function (): void {
     $role = Role::factory()->create(['name' => 'Egg Viewer', 'guard_name' => 'web']);
     // Egg permission is on purpose, we check the wrong permissions.
     $role->givePermissionTo(Permission::findOrCreate(RolePermissionModels::Egg->viewAny(), 'web'));

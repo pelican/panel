@@ -41,7 +41,7 @@ use Spatie\Permission\Models\Permission;
 
 use function Pest\Livewire\livewire;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
 
     [$this->admin] = generateTestAccount();
@@ -76,7 +76,7 @@ function keptBackup(Node $node, Egg $egg, int $port): Backup
     ]);
 }
 
-it('fills the create server wizard from a backup and records the restore', function () {
+it('fills the create server wizard from a backup and records the restore', function (): void {
     $daemon = Mockery::mock(DaemonServerRepository::class);
     $daemon->expects('setServer')->andReturnSelf();
     // The server is started after the restore, not after the install.
@@ -123,7 +123,7 @@ it('fills the create server wizard from a backup and records the restore', funct
     $component->assertRedirect(ServerResource::getUrl('edit', ['record' => $server]));
 });
 
-it('lists the addresses that are not on the chosen node', function () {
+it('lists the addresses that are not on the chosen node', function (): void {
     $node = Node::factory()->create();
     $egg = Egg::factory()->create();
     $backup = keptBackup($node, $egg, 25598);
@@ -137,7 +137,7 @@ it('lists the addresses that are not on the chosen node', function () {
         ->assertSet('restoreMissingAllocations', ['127.0.0.1:25598']);
 });
 
-it('only creates missing allocations on nodes the administrator can access', function () {
+it('only creates missing allocations on nodes the administrator can access', function (): void {
     Http::fake();
     $visibleNode = Node::factory()->create();
     $hiddenNode = Node::factory()->create();
@@ -179,7 +179,7 @@ it('only creates missing allocations on nodes the administrator can access', fun
     expect(Allocation::query()->where('node_id', $hiddenNode->id)->exists())->toBeFalse();
 });
 
-it('only creates allocations from the wizard on nodes the administrator can access', function () {
+it('only creates allocations from the wizard on nodes the administrator can access', function (): void {
     Http::fake();
     $visibleNode = Node::factory()->create();
     $hiddenNode = Node::factory()->create();
@@ -214,7 +214,7 @@ it('only creates allocations from the wizard on nodes the administrator can acce
         ->and(Allocation::query()->where('node_id', $hiddenNode->id)->exists())->toBeFalse();
 });
 
-it('shows kept backups to administrators who can create servers', function () {
+it('shows kept backups to administrators who can create servers', function (): void {
     $node = Node::factory()->create();
     $backup = keptBackup($node, Egg::factory()->create(), 25597);
 
@@ -230,7 +230,7 @@ it('shows kept backups to administrators who can create servers', function () {
     livewire(ListBackups::class)->assertForbidden();
 });
 
-it('does not offer backups and backup hosts to administrators who cannot create servers', function () {
+it('does not offer backups and backup hosts to administrators who cannot create servers', function (): void {
     $backup = keptBackup(Node::factory()->create(), Egg::factory()->create(), 25596);
     $host = BackupHost::factory()->create(['schema' => 's3']);
 
@@ -256,7 +256,7 @@ it('does not offer backups and backup hosts to administrators who cannot create 
         ->and($offered(RestoreSource::TYPE_S3, 'backup_host_id'))->toBeEmpty();
 });
 
-it('lets administrators unlock a locked backup of a deleted server', function () {
+it('lets administrators unlock a locked backup of a deleted server', function (): void {
     $backup = keptBackup(Node::factory()->create(), Egg::factory()->create(), 25598);
     $backup->update(['is_locked' => true]);
     $unlocked = keptBackup(Node::factory()->create(), Egg::factory()->create(), 25599);
@@ -268,7 +268,7 @@ it('lets administrators unlock a locked backup of a deleted server', function ()
     expect($backup->refresh()->is_locked)->toBeFalse();
 });
 
-it('only shows admins the backups on the nodes they can access', function () {
+it('only shows admins the backups on the nodes they can access', function (): void {
     $visibleNode = Node::factory()->create();
     $hiddenNode = Node::factory()->create();
     $visible = keptBackup($visibleNode, Egg::factory()->create(), 25596);
@@ -289,7 +289,7 @@ it('only shows admins the backups on the nodes they can access', function () {
         ->and(Backup::query()->accessibleBy($this->admin)->count())->toBe(2);
 });
 
-it('only offers admins the nodes and backup hosts they can access in the backup filters', function () {
+it('only offers admins the nodes and backup hosts they can access in the backup filters', function (): void {
     $visibleNode = Node::factory()->create(['name' => 'filter-visible-node']);
     $hiddenNode = Node::factory()->create(['name' => 'filter-hidden-node']);
     $visibleHost = BackupHost::factory()->create(['name' => 'filter-visible-host']);
@@ -313,7 +313,7 @@ it('only offers admins the nodes and backup hosts they can access in the backup 
         ->assertDontSee('filter-hidden-host');
 });
 
-it('starts the wizard on the backup\'s node', function () {
+it('starts the wizard on the backup\'s node', function (): void {
     $backupNode = Node::factory()->create();
     $otherNode = Node::factory()->create();
     $allocation = Allocation::factory()->create(['node_id' => $backupNode->id, 'server_id' => null, 'ip' => '127.0.0.1', 'port' => 25594]);
@@ -328,7 +328,7 @@ it('starts the wizard on the backup\'s node', function () {
         ->assertSet('restoreMissingAllocations', []);
 });
 
-it('refuses links to internal addresses as a restore source', function () {
+it('refuses links to internal addresses as a restore source', function (): void {
     livewire(ListBackups::class)
         ->callAction(TestAction::make('create_from_source')->table(), ['type' => RestoreSource::TYPE_URL, 'url' => 'http://10.0.0.5/backup.tar.gz'])
         ->assertHasFormErrors(['url']);
@@ -336,7 +336,7 @@ it('refuses links to internal addresses as a restore source', function () {
     expect(session()->get('restore_source'))->toBeEmpty();
 });
 
-it('does not create a server restored from a link to an internal address', function () {
+it('does not create a server restored from a link to an internal address', function (): void {
     $daemon = Mockery::mock(DaemonServerRepository::class);
     $daemon->shouldNotReceive('create');
     $this->swap(DaemonServerRepository::class, $daemon);
@@ -367,7 +367,7 @@ it('does not create a server restored from a link to an internal address', funct
         ->and(ServerRestore::query()->exists())->toBeFalse();
 });
 
-it('shows the restored variables and keeps the additional allocations in the wizard', function () {
+it('shows the restored variables and keeps the additional allocations in the wizard', function (): void {
     $daemon = Mockery::mock(DaemonServerRepository::class);
     $daemon->expects('setServer')->andReturnSelf();
     $daemon->expects('create')->andReturnUndefined();
@@ -409,7 +409,7 @@ it('shows the restored variables and keeps the additional allocations in the wiz
         ->and($server->variables()->where('env_variable', 'GREETING')->first()?->server_value)->toBe('from-the-backup');
 });
 
-it('shows restored boolean variables as the toggles their values are', function () {
+it('shows restored boolean variables as the toggles their values are', function (): void {
     $daemon = Mockery::mock(DaemonServerRepository::class);
     $daemon->expects('setServer')->andReturnSelf();
     $daemon->expects('create')->andReturnUndefined();
@@ -443,7 +443,7 @@ it('shows restored boolean variables as the toggles their values are', function 
     expect($server->variables()->orderBy('egg_variables.sort')->pluck('server_value', 'env_variable')->all())->toBe(['AUTO_UPDATE' => '0', 'ALLOW_OP' => '1']);
 });
 
-it('lists the variables that are not in the backup and the required ones without a value', function () {
+it('lists the variables that are not in the backup and the required ones without a value', function (): void {
     $node = Node::factory()->create();
     $egg = Egg::factory()->create();
     EggVariable::factory()->create(['egg_id' => $egg->id, 'name' => 'Greeting', 'env_variable' => 'GREETING', 'default_value' => 'hello', 'rules' => ['required', 'string'], 'user_viewable' => true, 'user_editable' => true, 'sort' => 1]);
@@ -475,7 +475,7 @@ it('lists the variables that are not in the backup and the required ones without
         ->assertDontSeeText(trans('admin/backup.restore.required_variables'));
 });
 
-it('does not list variables when the backup has all of them', function () {
+it('does not list variables when the backup has all of them', function (): void {
     $node = Node::factory()->create();
     $egg = Egg::factory()->create();
     EggVariable::factory()->create(['egg_id' => $egg->id, 'env_variable' => 'GREETING', 'default_value' => 'hello', 'rules' => ['required', 'string'], 'user_viewable' => true, 'user_editable' => true]);
@@ -493,7 +493,7 @@ it('does not list variables when the backup has all of them', function () {
         ->assertDontSeeText(trans('admin/backup.restore.defaulted_variables'));
 });
 
-it('lets administrators download a kept backup', function () {
+it('lets administrators download a kept backup', function (): void {
     $node = Node::factory()->create();
     $backup = keptBackup($node, Egg::factory()->create(), 25596);
 
@@ -501,14 +501,14 @@ it('lets administrators download a kept backup', function () {
         ->assertActionVisible(TestAction::make('download')->table($backup));
 });
 
-it('lists backups under servers in the navigation', function () {
+it('lists backups under servers in the navigation', function (): void {
     expect(BackupResource::getNavigationGroup())
         ->toBe(ServerResource::getNavigationGroup())
         ->and(BackupResource::getNavigationSort())
         ->toBeGreaterThan(ServerResource::getNavigationSort() ?? -1);
 });
 
-it('lists all backups on a node, including kept ones, on the node page', function () {
+it('lists all backups on a node, including kept ones, on the node page', function (): void {
     $node = Node::factory()->create();
     $otherNode = Node::factory()->create();
     $server = Server::factory()->withNode($node)->create();
@@ -530,7 +530,7 @@ it('lists all backups on a node, including kept ones, on the node page', functio
         ->assertActionVisible(TestAction::make('create_from_backup')->table($kept));
 });
 
-it('keeps the node backups read-only on the view page', function () {
+it('keeps the node backups read-only on the view page', function (): void {
     $node = Node::factory()->create();
     $kept = keptBackup($node, Egg::factory()->create(), 25591);
     $kept->update(['is_locked' => true]);
@@ -542,7 +542,7 @@ it('keeps the node backups read-only on the view page', function () {
         ->assertActionHidden(TestAction::make('create_from_backup')->table($kept));
 });
 
-it('closes an open node backups tab once the node is taken away from the admin', function () {
+it('closes an open node backups tab once the node is taken away from the admin', function (): void {
     $node = Node::factory()->create();
     $otherNode = Node::factory()->create();
     $kept = keptBackup($node, Egg::factory()->create(), 25586);
@@ -561,7 +561,7 @@ it('closes an open node backups tab once the node is taken away from the admin',
     $tab->call('$refresh')->assertForbidden();
 });
 
-it('shows kept backups on the backup host page without linking to their deleted server', function () {
+it('shows kept backups on the backup host page without linking to their deleted server', function (): void {
     $kept = keptBackup(Node::factory()->create(), Egg::factory()->create(), 25590);
 
     livewire(BackupHostBackupsRelationManager::class, ['ownerRecord' => $kept->backupHost, 'pageClass' => EditBackupHost::class])
@@ -586,7 +586,7 @@ function restrictedBackupAdmin(Node ...$nodes): User
     return $admin;
 }
 
-it('only lets node admins use the S3 backup hosts of their nodes', function () {
+it('only lets node admins use the S3 backup hosts of their nodes', function (): void {
     // A node belongs to at most one backup host.
     [$node, $sharedNode] = Node::factory()->count(2)->create();
     $global = BackupHost::factory()->create(['schema' => 's3']);
@@ -616,7 +616,7 @@ it('only lets node admins use the S3 backup hosts of their nodes', function () {
         ->and(RestoreSource::s3($global, 'snapshots/a.tar.gz')->isAccessibleBy($withoutHostAdmin))->toBeTrue();
 });
 
-it('does not let node admins reach another node\'s backup through an S3 key', function () {
+it('does not let node admins reach another node\'s backup through an S3 key', function (): void {
     $node = Node::factory()->create();
     $otherNode = Node::factory()->create();
     $host = BackupHost::factory()->create(['schema' => 's3']);
@@ -637,7 +637,7 @@ it('does not let node admins reach another node\'s backup through an S3 key', fu
         ->and(RestoreSource::backup($ownBackup)->isAccessibleBy($nodeAdmin))->toBeTrue();
 });
 
-it('refuses an S3 backup host on another node as a restore source', function () {
+it('refuses an S3 backup host on another node as a restore source', function (): void {
     $node = Node::factory()->create();
     $foreign = BackupHost::factory()->create(['schema' => 's3']);
     $foreign->nodes()->sync([Node::factory()->create()->id]);
@@ -655,7 +655,7 @@ it('refuses an S3 backup host on another node as a restore source', function () 
     expect(session()->get('restore_source'))->toBeEmpty();
 });
 
-it('ignores a restore source the administrator may not use', function () {
+it('ignores a restore source the administrator may not use', function (): void {
     $node = Node::factory()->create();
     $foreign = BackupHost::factory()->create(['schema' => 's3']);
     $foreign->nodes()->sync([Node::factory()->create()->id]);
@@ -718,7 +718,7 @@ function fakeHubEgg(string $uuid, string $yaml, string $downloadUrl = 'https://p
     ]);
 }
 
-it('offers to install a missing egg from the Hub and fills in its settings', function () {
+it('offers to install a missing egg from the Hub and fills in its settings', function (): void {
     config()->set('panel.plugin.hub_url', 'https://pelican.dev');
     $node = Node::factory()->create();
     [$backup, $uuid, $yaml] = backupWithHubEgg($node);
@@ -738,7 +738,7 @@ it('offers to install a missing egg from the Hub and fills in its settings', fun
         ->assertSet('restoreEggId', $egg->id);
 });
 
-it('does not offer to install eggs from the Hub without permission to import eggs', function () {
+it('does not offer to install eggs from the Hub without permission to import eggs', function (): void {
     config()->set('panel.plugin.hub_url', 'https://pelican.dev');
     $node = Node::factory()->create();
     [$backup, $uuid, $yaml] = backupWithHubEgg($node);
@@ -758,7 +758,7 @@ it('does not offer to install eggs from the Hub without permission to import egg
     Http::assertNotSent(fn ($request) => str_contains($request->url(), 'pelican.dev'));
 });
 
-it('only installs the egg the backup uses from the Hub', function () {
+it('only installs the egg the backup uses from the Hub', function (): void {
     config()->set('panel.plugin.hub_url', 'https://pelican.dev');
     $uuid = fake()->uuid();
     $other = Egg::factory()->create();
@@ -772,7 +772,7 @@ it('only installs the egg the backup uses from the Hub', function () {
 
 });
 
-it('does not follow a Hub egg download link that is not on the Hub', function () {
+it('does not follow a Hub egg download link that is not on the Hub', function (): void {
     config()->set('panel.plugin.hub_url', 'https://pelican.dev');
     $uuid = fake()->uuid();
     fakeHubEgg($uuid, '', 'https://example.com/egg.yaml');
@@ -780,7 +780,7 @@ it('does not follow a Hub egg download link that is not on the Hub', function ()
     expect(app(EggHubService::class)->findByUuid($uuid))->toBeNull();
 });
 
-it('lets administrators who may import eggs install one from the Hub', function () {
+it('lets administrators who may import eggs install one from the Hub', function (): void {
     config()->set('panel.plugin.hub_url', 'https://pelican.dev');
     $node = Node::factory()->create();
     [$backup, $uuid, $yaml] = backupWithHubEgg($node);

@@ -18,7 +18,7 @@ class NodeConfigurationCommand extends Command
         $column = ctype_digit((string) $this->argument('node')) ? 'id' : 'uuid';
 
         /** @var Node $node */
-        $node = Node::query()->where($column, $this->argument('node'))->firstOr(function () {
+        $node = Node::query()->where($column, $this->argument('node'))->firstOr(function (): void {
             $this->error(trans('commands.node_config.error_not_exist'));
 
             exit(1);

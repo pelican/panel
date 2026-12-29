@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Storage;
 
 use function Pest\Livewire\livewire;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
 
     [$this->admin] = generateTestAccount();
@@ -23,18 +23,18 @@ beforeEach(function () {
 });
 afterEach(fn () => Filament::setCurrentPanel(null));
 
-it('renders for a root admin', function () {
+it('renders for a root admin', function (): void {
     livewire(Settings::class)->assertSuccessful();
 });
 
-it('is forbidden for a user without permission', function () {
+it('is forbidden for a user without permission', function (): void {
     [$user] = generateTestAccount();
 
     $this->actingAs($user);
     livewire(Settings::class)->assertForbidden();
 });
 
-it('persists saved settings to the environment file', function () {
+it('persists saved settings to the environment file', function (): void {
     // Point the environment file at a scratch copy so the real .env is untouched.
     $path = sys_get_temp_dir().'/pelican-settings-test-'.getmypid();
     @mkdir($path);
@@ -61,7 +61,7 @@ it('persists saved settings to the environment file', function () {
     }
 });
 
-it('reads oauth and captcha keys from config', function () {
+it('reads oauth and captcha keys from config', function (): void {
     config()->set('extensions.OAUTH_GITHUB_ENABLED', true);
     config()->set('extensions.CAPTCHA_TURNSTILE_ENABLED', true);
 
@@ -69,7 +69,7 @@ it('reads oauth and captcha keys from config', function () {
         ->and(app(CaptchaService::class)->get('turnstile')->isEnabled())->toBeTrue();
 });
 
-it('collects oauth and captcha variables into the extensions config', function () {
+it('collects oauth and captcha variables into the extensions config', function (): void {
     $_ENV['OAUTH_EXAMPLE_ENABLED'] = 'true';
     $_ENV['CAPTCHA_EXAMPLE_SITE_KEY'] = 'site-key';
     $_ENV['UNRELATED_KEY'] = 'nope';
@@ -84,7 +84,7 @@ it('collects oauth and captcha variables into the extensions config', function (
         ->not->toHaveKey('UNRELATED_KEY');
 });
 
-it('locks fields set in the server environment and never writes them', function () {
+it('locks fields set in the server environment and never writes them', function (): void {
     ProcessEnv::capture(['MAIL_HOST' => 'smtp.container.test', 'TRUSTED_PROXIES' => '10.0.0.1', ProcessEnv::FROM_FILE => 'TRUSTED_PROXIES']);
 
     $path = sys_get_temp_dir().'/pelican-settings-lock-'.getmypid();
@@ -113,7 +113,7 @@ it('locks fields set in the server environment and never writes them', function 
     }
 });
 
-it('is read only when the environment file is not writable', function () {
+it('is read only when the environment file is not writable', function (): void {
     $path = sys_get_temp_dir().'/pelican-settings-ro-'.getmypid();
     @mkdir($path);
     file_put_contents("$path/.env", "APP_NAME=Before\n");
@@ -135,7 +135,7 @@ it('is read only when the environment file is not writable', function () {
     }
 });
 
-it('is read only when PANEL_ENV_READ_ONLY is set', function () {
+it('is read only when PANEL_ENV_READ_ONLY is set', function (): void {
     $path = sys_get_temp_dir().'/pelican-settings-flag-'.getmypid();
     @mkdir($path);
     file_put_contents("$path/.env", "APP_NAME=Before\n");
@@ -156,7 +156,7 @@ it('is read only when PANEL_ENV_READ_ONLY is set', function () {
     }
 });
 
-it('logs only the changed settings with secrets masked', function () {
+it('logs only the changed settings with secrets masked', function (): void {
     $path = sys_get_temp_dir().'/pelican-settings-audit-'.getmypid();
     @mkdir($path);
     file_put_contents("$path/.env", '');
@@ -200,7 +200,7 @@ it('logs only the changed settings with secrets masked', function () {
     });
 });
 
-it('logs text settings that only look like booleans', function () {
+it('logs text settings that only look like booleans', function (): void {
     $path = sys_get_temp_dir().'/pelican-settings-text-'.getmypid();
     @mkdir($path);
     file_put_contents("$path/.env", '');
@@ -221,7 +221,7 @@ it('logs text settings that only look like booleans', function () {
         && $event->model->properties['changes']['APP_NAME'] === ['old' => '1', 'new' => 'true']);
 });
 
-it('does not log a save that changes nothing', function () {
+it('does not log a save that changes nothing', function (): void {
     $path = sys_get_temp_dir().'/pelican-settings-noop-'.getmypid();
     @mkdir($path);
     file_put_contents("$path/.env", '');
@@ -240,7 +240,7 @@ it('does not log a save that changes nothing', function () {
     Event::assertNotDispatched(ActivityLogged::class, fn (ActivityLogged $event) => $event->is('audit:settings.update'));
 });
 
-it('locks the captcha toggle when the server environment enables it', function () {
+it('locks the captcha toggle when the server environment enables it', function (): void {
     ProcessEnv::capture(['CAPTCHA_TURNSTILE_ENABLED' => 'true']);
     config()->set('extensions.CAPTCHA_TURNSTILE_ENABLED', true);
 
@@ -248,7 +248,7 @@ it('locks the captcha toggle when the server environment enables it', function (
         ->assertActionDisabled(TestAction::make('disable_captcha_TURNSTILE')->schemaComponent('captcha_TURNSTILE_actions'));
 });
 
-it('does not let a setting add variables to the environment file', function () {
+it('does not let a setting add variables to the environment file', function (): void {
     $path = sys_get_temp_dir().'/pelican-settings-inject-'.getmypid();
     @mkdir($path);
     file_put_contents("$path/.env", "APP_NAME=Before\n");
@@ -274,7 +274,7 @@ it('does not let a setting add variables to the environment file', function () {
     }
 });
 
-it('stores a font upload once the settings are saved', function () {
+it('stores a font upload once the settings are saved', function (): void {
     Storage::fake('public');
     $path = sys_get_temp_dir().'/pelican-settings-font-ok-'.getmypid();
     @mkdir($path);
@@ -300,7 +300,7 @@ it('stores a font upload once the settings are saved', function () {
     }
 });
 
-it('does not refuse a save over a value in a hidden field it does not write', function () {
+it('does not refuse a save over a value in a hidden field it does not write', function (): void {
     $path = sys_get_temp_dir().'/pelican-settings-hidden-'.getmypid();
     @mkdir($path);
     file_put_contents("$path/.env", "APP_NAME=Before\n");

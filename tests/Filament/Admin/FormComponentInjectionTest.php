@@ -42,7 +42,7 @@ function fakeForm(): object
     };
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
 
     [$this->admin] = generateTestAccount();
@@ -50,12 +50,12 @@ beforeEach(function () {
     $this->actingAs($this->admin);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     resetCustomFormComponents(EditServer::class, UserResource::class, fakeForm()::class);
     Filament::setCurrentPanel(null);
 });
 
-it('renders and saves a plugin field added inside the feature limits of a server', function () {
+it('renders and saves a plugin field added inside the feature limits of a server', function (): void {
     EditServer::registerCustomFormComponents('feature_limits', ComponentPosition::Append,
         TextInput::make('plugin_limit')
             ->label('Plugin Limit')
@@ -77,14 +77,14 @@ it('renders and saves a plugin field added inside the feature limits of a server
     expect(cache("plugin_limit.$server->id"))->toBe(7);
 });
 
-it('adds plugin fields to resource forms', function () {
+it('adds plugin fields to resource forms', function (): void {
     UserResource::registerCustomFormComponents('customization', ComponentPosition::Before, TextInput::make('plugin_field'));
 
     livewire(EditUser::class, ['record' => $this->admin->getKey()])
         ->assertFormFieldExists('plugin_field');
 });
 
-it('places components before, after and inside a keyed component and runs modifications', function () {
+it('places components before, after and inside a keyed component and runs modifications', function (): void {
     $form = fakeForm();
     $form::registerCustomFormComponents('limits', ComponentPosition::Append, TextInput::make('appended'));
     $form::registerCustomFormComponents('limits', ComponentPosition::Prepend, TextInput::make('prepended'));
@@ -104,7 +104,7 @@ it('places components before, after and inside a keyed component and runs modifi
         ->and($fieldset->getLabel())->toBe('Changed');
 });
 
-it('fails clearly when a key does not exist', function () {
+it('fails clearly when a key does not exist', function (): void {
     EditServer::registerCustomFormComponents('feature_limitz', ComponentPosition::Append, TextInput::make('plugin_limit'));
 
     $server = Server::factory()->withNode()->create();
@@ -113,7 +113,7 @@ it('fails clearly when a key does not exist', function () {
         ->toThrow('No form component with key [feature_limitz] on ' . EditServer::class . '. Available keys: resource_limits, advanced_limits, feature_limits, docker_settings, server_actions');
 });
 
-it('leaves the form unchanged without registrations', function () {
+it('leaves the form unchanged without registrations', function (): void {
     $schema = Schema::make()->components($components = [TextInput::make('name'), Fieldset::make('Limits')->key('limits')]);
 
     expect((fn () => $this->components)->call(fakeForm()::apply($schema)))->toBe($components);

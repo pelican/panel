@@ -29,7 +29,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         health: '/up',
     )
-    ->withMiddleware(function (Middleware $middleware) {
+    ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo(fn () => route('filament.app.auth.login'));
 
         $middleware->web([
@@ -81,7 +81,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         Illuminate\Contracts\Console\Kernel::class => Kernel::class,
         ExceptionHandler::class => Handler::class,
     ])
-    ->withExceptions(function (Exceptions $exceptions) {})
+    ->withExceptions(function (Exceptions $exceptions): void {})
     ->create();
 
 // Snapshot the real process environment before .env is loaded on top of it.

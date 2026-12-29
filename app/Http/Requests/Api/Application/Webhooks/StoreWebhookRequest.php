@@ -84,7 +84,7 @@ class StoreWebhookRequest extends ApplicationApiRequest
             'payload' => ['nullable', 'array'],
             // Header names are restricted to RFC 7230 token characters plus space, which
             // normalizes to a dash on save, so CRLF injection is rejected at the boundary
-            'headers' => ['nullable', 'array', function (string $attribute, mixed $value, Closure $fail) {
+            'headers' => ['nullable', 'array', function (string $attribute, mixed $value, Closure $fail): void {
                 foreach (array_keys((array) $value) as $name) {
                     if (!preg_match('/\A[A-Za-z0-9 !#$%&\'*+.^_`|~-]+\z/', (string) $name)) {
                         $fail("The $attribute field contains an invalid header name.");
@@ -101,7 +101,7 @@ class StoreWebhookRequest extends ApplicationApiRequest
      */
     public function withValidator(Validator $validator): void
     {
-        $validator->after(function (Validator $validator) {
+        $validator->after(function (Validator $validator): void {
             $scope = $this->resolveScope();
 
             if ($scope === WebhookScope::Server && !$this->hasServer()) {

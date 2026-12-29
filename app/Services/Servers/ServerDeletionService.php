@@ -74,7 +74,7 @@ class ServerDeletionService
             report($exception);
         }
 
-        $this->connection->transaction(function () use ($server) {
+        $this->connection->transaction(function () use ($server): void {
             foreach ($server->databases as $database) {
                 try {
                     $this->databaseManagementService->delete($database);

@@ -36,7 +36,7 @@ class UpdateEggAction extends Action
 
         $this->modalSubmitAction(fn (Action $action) => $action->color('danger'));
 
-        $this->action(function (Egg $egg, EggImporterService $eggImporterService) {
+        $this->action(function (Egg $egg, EggImporterService $eggImporterService): void {
             try {
                 $eggImporterService->fromUrl($egg->update_url, $egg);
 

@@ -54,7 +54,7 @@ class FindAssignableAllocationService
         $allocation = Allocation::withoutGlobalScopes()
             ->lockForUpdate()
             ->where('node_id', $server->node_id)
-            ->when($server->allocation, function ($query) use ($server) {
+            ->when($server->allocation, function ($query) use ($server): void {
                 $query->where('ip', $server->allocation->ip);
             })
             ->whereBetween('port', [$start, $end])

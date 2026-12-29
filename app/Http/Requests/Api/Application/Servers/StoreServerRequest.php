@@ -160,7 +160,7 @@ class StoreServerRequest extends ApplicationApiRequest
     {
         $validator->sometimes('allocation.default', [
             'required', 'integer', 'bail',
-            Rule::exists('allocations', 'id')->where(function ($query) {
+            Rule::exists('allocations', 'id')->where(function ($query): void {
                 $query->whereNull('server_id');
             }),
         ], function ($input) {
@@ -169,7 +169,7 @@ class StoreServerRequest extends ApplicationApiRequest
 
         $validator->sometimes('allocation.additional.*', [
             'integer',
-            Rule::exists('allocations', 'id')->where(function ($query) {
+            Rule::exists('allocations', 'id')->where(function ($query): void {
                 $query->whereNull('server_id');
             }),
         ], function ($input) {

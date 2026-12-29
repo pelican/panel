@@ -732,7 +732,7 @@ class PanelUpdateService
         $result = Process::path($path ?? base_path())
             ->env($this->processEnv())
             ->timeout($timeout)
-            ->run($command, function (string $type, string $buffer) use ($quiet) {
+            ->run($command, function (string $type, string $buffer) use ($quiet): void {
                 if (!$quiet) {
                     ($this->output)($this->redact($buffer));
                 }

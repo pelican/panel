@@ -239,7 +239,7 @@ class NodeResource extends Resource
 
                             return null;
                         })
-                        ->afterStateUpdated(function (Set $set, ?string $state) {
+                        ->afterStateUpdated(function (Set $set, ?string $state): void {
                             $set('ip', null);
 
                             if (!$state) {
@@ -323,7 +323,7 @@ class NodeResource extends Resource
                         ->formatStateUsing(fn (Get $get) => $get('scheme') === 'http' ? 'http' : ($get('behind_proxy') ? 'https_proxy' : 'https'))
                         ->live()
                         ->dehydrated(false)
-                        ->afterStateUpdated(function ($state, Set $set) {
+                        ->afterStateUpdated(function ($state, Set $set): void {
                             $set('scheme', $state === 'http' ? 'http' : 'https');
                             $set('behind_proxy', $state === 'https_proxy');
 
@@ -952,7 +952,7 @@ class NodeResource extends Resource
                                             ->hintCopy()
                                             ->formatStateUsing(fn (NodeAutoDeployService $service, Node $node, Set $set, Get $get) => $set('generatedToken', $service->handle(request(), $node, $get('docker')))),
                                     ])
-                                    ->mountUsing(function (Schema $schema) {
+                                    ->mountUsing(function (Schema $schema): void {
                                         $schema->fill();
                                     })
                                     ->hidden(fn (string $operation) => $operation === 'view'),
@@ -964,7 +964,7 @@ class NodeResource extends Resource
                                     ->requiresConfirmation()
                                     ->modalHeading(trans('admin/node.reset_token'))
                                     ->modalDescription(trans('admin/node.reset_help'))
-                                    ->action(function (Node $node, NodeUpdateService $service, EditNode|ViewNode $livewire) {
+                                    ->action(function (Node $node, NodeUpdateService $service, EditNode|ViewNode $livewire): void {
                                         try {
                                             $service->handle($node, [], true);
                                         } catch (Exception) {
@@ -1006,7 +1006,7 @@ class NodeResource extends Resource
                                 ->tooltip(trans('admin/node.diagnostics.pull'))
                                 ->icon(TablerIcon::CloudDownload)
                                 ->hidden(fn (Get $get) => $get('pulled'))
-                                ->action(function (Get $get, Set $set, Node $node, DaemonSystemRepository $daemon) {
+                                ->action(function (Get $get, Set $set, Node $node, DaemonSystemRepository $daemon): void {
                                     $includeEndpoints = $get('include_endpoints') ?? true;
                                     $includeLogs = $get('include_logs') ?? true;
                                     $logLines = $get('log_lines') ?? 200;
@@ -1044,7 +1044,7 @@ class NodeResource extends Resource
                                 ->tooltip(trans('admin/node.diagnostics.upload'))
                                 ->visible(fn (Get $get) => $get('pulled') ?? false)
                                 ->icon(TablerIcon::CloudUpload)
-                                ->action(function (Get $get, Set $set) {
+                                ->action(function (Get $get, Set $set): void {
                                     try {
                                         $response = Http::asMultipart()
                                             ->attach('c', $get('log'))
@@ -1092,7 +1092,7 @@ class NodeResource extends Resource
                                 ->tooltip(trans('admin/node.diagnostics.clear'))
                                 ->visible(fn (Get $get) => $get('pulled') ?? false)
                                 ->icon(TablerIcon::Trash)->color('danger')
-                                ->action(function (Get $get, Set $set, EditNode|ViewNode $livewire) {
+                                ->action(function (Get $get, Set $set, EditNode|ViewNode $livewire): void {
                                     $set('pulled', false);
                                     $set('uploaded', false);
                                     $set('log', null);

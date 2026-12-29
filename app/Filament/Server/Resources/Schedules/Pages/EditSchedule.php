@@ -57,7 +57,7 @@ class EditSchedule extends EditRecord
     {
         return [
             DeleteAction::make()
-                ->after(function ($record) {
+                ->after(function ($record): void {
                     Activity::event('server:schedule.delete')
                         ->property('name', $record->name)
                         ->log();
@@ -69,7 +69,7 @@ class EditSchedule extends EditRecord
                 ->tooltip(fn (Schedule $schedule) => $schedule->tasks->count() === 0 ? trans('server/schedule.no_tasks') : ($schedule->status === ScheduleStatus::Processing ? ScheduleStatus::Processing->getLabel() : trans('server/schedule.run_now')))
                 ->color(fn (Schedule $schedule) => $schedule->tasks->count() === 0 || $schedule->status === ScheduleStatus::Processing ? 'warning' : 'primary')
                 ->disabled(fn (Schedule $schedule) => $schedule->tasks->count() === 0 || $schedule->status === ScheduleStatus::Processing)
-                ->action(function (ProcessScheduleService $service, Schedule $schedule) {
+                ->action(function (ProcessScheduleService $service, Schedule $schedule): void {
                     $started = $service->handle($schedule, true);
 
                     Activity::event('server:schedule.execute')

@@ -232,7 +232,7 @@ class ScheduleResource extends Resource
                     ->hidden(fn ($record) => static::getEditAuthorizationResponse($record)->allowed()),
                 EditAction::make(),
                 DeleteAction::make()
-                    ->after(function (Schedule $schedule) {
+                    ->after(function (Schedule $schedule): void {
                         Activity::event('server:schedule.delete')
                             ->subject($schedule)
                             ->property('name', $schedule->name)
@@ -302,7 +302,7 @@ class ScheduleResource extends Resource
             ->visible(fn (Get $get) => static::frequency($get) === ScheduleFrequency::Custom)
             ->dehydratedWhenHidden()
             ->afterStateUpdated(fn (Component $livewire, TextInput $component) => $livewire->validateOnly($component->getStatePath()))
-            ->rule(fn () => function (string $attribute, mixed $value, Closure $fail) use ($position) {
+            ->rule(fn () => function (string $attribute, mixed $value, Closure $fail) use ($position): void {
                 if (!is_string($value) || !(new FieldFactory())->getField($position)->validate(trim($value))) {
                     $fail(trans('server/schedule.cron_field_invalid'));
                 }

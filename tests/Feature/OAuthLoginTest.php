@@ -9,7 +9,7 @@ use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as OAuthUser;
 use SocialiteProviders\Discord\Provider as DiscordProvider;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config()->set('extensions.OAUTH_DISCORD_ENABLED', true);
 
     $this->user = User::factory()->create(['oauth' => ['discord' => '123']]);
@@ -27,7 +27,7 @@ beforeEach(function () {
     Socialite::shouldReceive('driver')->with('discord')->andReturn($provider);
 });
 
-it('sends the user to the page they wanted after signing in', function () {
+it('sends the user to the page they wanted after signing in', function (): void {
     $this->withSession(['url.intended' => url('/account')])
         ->get('/auth/oauth/callback/discord')
         ->assertRedirect(url('/account'));
@@ -35,7 +35,7 @@ it('sends the user to the page they wanted after signing in', function () {
     $this->assertAuthenticatedAs($this->user);
 });
 
-it('uses the bound login response', function () {
+it('uses the bound login response', function (): void {
     app()->bind(LoginResponse::class, fn () => new class implements LoginResponse
     {
         public function toResponse($request): RedirectResponse
@@ -49,7 +49,7 @@ it('uses the bound login response', function () {
     $this->assertAuthenticatedAs($this->user);
 });
 
-it('dispatches an event with the provider profile', function () {
+it('dispatches an event with the provider profile', function (): void {
     Event::fake([OAuthLoggedIn::class]);
 
     $this->get('/auth/oauth/callback/discord');

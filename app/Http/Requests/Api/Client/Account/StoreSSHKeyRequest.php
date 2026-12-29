@@ -34,7 +34,7 @@ class StoreSSHKeyRequest extends ClientApiRequest
      */
     public function withValidator(Validator $validator): void
     {
-        $validator->after(function () {
+        $validator->after(function (): void {
             try {
                 $this->key = PublicKeyLoader::loadPublicKey($this->input('public_key'));
             } catch (NoKeyLoadedException $exception) {

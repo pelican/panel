@@ -155,7 +155,7 @@ class NodeMassActionTable extends Component implements HasActions, HasSchemas, H
                         ->required()
                         ->live()
                         ->options(fn () => user()?->accessibleNodes()->whereNot('id', $this->node->id)->pluck('name', 'id')->all())
-                        ->afterStateUpdated(function () {
+                        ->afterStateUpdated(function (): void {
                             $this->data['default_ip'] = null;
                             $this->ipOverrides = [];
                             $this->ipOptions = null;
@@ -169,7 +169,7 @@ class NodeMassActionTable extends Component implements HasActions, HasSchemas, H
                         ->live()
                         ->disabled(fn () => !$this->targetId())
                         ->options(fn () => $this->ipOptions())
-                        ->afterStateUpdated(function () {
+                        ->afterStateUpdated(function (): void {
                             $this->ipOverrides = [];
                             $this->forgetConflicts();
                         }),

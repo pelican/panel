@@ -10,7 +10,7 @@ use Illuminate\Support\Js;
 
 use function Pest\Livewire\livewire;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Filament::setCurrentPanel('server');
     Http::fake(['*' => Http::response(['state' => 'running', 'utilization' => []])]);
 });
@@ -21,7 +21,7 @@ function websocketTokenClaims(string $token): array
     return json_decode(base64_decode(strtr(explode('.', $token)[1], '-_', '+/')), true);
 }
 
-it('issues the websocket token to the authenticated user', function () {
+it('issues the websocket token to the authenticated user', function (): void {
     [$user, $server] = generateTestAccount();
 
     $this->actingAs($user);
@@ -36,7 +36,7 @@ it('issues the websocket token to the authenticated user', function () {
         });
 });
 
-it('does not issue the websocket token to the user the widget was rendered for', function () {
+it('does not issue the websocket token to the user the widget was rendered for', function (): void {
     [$subuser, $server] = generateTestAccount([SubuserPermission::WebsocketConnect]);
 
     $this->actingAs($server->user);
@@ -55,7 +55,7 @@ it('does not issue the websocket token to the user the widget was rendered for',
         });
 });
 
-it('does not let a replayed widget send commands for the user it was rendered for', function () {
+it('does not let a replayed widget send commands for the user it was rendered for', function (): void {
     [$subuser, $server] = generateTestAccount([SubuserPermission::WebsocketConnect]);
 
     $this->actingAs($server->user);
@@ -71,7 +71,7 @@ it('does not let a replayed widget send commands for the user it was rendered fo
         ->assertNotDispatched('sendServerCommand');
 });
 
-it('refuses a websocket token without the websocket.connect permission', function () {
+it('refuses a websocket token without the websocket.connect permission', function (): void {
     [$subuser, $server] = generateTestAccount([SubuserPermission::ControlStart]);
 
     $this->actingAs($subuser);
@@ -85,7 +85,7 @@ it('refuses a websocket token without the websocket.connect permission', functio
 
 // The name lands inside the console's @script block, which the browser compiles as a
 // whole: a name that is not encoded for JavaScript takes the entire console down with it.
-it('encodes the server name for javascript in the console prompt', function (string $name) {
+it('encodes the server name for javascript in the console prompt', function (string $name): void {
     [$user, $server] = generateTestAccount();
     $server->update(['name' => $name]);
 
@@ -106,7 +106,7 @@ it('encodes the server name for javascript in the console prompt', function (str
 ]);
 
 // Back/forward restores the page from Livewire's snapshot with the old terminal still in it.
-it('clears a restored terminal before opening a new one', function () {
+it('clears a restored terminal before opening a new one', function (): void {
     [$user, $server] = generateTestAccount();
 
     $this->actingAs($user);
@@ -118,7 +118,7 @@ it('clears a restored terminal before opening a new one', function () {
     expect($script)->toMatch('/terminalElement\.replaceChildren\(\);\s*terminal\.open\(terminalElement\);/');
 });
 
-it('starts the power buttons from the last reported state of the server', function () {
+it('starts the power buttons from the last reported state of the server', function (): void {
     [$user, $server] = generateTestAccount();
 
     $this->actingAs($user);

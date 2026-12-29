@@ -24,7 +24,7 @@ function subuserActivity(string $event, Server $server, string $email): Activity
     return $log;
 }
 
-it('logs a panel invite the same way the client api does', function () {
+it('logs a panel invite the same way the client api does', function (): void {
     [$user, $server] = generateTestAccount();
     $this->actingAs($user);
 
@@ -47,7 +47,7 @@ it('logs a panel invite the same way the client api does', function () {
         ->and($panel->properties->get('permissions'))->toBe($api->properties->get('permissions'));
 });
 
-it('logs panel subuser updates and deletions', function () {
+it('logs panel subuser updates and deletions', function (): void {
     [$user, $server] = generateTestAccount();
     $subuser = Subuser::factory()->create([
         'server_id' => $server->id,

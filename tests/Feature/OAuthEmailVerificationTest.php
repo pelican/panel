@@ -33,7 +33,7 @@ function enableOAuthAutoLink(string $driver): void
     config()->set("extensions.OAUTH_{$id}_SHOULD_LINK_MISSING_USERS", true);
 }
 
-it('does not link a user by an email the provider reports as unverified', function (mixed $verified) {
+it('does not link a user by an email the provider reports as unverified', function (mixed $verified): void {
     enableOAuthAutoLink('authentik');
     /** @var User $user */
     $user = User::factory()->create(['email' => 'victim@example.com']);
@@ -45,7 +45,7 @@ it('does not link a user by an email the provider reports as unverified', functi
     expect($user->refresh()->oauth)->not->toHaveKey('authentik');
 })->with([false, 'false', 0]);
 
-it('links a user by an email the provider reports as verified', function () {
+it('links a user by an email the provider reports as verified', function (): void {
     enableOAuthAutoLink('authentik');
     /** @var User $user */
     $user = User::factory()->create(['email' => 'user@example.com']);
@@ -57,7 +57,7 @@ it('links a user by an email the provider reports as verified', function () {
     expect($user->refresh()->oauth)->toHaveKey('authentik', 'abc');
 });
 
-it('does not link a user by an unverified discord email', function (array $raw) {
+it('does not link a user by an unverified discord email', function (array $raw): void {
     enableOAuthAutoLink('discord');
     /** @var User $user */
     $user = User::factory()->create(['email' => 'victim@example.com']);
@@ -72,7 +72,7 @@ it('does not link a user by an unverified discord email', function (array $raw) 
     'flag missing' => [[]],
 ]);
 
-it('links a user by a verified discord email', function () {
+it('links a user by a verified discord email', function (): void {
     enableOAuthAutoLink('discord');
     /** @var User $user */
     $user = User::factory()->create(['email' => 'user@example.com']);
@@ -84,7 +84,7 @@ it('links a user by a verified discord email', function () {
     expect($user->refresh()->oauth)->toHaveKey('discord', '123');
 });
 
-it('reads each provider\'s own email verification flag before linking', function (string $driver, array $raw, bool $links) {
+it('reads each provider\'s own email verification flag before linking', function (string $driver, array $raw, bool $links): void {
     enableOAuthAutoLink($driver);
     /** @var User $user */
     $user = User::factory()->create(['email' => 'user@example.com']);
@@ -134,7 +134,7 @@ it('reads each provider\'s own email verification flag before linking', function
     'x' => ['x', [], true],
 ]);
 
-it('does not create a user by an email the provider does not vouch for', function (string $driver, array $raw) {
+it('does not create a user by an email the provider does not vouch for', function (string $driver, array $raw): void {
     $id = strtoupper($driver);
     config()->set("extensions.OAUTH_{$id}_ENABLED", true);
     config()->set("extensions.OAUTH_{$id}_SHOULD_CREATE_MISSING_USERS", true);
@@ -156,7 +156,7 @@ it('does not create a user by an email the provider does not vouch for', functio
     'gitlab unconfirmed' => ['gitlab', ['confirmed_at' => null]],
 ]);
 
-it('creates a user by an email the provider vouches for', function () {
+it('creates a user by an email the provider vouches for', function (): void {
     config()->set('extensions.OAUTH_GOOGLE_ENABLED', true);
     config()->set('extensions.OAUTH_GOOGLE_SHOULD_CREATE_MISSING_USERS', true);
 

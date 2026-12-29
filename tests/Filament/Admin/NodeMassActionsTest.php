@@ -57,7 +57,7 @@ function restrictAdminTo(Node $node): void
     test()->actingAs(test()->admin->fresh());
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Bus::fake([AdvanceServerTransferBatch::class, SendServerPowerAction::class]);
 
     $role = Role::factory()->create(['name' => 'Node Manager', 'guard_name' => 'web']);
@@ -77,14 +77,14 @@ beforeEach(function () {
     $this->node = Node::factory()->create();
 });
 
-it('does not offer mass actions on the view page', function () {
+it('does not offer mass actions on the view page', function (): void {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
 
     livewire(ViewNode::class, ['record' => $this->node->getKey()])
         ->assertDontSee(trans('admin/node.tabs.mass_actions'));
 });
 
-it('offers every mass action on the edit page', function (string $action) {
+it('offers every mass action on the edit page', function (string $action): void {
     fakeNodeStates([]);
     Node::factory()->create();
 
@@ -92,14 +92,14 @@ it('offers every mass action on the edit page', function (string $action) {
         ->assertActionVisible(TestAction::make("exclude_{$action}Servers")->schemaComponent(true));
 })->with(['start', 'stop', 'restart', 'transfer']);
 
-it('refuses admins who cannot update servers', function () {
+it('refuses admins who cannot update servers', function (): void {
     $this->admin->syncRoles([]);
     fakeNodeStates([]);
 
     livewire(NodeMassActionTable::class, ['node' => $this->node, 'action' => 'stop'])->assertForbidden();
 });
 
-it('refuses to act once access to the node is revoked', function (string $action) {
+it('refuses to act once access to the node is revoked', function (string $action): void {
     $server = massActionServer($this->node, 'server', 25565);
     fakeNodeStates([$server->uuid => 'running']);
 
@@ -114,7 +114,7 @@ it('refuses to act once access to the node is revoked', function (string $action
     expect(ServerTransferBatch::query()->count())->toBe(0);
 })->with(['stop', 'transfer']);
 
-it('stops listing the servers of a node once access to it is revoked', function () {
+it('stops listing the servers of a node once access to it is revoked', function (): void {
     $server = massActionServer($this->node, 'server', 25565);
     fakeNodeStates([$server->uuid => 'running']);
 
@@ -125,7 +125,7 @@ it('stops listing the servers of a node once access to it is revoked', function 
     $component->call('$refresh')->assertForbidden();
 });
 
-it('does not offer cancelling a batch once access to the node is revoked', function () {
+it('does not offer cancelling a batch once access to the node is revoked', function (): void {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
     fakeNodeStates([]);
     $target = Node::factory()->create();
@@ -142,7 +142,7 @@ it('does not offer cancelling a batch once access to the node is revoked', funct
     expect($batch->refresh()->status)->toBe(ServerTransferBatchStatus::Running);
 });
 
-it('does not queue a server that stopped being eligible while the dialog was open', function () {
+it('does not queue a server that stopped being eligible while the dialog was open', function (): void {
     $target = Node::factory()->create();
     Allocation::factory()->create(['node_id' => $target->id, 'ip' => '10.0.0.5', 'port' => 1]);
     $staying = massActionServer($this->node, 'staying', 25565);
@@ -163,7 +163,7 @@ it('does not queue a server that stopped being eligible while the dialog was ope
     expect(ServerTransferBatch::query()->sole()->items()->pluck('server_id')->all())->toBe([$staying->id]);
 });
 
-it('shows a port as in use when two selected servers need it', function () {
+it('shows a port as in use when two selected servers need it', function (): void {
     $target = Node::factory()->create();
     Allocation::factory()->create(['node_id' => $target->id, 'ip' => '10.0.0.5', 'port' => 1]);
     $first = massActionServer($this->node, 'first', 25565);
@@ -177,7 +177,7 @@ it('shows a port as in use when two selected servers need it', function () {
         ->assertSee('10.0.0.5:25565 (' . trans('admin/node.transfer_batch.port_taken') . ')');
 });
 
-it('does not show the IPs and ports of a target node the admin cannot access', function () {
+it('does not show the IPs and ports of a target node the admin cannot access', function (): void {
     $hidden = Node::factory()->create();
     $occupant = massActionServer($hidden, 'occupant', 30000);
     Allocation::factory()->create(['node_id' => $hidden->id, 'ip' => '10.9.9.9', 'port' => 25565, 'server_id' => $occupant->id]);
@@ -198,7 +198,7 @@ it('does not show the IPs and ports of a target node the admin cannot access', f
         ->assertDontSee(trans_choice('admin/node.transfer_batch.conflict_count', 1));
 });
 
-it('only lets a signal reach servers in a state it applies to', function (string $signal, string $eligibleState) {
+it('only lets a signal reach servers in a state it applies to', function (string $signal, string $eligibleState): void {
     $eligible = massActionServer($this->node, 'eligible', 25565);
     $other = massActionServer($this->node, 'other', 25566);
     $missing = massActionServer($this->node, 'missing', 25567);
@@ -223,7 +223,7 @@ it('only lets a signal reach servers in a state it applies to', function (string
     ['restart', 'running'],
 ]);
 
-it('does not send a signal to a server whose state changed after opening', function () {
+it('does not send a signal to a server whose state changed after opening', function (): void {
     $server = massActionServer($this->node, 'server', 25565);
     Http::fake(['*/api/servers' => Http::sequence()
         ->push([['state' => 'running', 'configuration' => ['uuid' => $server->uuid]]])
@@ -236,7 +236,7 @@ it('does not send a signal to a server whose state changed after opening', funct
     Bus::assertNotDispatched(SendServerPowerAction::class);
 });
 
-it('only offers the eligible servers for selecting all', function () {
+it('only offers the eligible servers for selecting all', function (): void {
     $eligible = massActionServer($this->node, 'eligible', 25565);
     $hidden = massActionServer($this->node, 'hidden', 25566);
     $other = massActionServer($this->node, 'other', 25567);
@@ -253,7 +253,7 @@ it('only offers the eligible servers for selecting all', function () {
         ->and($component->instance()->getAllSelectableTableRecordsCount())->toBe(1);
 });
 
-it('finds servers by name, IP and port and keeps the selection while searching', function () {
+it('finds servers by name, IP and port and keeps the selection while searching', function (): void {
     $alpha = massActionServer($this->node, 'alpha', 25565);
     $beta = massActionServer($this->node, 'beta', 25566);
     fakeNodeStates([$alpha->uuid => 'running', $beta->uuid => 'running']);
@@ -270,7 +270,7 @@ it('finds servers by name, IP and port and keeps the selection while searching',
     expect($component->get('selected'))->toBe([(string) $alpha->id]);
 });
 
-it('only lists what is selected with the selected filter', function () {
+it('only lists what is selected with the selected filter', function (): void {
     $alpha = massActionServer($this->node, 'alpha', 25565);
     $beta = massActionServer($this->node, 'beta', 25566);
     fakeNodeStates([$alpha->uuid => 'running', $beta->uuid => 'running']);
@@ -282,7 +282,7 @@ it('only lists what is selected with the selected filter', function () {
         ->assertCanNotSeeTableRecords([$beta]);
 });
 
-it('queues the selected servers for transfer on the chosen IP', function () {
+it('queues the selected servers for transfer on the chosen IP', function (): void {
     $target = Node::factory()->create();
     Allocation::factory()->create(['node_id' => $target->id, 'ip' => '10.0.0.5', 'port' => 1]);
     Allocation::factory()->create(['node_id' => $target->id, 'ip' => '10.0.0.6', 'port' => 1]);
@@ -313,7 +313,7 @@ it('queues the selected servers for transfer on the chosen IP', function () {
         ->and($items[$override->id]->move_backups)->toBeFalse();
 });
 
-it('requires a target node', function () {
+it('requires a target node', function (): void {
     $server = massActionServer($this->node, 'server', 25565);
     fakeNodeStates([]);
 
@@ -325,7 +325,7 @@ it('requires a target node', function () {
     expect(ServerTransferBatch::query()->count())->toBe(0);
 });
 
-it('stays open, creates nothing and shows the conflicts when a port is in use', function () {
+it('stays open, creates nothing and shows the conflicts when a port is in use', function (): void {
     $target = Node::factory()->create();
     $occupant = massActionServer($target, 'occupant', 30000);
     Allocation::factory()->create(['node_id' => $target->id, 'ip' => '10.0.0.5', 'port' => 25565, 'server_id' => $occupant->id]);
@@ -347,7 +347,7 @@ it('stays open, creates nothing and shows the conflicts when a port is in use', 
         ->and($component->get('selected'))->toHaveCount(2);
 });
 
-it('shows a port as in use when the target listens on it on all IPv4 addresses', function () {
+it('shows a port as in use when the target listens on it on all IPv4 addresses', function (): void {
     $target = Node::factory()->create();
     $occupant = massActionServer($target, 'occupant', 30000);
     Allocation::factory()->create(['node_id' => $target->id, 'ip' => '0.0.0.0', 'port' => 25565, 'server_id' => $occupant->id]);
@@ -363,7 +363,7 @@ it('shows a port as in use when the target listens on it on all IPv4 addresses',
         ->assertSee(trans_choice('admin/node.transfer_batch.conflict_count', 1));
 });
 
-it('tells the admin when a batch could not be cancelled yet', function () {
+it('tells the admin when a batch could not be cancelled yet', function (): void {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
     fakeNodeStates([]);
     $target = Node::factory()->create();
@@ -395,7 +395,7 @@ it('tells the admin when a batch could not be cancelled yet', function () {
     expect($batch->refresh()->status)->toBe(ServerTransferBatchStatus::Running);
 });
 
-it('shows batch progress and failures and can cancel a batch', function () {
+it('shows batch progress and failures and can cancel a batch', function (): void {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
     fakeNodeStates([]);
     $target = Node::factory()->create();

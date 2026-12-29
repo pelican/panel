@@ -28,7 +28,7 @@ function countQueries(callable $callback): int
     return count(DB::getQueryLog());
 }
 
-it('does not re-query node restrictions on every canTarget call', function () {
+it('does not re-query node restrictions on every canTarget call', function (): void {
     $server = createServerModel();
     $other = Node::factory()->create();
     $admin = restrictedAdmin($server->node);
@@ -36,7 +36,7 @@ it('does not re-query node restrictions on every canTarget call', function () {
     expect($admin->canTarget($server->node))->toBeTrue()
         ->and($admin->canTarget($other))->toBeFalse();
 
-    expect(countQueries(function () use ($admin, $server, $other) {
+    expect(countQueries(function () use ($admin, $server, $other): void {
         foreach (range(1, 10) as $ignored) {
             $admin->canTarget($server->node);
             $admin->canTarget($other);
@@ -44,7 +44,7 @@ it('does not re-query node restrictions on every canTarget call', function () {
     }))->toBe(0);
 });
 
-it('does not re-check admin access for every server permission', function () {
+it('does not re-check admin access for every server permission', function (): void {
     $server = createServerModel();
     $admin = restrictedAdmin($server->node);
     $server->load('node');
@@ -55,7 +55,7 @@ it('does not re-check admin access for every server permission', function () {
         ->each(fn ($permission) => expect($admin->can($permission, $server))->toBeTrue())))->toBe(0);
 });
 
-it('checks ownership before admin access', function () {
+it('checks ownership before admin access', function (): void {
     [$owner, $server] = generateTestAccount();
     $server->load(['node', 'subusers']);
 
@@ -63,7 +63,7 @@ it('checks ownership before admin access', function () {
         ->toBeLessThanOrEqual(1);
 });
 
-it('keeps node restrictions in force', function () {
+it('keeps node restrictions in force', function (): void {
     $server = createServerModel();
     $other = createServerModel(['node_id' => Node::factory()->create()->id]);
     $admin = restrictedAdmin($server->node);
@@ -74,7 +74,7 @@ it('keeps node restrictions in force', function () {
         ->and($admin->can(SubuserPermission::ControlConsole, $other))->toBeFalse();
 });
 
-it('keeps a role limited to its nodes after they are deleted', function () {
+it('keeps a role limited to its nodes after they are deleted', function (): void {
     $node = Node::factory()->create();
     $other = Node::factory()->create();
     $admin = restrictedAdmin($node);

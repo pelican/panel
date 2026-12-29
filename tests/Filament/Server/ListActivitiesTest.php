@@ -40,7 +40,7 @@ function createServerActivity(Server $server, ?User $actor, string $ip = '127.0.
     return $log;
 }
 
-it('hides activity from admins with a custom role when hide admin activity is enabled', function () {
+it('hides activity from admins with a custom role when hide admin activity is enabled', function (): void {
     config()->set('activity.hide_admin_activity', true);
 
     [$user, $server] = generateTestAccount();
@@ -63,7 +63,7 @@ it('hides activity from admins with a custom role when hide admin activity is en
         ->assertCanNotSeeTableRecords([$adminLog]);
 });
 
-it('shows admin activity when hide admin activity is disabled', function () {
+it('shows admin activity when hide admin activity is disabled', function (): void {
     config()->set('activity.hide_admin_activity', false);
 
     [$user, $server] = generateTestAccount();
@@ -81,7 +81,7 @@ it('shows admin activity when hide admin activity is disabled', function () {
         ->assertCanSeeTableRecords([$adminLog]);
 });
 
-it('does not query per row', function () {
+it('does not query per row', function (): void {
     [$user, $server] = generateTestAccount();
 
     $this->actingAs($user);
@@ -106,7 +106,7 @@ it('does not query per row', function () {
     expect($count())->toBe($baseline);
 });
 
-it('lists only actors of this server in the user filter', function () {
+it('lists only actors of this server in the user filter', function (): void {
     [$user, $server] = generateTestAccount();
     $otherServer = createServerModel();
 
@@ -124,7 +124,7 @@ it('lists only actors of this server in the user filter', function () {
     expect($options)->toEqual([$actor->id => $actor->username]);
 });
 
-it('only sends the fields its view modal shows to a subuser', function () {
+it('only sends the fields its view modal shows to a subuser', function (): void {
     // A subuser with only activity.read, looking at an entry of the server owner.
     [$subuser, $server] = generateTestAccount([SubuserPermission::ActivityRead]);
 
@@ -144,7 +144,7 @@ it('only sends the fields its view modal shows to a subuser', function () {
         ->and(json_encode($data))->not->toContain('172.29.0.6');
 });
 
-it('shows request IPs in the view modal with seeIps activityLog', function () {
+it('shows request IPs in the view modal with seeIps activityLog', function (): void {
     [$owner, $server] = generateTestAccount();
     $admin = User::factory()->create()->syncRoles(Role::getRootAdmin());
 

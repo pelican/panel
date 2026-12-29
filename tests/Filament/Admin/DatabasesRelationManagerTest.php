@@ -28,7 +28,7 @@ function giveDatabasePermissions(User $user): User
     return $user->refresh();
 }
 
-it('shows the databases of a database host to an admin with database permissions, limited to their nodes', function () {
+it('shows the databases of a database host to an admin with database permissions, limited to their nodes', function (): void {
     $node = Node::factory()->create();
     $host = DatabaseHost::factory()->create();
     $host->nodes()->sync([$node->id]);
@@ -48,7 +48,7 @@ it('shows the databases of a database host to an admin with database permissions
         ->assertCanNotSeeTableRecords([$foreign]);
 });
 
-it('shows the databases of a server to an admin with database permissions', function () {
+it('shows the databases of a server to an admin with database permissions', function (): void {
     $node = Node::factory()->create();
     $server = createServerModel(['node_id' => $node->id]);
     $database = Database::factory()->create(['server_id' => $server->id, 'database_host_id' => DatabaseHost::factory()->create()->id]);
@@ -61,7 +61,7 @@ it('shows the databases of a server to an admin with database permissions', func
         ->assertCanSeeTableRecords([$database]);
 });
 
-it('hides the databases tab from an admin without database permissions', function () {
+it('hides the databases tab from an admin without database permissions', function (): void {
     $node = Node::factory()->create();
     $host = DatabaseHost::factory()->create();
     $server = createServerModel(['node_id' => $node->id]);

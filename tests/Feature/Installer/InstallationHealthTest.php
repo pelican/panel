@@ -28,14 +28,14 @@ covers(
     WritablePathsCheck::class,
 );
 
-it('reports installer requirements with Spatie health results', function () {
+it('reports installer requirements with Spatie health results', function (): void {
     $results = app(InstallationHealthService::class)->systemRequirements();
 
     expect($results)->toHaveCount(3)
         ->and($results->every(fn (Result $result) => isset($result->check)))->toBeTrue();
 });
 
-it('fails the PHP check below the supported version', function () {
+it('fails the PHP check below the supported version', function (): void {
     $result = PhpVersionCheck::new()
         ->currentVersion('8.2.99')
         ->run();
@@ -44,7 +44,7 @@ it('fails the PHP check below the supported version', function () {
         ->and($result->meta['minimum'])->toBe(PhpVersionCheck::MINIMUM_VERSION);
 });
 
-it('fails when a required PHP extension is unavailable', function () {
+it('fails when a required PHP extension is unavailable', function (): void {
     $result = PhpExtensionsCheck::new()
         ->requireExtensions(['pelican_missing_extension'])
         ->run();
@@ -53,7 +53,7 @@ it('fails when a required PHP extension is unavailable', function () {
         ->and($result->getNotificationMessage())->toContain('pelican_missing_extension');
 });
 
-it('reports unsupported configured database drivers as failed health results', function () {
+it('reports unsupported configured database drivers as failed health results', function (): void {
     config()->set('database.default', 'invalid');
 
     $result = app(InstallationHealthService::class)->databaseDriverExtension('invalid');
@@ -75,7 +75,7 @@ it('reports unsupported configured database drivers as failed health results', f
         ->assertFailed();
 });
 
-it('maps database drivers to their PDO extensions and default ports', function () {
+it('maps database drivers to their PDO extensions and default ports', function (): void {
     expect(DatabaseDriver::SQLite->requiredExtension())->toBe('pdo_sqlite')
         ->and(DatabaseDriver::SQLite->defaultPort())->toBeNull()
         ->and(DatabaseDriver::MariaDB->requiredExtension())->toBe('pdo_mysql')
@@ -84,13 +84,13 @@ it('maps database drivers to their PDO extensions and default ports', function (
         ->and(DatabaseDriver::PostgreSQL->defaultPort())->toBe(5432);
 });
 
-it('rejects unsupported database driver command options', function () {
+it('rejects unsupported database driver command options', function (): void {
     $this->artisan('p:environment:database', ['--driver' => 'invalid'])
         ->expectsOutput('Unsupported database driver [invalid].')
         ->assertFailed();
 });
 
-it('checks SQLite database paths before installer configuration is written', function () {
+it('checks SQLite database paths before installer configuration is written', function (): void {
     $health = app(InstallationHealthService::class);
 
     $valid = $health->databaseConnection(DatabaseDriver::SQLite, ['database' => ':memory:']);
@@ -102,7 +102,7 @@ it('checks SQLite database paths before installer configuration is written', fun
         ->and($invalid->status)->toEqual(Status::failed());
 });
 
-it('creates a missing SQLite database file in an existing directory', function () {
+it('creates a missing SQLite database file in an existing directory', function (): void {
     $path = sys_get_temp_dir() . '/pelican-installer-' . uniqid() . '.sqlite';
 
     try {
@@ -115,7 +115,7 @@ it('creates a missing SQLite database file in an existing directory', function (
     }
 });
 
-it('reports unwritable installer paths', function () {
+it('reports unwritable installer paths', function (): void {
     $result = WritablePathsCheck::new()
         ->paths([base_path('pelican-path-that-does-not-exist')])
         ->run();
@@ -124,8 +124,8 @@ it('reports unwritable installer paths', function () {
         ->and($result->getNotificationMessage())->toContain('pelican-path-that-does-not-exist');
 });
 
-describe('p:environment:setup', function () {
-    beforeEach(function () {
+describe('p:environment:setup', function (): void {
+    beforeEach(function (): void {
         // Point setup at a throwaway .env and stub the commands that touch the real checkout.
         $this->environmentPath = sys_get_temp_dir() . '/pelican-setup-' . uniqid();
         mkdir($this->environmentPath);
@@ -138,7 +138,7 @@ describe('p:environment:setup', function () {
 
     afterEach(fn () => File::deleteDirectory($this->environmentPath));
 
-    it('warns about failed preflight checks and continues setup', function () {
+    it('warns about failed preflight checks and continues setup', function (): void {
         $failedResult = app(InstallationHealthService::class)->runCheck(
             PhpVersionCheck::new()
                 ->minimumVersion('999.0.0')
@@ -158,7 +158,7 @@ describe('p:environment:setup', function () {
         expect(file_get_contents($this->environmentPath . '/.env'))->toContain('APP_URL="https://panel.example.com"');
     });
 
-    it('rejects malformed application URLs', function (string $url) {
+    it('rejects malformed application URLs', function (string $url): void {
         $this->artisan('p:environment:setup', ['--url' => $url])
             ->expectsOutput('Application URL must be a valid HTTP or HTTPS URL.')
             ->assertFailed();
@@ -169,7 +169,7 @@ describe('p:environment:setup', function () {
     ]);
 });
 
-it('runs the shared preflight from the command line', function () {
+it('runs the shared preflight from the command line', function (): void {
     $this->artisan('p:environment:preflight', ['--with-database' => true])
         ->doesntExpectOutputToContain(trans('installer.health.php.remediation', [
             'minimum' => PhpVersionCheck::MINIMUM_VERSION,
@@ -177,7 +177,7 @@ it('runs the shared preflight from the command line', function () {
         ->assertSuccessful();
 });
 
-it('validates a complete installation after setup', function () {
+it('validates a complete installation after setup', function (): void {
     config()->set('app.key', 'base64:' . base64_encode(random_bytes(32)));
     config()->set('app.installed', true);
     User::factory()->create()->syncRoles(Role::getRootAdmin());
@@ -186,14 +186,14 @@ it('validates a complete installation after setup', function () {
         ->assertSuccessful();
 });
 
-it('keeps completed installer requests safely blocked on retries', function () {
+it('keeps completed installer requests safely blocked on retries', function (): void {
     config()->set('app.installed', true);
 
     $this->get(route('installer'))->assertNotFound();
     $this->get(route('installer'))->assertNotFound();
 });
 
-it('can repeat installer migrations and egg dispatch without crashing', function () {
+it('can repeat installer migrations and egg dispatch without crashing', function (): void {
     Queue::fake();
     config()->set('app.installed', false);
 

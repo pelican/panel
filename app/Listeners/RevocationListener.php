@@ -18,7 +18,7 @@ class RevocationListener
         // that disconnects them from websockets and SFTP.
         Node::query()
             ->whereIn('nodes.id', $user->directAccessibleServers()->select('servers.node_id')->distinct())
-            ->chunk(50, function (Collection $nodes) use ($user) {
+            ->chunk(50, function (Collection $nodes) use ($user): void {
                 $nodes->each(fn (Node $node) => RevokeSftpAccessJob::dispatch($user->uuid, $node));
             });
     }

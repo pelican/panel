@@ -12,7 +12,7 @@ use Illuminate\Auth\SessionGuard;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Testing\TestResponse;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Filament::setCurrentPanel('app');
 
     /** @var User $user */
@@ -21,7 +21,7 @@ beforeEach(function () {
     $this->url = EditProfile::getUrl(panel: 'app');
 });
 
-it('registers the device on the first request and reuses it afterwards', function () {
+it('registers the device on the first request and reuses it afterwards', function (): void {
     $this->actingAs($this->user)->get($this->url)->assertOk();
     $this->get($this->url)->assertOk();
 
@@ -32,7 +32,7 @@ it('registers the device on the first request and reuses it afterwards', functio
         ->and(session(UserSessionService::SESSION_KEY))->toBe($sessions->first()->id);
 });
 
-it('signs out a session whose device was revoked', function () {
+it('signs out a session whose device was revoked', function (): void {
     $this->actingAs($this->user)->get($this->url)->assertOk();
 
     $this->user->sessions()->delete();
@@ -41,7 +41,7 @@ it('signs out a session whose device was revoked', function () {
     $this->assertGuest();
 });
 
-it('signs out a device after the inactivity limit', function () {
+it('signs out a device after the inactivity limit', function (): void {
     config()->set('panel.auth.session_inactivity_days', 14);
 
     $this->actingAs($this->user)->get($this->url)->assertOk();
@@ -55,7 +55,7 @@ it('signs out a device after the inactivity limit', function () {
     expect(UserSession::query()->find($session->id))->toBeNull();
 });
 
-it('keeps the device signed in when inactivity sign-out is disabled', function () {
+it('keeps the device signed in when inactivity sign-out is disabled', function (): void {
     config()->set('panel.auth.session_inactivity_days', 0);
 
     $this->actingAs($this->user)->get($this->url)->assertOk();
@@ -64,7 +64,7 @@ it('keeps the device signed in when inactivity sign-out is disabled', function (
     $this->get($this->url)->assertOk();
 });
 
-it('prunes inactive and expired devices', function () {
+it('prunes inactive and expired devices', function (): void {
     config()->set('panel.auth.session_inactivity_days', 14);
 
     $active = UserSession::factory()->create(['user_id' => $this->user->id, 'last_active_at' => now()->subDays(3)]);
@@ -78,7 +78,7 @@ it('prunes inactive and expired devices', function () {
         ->and(UserSession::query()->find($expired->id))->toBeNull();
 });
 
-it('prunes remembered devices once their remember-me cookie has expired', function () {
+it('prunes remembered devices once their remember-me cookie has expired', function (): void {
     config()->set('panel.auth.session_inactivity_days', 0);
 
     $cookieDays = UserSessionService::COOKIE_MINUTES / 60 / 24;
@@ -95,7 +95,7 @@ it('prunes remembered devices once their remember-me cookie has expired', functi
         ->and(UserSession::query()->find($stale->id))->toBeNull();
 });
 
-it('keeps the remember token of other devices when signing out an inactive device', function () {
+it('keeps the remember token of other devices when signing out an inactive device', function (): void {
     config()->set('panel.auth.session_inactivity_days', 14);
 
     $this->user->forceFill(['remember_token' => 'remember-token'])->save();
@@ -108,7 +108,7 @@ it('keeps the remember token of other devices when signing out an inactive devic
     expect($this->user->fresh()->remember_token)->toBe('remember-token');
 });
 
-it('signs out a revoked device on session-authenticated API requests', function () {
+it('signs out a revoked device on session-authenticated API requests', function (): void {
     $this->actingAs($this->user)->get($this->url)->assertOk();
 
     $this->user->sessions()->delete();
@@ -120,7 +120,7 @@ it('signs out a revoked device on session-authenticated API requests', function 
     $this->assertGuest('web');
 });
 
-it('rejects a remember-me login from a revoked device on API requests', function () {
+it('rejects a remember-me login from a revoked device on API requests', function (): void {
     $this->user->forceFill(['remember_token' => 'remember-token'])->save();
 
     /** @var SessionGuard $guard */
@@ -141,7 +141,7 @@ it('rejects a remember-me login from a revoked device on API requests', function
     expect($this->user->sessions()->count())->toBe(0);
 });
 
-it('rejects a remember-me login from a revoked device on routes without device tracking', function () {
+it('rejects a remember-me login from a revoked device on routes without device tracking', function (): void {
     $this->user->forceFill(['remember_token' => 'remember-token'])->save();
 
     /** @var SessionGuard $guard */
@@ -188,7 +188,7 @@ function sendLegacyRememberLogin(User $user, string $uri, ?string $deviceToken =
     return $test->getJson($uri);
 }
 
-it('registers a browser remembered before device tracking as a new device', function () {
+it('registers a browser remembered before device tracking as a new device', function (): void {
     $this->user->forceFill(['legacy_remember' => true])->save();
     $this->user->syncRoles(Role::getRootAdmin());
 
@@ -204,7 +204,7 @@ it('registers a browser remembered before device tracking as a new device', func
         ->and(session(UserSessionService::SESSION_KEY))->toBe($session->id);
 });
 
-it('still rejects a revoked device that sends its device cookie, even for a legacy user', function () {
+it('still rejects a revoked device that sends its device cookie, even for a legacy user', function (): void {
     $this->user->forceFill(['legacy_remember' => true])->save();
 
     sendLegacyRememberLogin($this->user, route('update.status'), 'revoked-device-token')->assertUnauthorized();
@@ -213,7 +213,7 @@ it('still rejects a revoked device that sends its device cookie, even for a lega
     expect($this->user->sessions()->count())->toBe(0);
 });
 
-it('rejects a revoked device that drops its device cookie', function (string $route) {
+it('rejects a revoked device that drops its device cookie', function (string $route): void {
     $this->user->forceFill(['legacy_remember' => true])->save();
 
     $current = UserSession::factory()->create(['user_id' => $this->user->id]);
@@ -229,7 +229,7 @@ it('rejects a revoked device that drops its device cookie', function (string $ro
     expect($this->user->sessions()->pluck('id')->all())->toBe([$current->id]);
 })->with(['api:client.account', 'update.status']);
 
-it('ends the legacy grace when signing out all other devices', function () {
+it('ends the legacy grace when signing out all other devices', function (): void {
     $this->user->forceFill(['legacy_remember' => true])->save();
 
     app(UserSessionService::class)->revokeOthers($this->user);
@@ -237,14 +237,14 @@ it('ends the legacy grace when signing out all other devices', function () {
     expect($this->user->fresh()->legacy_remember)->toBeFalse();
 });
 
-it('rejects a remember-me login without a device cookie for users without the legacy flag', function () {
+it('rejects a remember-me login without a device cookie for users without the legacy flag', function (): void {
     sendLegacyRememberLogin($this->user, route('update.status'))->assertUnauthorized();
 
     $this->assertGuest('web');
     expect($this->user->sessions()->count())->toBe(0);
 });
 
-it('rejects a legacy remember-me login when inactivity sign-out is on', function () {
+it('rejects a legacy remember-me login when inactivity sign-out is on', function (): void {
     config()->set('panel.auth.session_inactivity_days', 14);
     $this->user->forceFill(['legacy_remember' => true])->save();
 
@@ -254,7 +254,7 @@ it('rejects a legacy remember-me login when inactivity sign-out is on', function
     expect($this->user->sessions()->count())->toBe(0);
 });
 
-it('does not prune or hide a session whose last activity is within the touch interval of expiring', function () {
+it('does not prune or hide a session whose last activity is within the touch interval of expiring', function (): void {
     $session = UserSession::factory()->create([
         'user_id' => $this->user->id,
         'remember' => false,
@@ -267,7 +267,7 @@ it('does not prune or hide a session whose last activity is within the touch int
         ->and(UserSession::query()->active()->find($session->id))->not->toBeNull();
 });
 
-it('signs out every device when an admin changes the user\'s password', function () {
+it('signs out every device when an admin changes the user\'s password', function (): void {
     UserSession::factory()->count(2)->create(['user_id' => $this->user->id]);
 
     app(UserUpdateService::class)->handle($this->user, ['password' => 'New-Password-123!']);
@@ -275,7 +275,7 @@ it('signs out every device when an admin changes the user\'s password', function
     expect($this->user->sessions()->count())->toBe(0);
 });
 
-it('labels devices from the user agent', function (string $userAgent, ?string $label, string $type) {
+it('labels devices from the user agent', function (string $userAgent, ?string $label, string $type): void {
     $agent = UserAgent::parse($userAgent);
 
     expect($agent->label())->toBe($label)

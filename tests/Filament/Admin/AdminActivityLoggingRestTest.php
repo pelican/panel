@@ -35,7 +35,7 @@ use Illuminate\Support\Str;
 
 use function Pest\Livewire\livewire;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
 
     [$this->admin] = generateTestAccount();
@@ -57,7 +57,7 @@ function fakeRemoteDbForActivityTests(): void
     app()->instance('db', $manager);
 }
 
-it('logs role create', function () {
+it('logs role create', function (): void {
     livewire(CreateRole::class)
         ->fillForm(['name' => 'Audited Role', 'user_list' => [RolePermissionModels::User->viewAny()]])
         ->call('create')
@@ -67,7 +67,7 @@ it('logs role create', function () {
     $this->assertActivityFor('audit:role.create', $this->admin, $role);
 });
 
-it('logs role rename with a diff', function () {
+it('logs role rename with a diff', function (): void {
     $role = Role::factory()->create(['name' => 'Old Name', 'guard_name' => 'web']);
 
     livewire(EditRole::class, ['record' => $role->getKey()])
@@ -78,7 +78,7 @@ it('logs role rename with a diff', function () {
     $this->assertActivityFor('audit:role.update', $this->admin, $role);
 });
 
-it('logs a permissions-only role change', function () {
+it('logs a permissions-only role change', function (): void {
     $role = Role::factory()->create(['name' => 'Static Name', 'guard_name' => 'web']);
 
     livewire(EditRole::class, ['record' => $role->getKey()])
@@ -96,7 +96,7 @@ it('logs a permissions-only role change', function () {
     });
 });
 
-it('logs both the rename and the permission change on a role', function () {
+it('logs both the rename and the permission change on a role', function (): void {
     $role = Role::factory()->create(['name' => 'Old Name', 'guard_name' => 'web']);
 
     livewire(EditRole::class, ['record' => $role->getKey()])
@@ -112,7 +112,7 @@ it('logs both the rename and the permission change on a role', function () {
         ->and($changes->pluck('permissions.new')->filter()->flatten()->all())->toContain(RolePermissionModels::User->viewAny());
 });
 
-it('logs role delete', function () {
+it('logs role delete', function (): void {
     $role = Role::factory()->create(['name' => 'Doomed Role', 'guard_name' => 'web']);
 
     livewire(EditRole::class, ['record' => $role->getKey()])
@@ -121,7 +121,7 @@ it('logs role delete', function () {
     $this->assertActivityFor('audit:role.delete', $this->admin, $role);
 });
 
-it('logs api key create and delete', function () {
+it('logs api key create and delete', function (): void {
     livewire(CreateApiKey::class)
         ->fillForm(['memo' => 'audited key'])
         ->call('create')
@@ -136,7 +136,7 @@ it('logs api key create and delete', function () {
     $this->assertActivityFor('audit:apiKey.delete', $this->admin, $apiKey);
 });
 
-it('logs backup host create, update, and delete with secrets masked', function () {
+it('logs backup host create, update, and delete with secrets masked', function (): void {
     livewire(CreateBackupHost::class)
         ->fillForm([
             'name' => 'S3 Host',
@@ -178,7 +178,7 @@ it('logs backup host create, update, and delete with secrets masked', function (
     $this->assertActivityFor('audit:backupHost.delete', $this->admin, $backupHost);
 });
 
-it('logs database host create, update, and delete', function () {
+it('logs database host create, update, and delete', function (): void {
     fakeRemoteDbForActivityTests();
 
     livewire(CreateDatabaseHost::class)
@@ -206,7 +206,7 @@ it('logs database host create, update, and delete', function () {
     $this->assertActivityFor('audit:databaseHost.delete', $this->admin, $databaseHost);
 });
 
-it('logs webhook create, update, and delete', function () {
+it('logs webhook create, update, and delete', function (): void {
     livewire(CreateWebhookConfiguration::class)
         ->fillForm([
             'name' => 'Notifier',
@@ -251,7 +251,7 @@ it('logs webhook create, update, and delete', function () {
     $this->assertActivityFor('audit:webhook.delete', $this->admin, $webhook);
 });
 
-it('deletes databases from the database host relation manager through the management service', function () {
+it('deletes databases from the database host relation manager through the management service', function (): void {
     $server = Server::factory()->withNode()->create();
     $databaseHost = DatabaseHost::factory()->create();
     $database = Database::factory()->create(['database_host_id' => $databaseHost->id, 'server_id' => $server->id]);
@@ -264,7 +264,7 @@ it('deletes databases from the database host relation manager through the manage
         ->callAction(TestAction::make('delete')->table($database));
 });
 
-it('logs one event per record on bulk delete', function () {
+it('logs one event per record on bulk delete', function (): void {
     $mounts = collect(['One', 'Two'])->map(fn ($name) => Mount::query()->create([
         'uuid' => Str::uuid()->toString(),
         'name' => "Bulk Mount $name",
@@ -278,13 +278,13 @@ it('logs one event per record on bulk delete', function () {
         ->selectTableRecords($mounts->pluck('id')->all())
         ->callAction(TestAction::make('exclude_bulk_delete')->table()->bulk());
 
-    $mounts->each(function (Mount $mount) {
+    $mounts->each(function (Mount $mount): void {
         $this->assertDatabaseMissing('mounts', ['id' => $mount->id]);
         $this->assertActivityFor('audit:mount.delete', $this->admin, $mount);
     });
 });
 
-it('logs an admin api key delete to the owner\'s feed as well as the audit trail', function () {
+it('logs an admin api key delete to the owner\'s feed as well as the audit trail', function (): void {
     $owner = User::factory()->create();
     $apiKey = ApiKey::factory()->create(['user_id' => $owner->id, 'key_type' => ApiKey::TYPE_ACCOUNT]);
 

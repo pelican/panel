@@ -155,7 +155,7 @@ class UpdateWidget extends FormWidget implements HasActions
                     ->accepted()
                     ->visible($preflight['needs_backup_confirmation'] ?? false),
             ])
-            ->action(function (array $data, PanelUpdateService $panelUpdateService) use ($latestVersion) {
+            ->action(function (array $data, PanelUpdateService $panelUpdateService) use ($latestVersion): void {
                 try {
                     $secret = $panelUpdateService->launch(user(), (string) $latestVersion, (bool) ($data['force_plugins'] ?? false), (bool) ($data['skip_db_backup'] ?? false));
                 } catch (Exception $exception) {

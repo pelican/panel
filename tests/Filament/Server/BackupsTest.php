@@ -13,7 +13,7 @@ use function Pest\Livewire\livewire;
 beforeEach(fn () => Filament::setCurrentPanel('server'));
 afterEach(fn () => Filament::setCurrentPanel(null));
 
-it('shows the error of the node when it refuses a restore', function () {
+it('shows the error of the node when it refuses a restore', function (): void {
     [$user, $server] = generateTestAccount();
 
     // Wings identifies itself, otherwise the refusal is taken for a node that does not match.
@@ -38,7 +38,7 @@ it('shows the error of the node when it refuses a restore', function () {
     expect($server->refresh()->status)->toBeNull();
 });
 
-it('refreshes the backup count in the sidebar after deleting a backup', function () {
+it('refreshes the backup count in the sidebar after deleting a backup', function (): void {
     Http::fake(['*' => Http::response(status: 204)]);
 
     [$user, $server] = generateTestAccount();
@@ -57,7 +57,7 @@ it('refreshes the backup count in the sidebar after deleting a backup', function
         ->assertDispatched('refresh-sidebar');
 });
 
-it('only polls the backups table while a backup runs', function () {
+it('only polls the backups table while a backup runs', function (): void {
     [$user, $server] = generateTestAccount();
 
     $this->actingAs($user);

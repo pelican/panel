@@ -14,11 +14,11 @@ use Livewire\Livewire;
 
 use function Pest\Livewire\livewire;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Filament::setCurrentPanel('app');
 });
 
-it('asks an unreachable node only once while rendering the server list', function () {
+it('asks an unreachable node only once while rendering the server list', function (): void {
     [$user, $first] = generateTestAccount();
     $user->setCustomization(CustomizationKey::DashboardLayout, 'table');
     foreach (range(1, 2) as $ignored) {
@@ -37,7 +37,7 @@ it('asks an unreachable node only once while rendering the server list', functio
     expect(Http::recorded(fn ($request) => preg_match('#/api/servers/[^/]+$#', $request->url())))->toHaveCount(0);
 });
 
-it('renders the grid without waiting on the daemon', function () {
+it('renders the grid without waiting on the daemon', function (): void {
     Http::fake();
     [$user] = generateTestAccount();
     createServerModel(['owner_id' => $user->id]);
@@ -50,7 +50,7 @@ it('renders the grid without waiting on the daemon', function () {
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/api/servers'));
 });
 
-it('loads the grid cards with one daemon request per node', function () {
+it('loads the grid cards with one daemon request per node', function (): void {
     [$user, $first] = generateTestAccount();
     $nodes = [$first->node, Node::factory()->create()];
     foreach ($nodes as $node) {
@@ -77,7 +77,7 @@ it('loads the grid cards with one daemon request per node', function () {
         ->and($askedAbout)->toBe([$lone->uuid]);
 });
 
-it('persists a valid per-page selection to the user customization', function () {
+it('persists a valid per-page selection to the user customization', function (): void {
     [$user] = generateTestAccount();
 
     $this->actingAs($user);
@@ -89,7 +89,7 @@ it('persists a valid per-page selection to the user customization', function () 
     expect($user->refresh()->getCustomization(CustomizationKey::ServersPerPage))->toBe(40);
 });
 
-it('persists the per-page selection for a fresh user without any stored customization', function () {
+it('persists the per-page selection for a fresh user without any stored customization', function (): void {
     [$user] = generateTestAccount();
     $user->forceFill(['customization' => null])->saveQuietly();
 
@@ -102,7 +102,7 @@ it('persists the per-page selection for a fresh user without any stored customiz
     expect($user->refresh()->getCustomization(CustomizationKey::ServersPerPage))->toBe(20);
 });
 
-it('does not persist a per-page value outside the offered options', function () {
+it('does not persist a per-page value outside the offered options', function (): void {
     [$user] = generateTestAccount();
 
     $this->actingAs($user);
@@ -114,7 +114,7 @@ it('does not persist a per-page value outside the offered options', function () 
     expect($user->refresh()->getCustomization(CustomizationKey::ServersPerPage))->toBe(0);
 });
 
-it('uses the stored per-page preference when no session value exists', function () {
+it('uses the stored per-page preference when no session value exists', function (): void {
     [$user] = generateTestAccount();
     $user->setCustomization(CustomizationKey::ServersPerPage, 30);
 
@@ -124,7 +124,7 @@ it('uses the stored per-page preference when no session value exists', function 
         ->assertSet('tableRecordsPerPage', 30);
 });
 
-it('falls back to the layout default when the stored preference is not an offered option', function () {
+it('falls back to the layout default when the stored preference is not an offered option', function (): void {
     [$user] = generateTestAccount();
     $user->setCustomization(CustomizationKey::DashboardLayout, 'table');
     // 30 is a grid-only option; the list layout offers [10, 20, 50, 100].
@@ -136,7 +136,7 @@ it('falls back to the layout default when the stored preference is not an offere
         ->assertSet('tableRecordsPerPage', 20);
 });
 
-it('keeps separate session per-page values for grid and list layouts', function () {
+it('keeps separate session per-page values for grid and list layouts', function (): void {
     [$user] = generateTestAccount();
 
     $this->actingAs($user);
@@ -152,7 +152,7 @@ it('keeps separate session per-page values for grid and list layouts', function 
         ->assertSet('tableRecordsPerPage', 20);
 });
 
-it('empties a server card once the viewer is removed from the server', function (bool $lazy) {
+it('empties a server card once the viewer is removed from the server', function (bool $lazy): void {
     Http::fake(['*' => Http::response(['state' => 'running', 'utilization' => []])]);
 
     [$user, $server] = generateTestAccount([SubuserPermission::WebsocketConnect]);
@@ -183,7 +183,7 @@ it('empties a server card once the viewer is removed from the server', function 
         ->assertSeeHtml('data-inaccessible-server');
 })->with([false, true]);
 
-it('empties a lazy server card when the viewer is removed before it loads', function () {
+it('empties a lazy server card when the viewer is removed before it loads', function (): void {
     Http::fake(['*' => Http::response(['state' => 'running', 'utilization' => []])]);
 
     [$user, $server] = generateTestAccount([SubuserPermission::WebsocketConnect]);
@@ -202,7 +202,7 @@ it('empties a lazy server card when the viewer is removed before it loads', func
         ->assertSeeHtml('data-inaccessible-server');
 });
 
-it('keeps refreshing a server card while the viewer has access to the server', function () {
+it('keeps refreshing a server card while the viewer has access to the server', function (): void {
     Http::fake(['*' => Http::response(['state' => 'running', 'utilization' => []])]);
 
     [$user, $server] = generateTestAccount([SubuserPermission::WebsocketConnect]);
@@ -219,7 +219,7 @@ it('keeps refreshing a server card while the viewer has access to the server', f
         ->assertDontSeeHtml('data-inaccessible-server');
 });
 
-it('does not show a server card for a server the user has no access to', function () {
+it('does not show a server card for a server the user has no access to', function (): void {
     Http::fake(['*' => Http::response(['state' => 'running', 'utilization' => []])]);
 
     [$user] = generateTestAccount();
@@ -237,7 +237,7 @@ function powerRequest(string $uuid, string $action): Closure
     return fn ($request) => str_ends_with($request->url(), "/api/servers/$uuid/power") && $request['action'] === $action;
 }
 
-it('forbids power actions on a server the user has no access to', function () {
+it('forbids power actions on a server the user has no access to', function (): void {
     Http::fake(['*' => Http::response(['state' => 'running', 'utilization' => []])]);
 
     [$user] = generateTestAccount();
@@ -252,7 +252,7 @@ it('forbids power actions on a server the user has no access to', function () {
     Http::assertNotSent(powerRequest($server->uuid, 'kill'));
 });
 
-it('forbids power actions the subuser lacks permission for', function () {
+it('forbids power actions the subuser lacks permission for', function (): void {
     Http::fake(['*' => Http::response(['state' => 'running', 'utilization' => []])]);
 
     [$user, $server] = generateTestAccount([SubuserPermission::ControlStart]);
@@ -266,7 +266,7 @@ it('forbids power actions the subuser lacks permission for', function () {
     Http::assertNotSent(powerRequest($server->uuid, 'stop'));
 });
 
-it('rejects unknown power actions', function () {
+it('rejects unknown power actions', function (): void {
     Http::fake(['*' => Http::response(['state' => 'running', 'utilization' => []])]);
 
     [$user, $server] = generateTestAccount();
@@ -280,7 +280,7 @@ it('rejects unknown power actions', function () {
     Http::assertNotSent(fn ($request) => str_ends_with($request->url(), "/api/servers/{$server->uuid}/power"));
 });
 
-it('sends power actions for a server the user owns', function () {
+it('sends power actions for a server the user owns', function (): void {
     Http::fake(['*' => Http::response(['state' => 'running', 'utilization' => []])]);
 
     [$user, $server] = generateTestAccount();
@@ -294,7 +294,7 @@ it('sends power actions for a server the user owns', function () {
     Http::assertSent(powerRequest($server->uuid, 'start'));
 });
 
-it('only puts the server id into the power buttons', function () {
+it('only puts the server id into the power buttons', function (): void {
     Http::fake(['*' => Http::response(['state' => 'offline', 'utilization' => []])]);
 
     [$user, $server] = generateTestAccount();
@@ -311,7 +311,7 @@ it('only puts the server id into the power buttons', function () {
         ->assertDontSee('node-description-marker');
 });
 
-it('logs power activity so server webhooks fire', function () {
+it('logs power activity so server webhooks fire', function (): void {
     Http::fake(['*' => Http::response(['state' => 'running', 'utilization' => []])]);
 
     [$user, $server] = generateTestAccount();
@@ -325,7 +325,7 @@ it('logs power activity so server webhooks fire', function () {
     $this->assertActivityFor('server:power.stop', $user, $server);
 });
 
-it('hides the server tabs when the user has no access to others\' servers', function (?string $tab) {
+it('hides the server tabs when the user has no access to others\' servers', function (?string $tab): void {
     [$user, $server] = generateTestAccount();
 
     $this->actingAs($user);
@@ -335,7 +335,7 @@ it('hides the server tabs when the user has no access to others\' servers', func
         ->assertCanSeeTableRecords([$server]);
 })->with([null, 'other', 'all']);
 
-it('shows the server tabs when the user is a subuser on another server', function () {
+it('shows the server tabs when the user is a subuser on another server', function (): void {
     [$user] = generateTestAccount([SubuserPermission::ControlStart]);
 
     $this->actingAs($user);
@@ -344,7 +344,7 @@ it('shows the server tabs when the user is a subuser on another server', functio
         ->assertSee(trans('server/dashboard.tabs.other'));
 });
 
-it('does not query per row in the list layout', function () {
+it('does not query per row in the list layout', function (): void {
     Http::fake(['*' => Http::response(['state' => 'running', 'utilization' => []])]);
 
     [$user] = generateTestAccount();

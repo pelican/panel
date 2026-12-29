@@ -43,7 +43,7 @@ class ListBackups extends ListRecords
                         ->helperText(trans('server/backup.notifications.helper_scheduled'))
                         ->default(fn () => (bool) user()?->getServerSetting($server, ServerUserSettingKey::ScheduledBackupNotifications)),
                 ])
-                ->action(function (array $data) use ($server) {
+                ->action(function (array $data) use ($server): void {
                     foreach (ServerUserSettingKey::cases() as $key) {
                         user()?->updateServerSetting($server, $key, (bool) $data[$key->value]);
                     }
