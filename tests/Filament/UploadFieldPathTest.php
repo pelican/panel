@@ -67,7 +67,7 @@ it('does not link admins to stored files they did not upload', function (string 
     expect(uploadFieldLinkFor($page, $action, $field, $this->storedFile))->toBeNull();
 })->with([
     'egg import' => [ListEggs::class, fn () => TestAction::make('import')->table(), 'files', ['viewList egg', 'import egg']],
-    'plugin import' => [ListPlugins::class, fn () => TestAction::make('import_from_file')->table(), 'file', ['viewList plugin', 'create plugin']],
+    'plugin import' => [ListPlugins::class, fn () => TestAction::make('import_from_file')->table(), 'file', ['viewList plugin', 'create plugin', 'update plugin']],
 ]);
 
 describe('avatars', function () {
