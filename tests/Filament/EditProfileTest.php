@@ -554,7 +554,7 @@ it('does not put unvalidated font settings in the font preview', function (mixed
     Storage::fake('public');
 
     expect(consoleFontPreview($font, $size))
-        ->toContain('font-family: monospace;')
+        ->toContain('font-family: monospace, monospace;')
         ->toMatch('/font-size: \d+px;/')
         ->not->toContain('injected', '@font-face');
 })->with([
@@ -569,6 +569,6 @@ it('encodes the file name of an existing font in the font preview', function () 
     Storage::disk('public')->put("fonts/$name.ttf", 'font');
 
     expect(consoleFontPreview($name, 20))
-        ->toContain('storage/fonts/' . rawurlencode($name) . '.ttf', 'font-family: console-font-preview;', 'font-size: 20px;')
+        ->toContain('storage/fonts/' . rawurlencode($name) . '.ttf', 'font-family: console-font-preview, monospace;', 'font-size: 20px;')
         ->not->toContain($name);
 });

@@ -276,6 +276,7 @@ it('does not let a setting add variables to the environment file', function () {
 
 it('stores a font upload under a safe name once the settings are saved', function (string $upload, string $stored) {
     Storage::fake('public');
+    Storage::disk('public')->put('fonts/Taken.ttf', 'existing');
     $path = sys_get_temp_dir().'/pelican-settings-font-ok-'.getmypid();
     @mkdir($path);
     file_put_contents("$path/.env", "APP_NAME=Before\n");
@@ -293,7 +294,8 @@ it('stores a font upload under a safe name once the settings are saved', functio
             ->call('save')
             ->assertNotified(trans('admin/setting.save_success'));
 
-        expect(Storage::disk('public')->allFiles('fonts'))->toBe(["fonts/$stored"]);
+        expect(Storage::disk('public')->allFiles('fonts'))->toEqualCanonicalizing(["fonts/$stored", 'fonts/Taken.ttf'])
+            ->and(Storage::disk('public')->get('fonts/Taken.ttf'))->toBe('existing');
     } finally {
         @unlink("$path/.env");
         @rmdir($path);
@@ -305,6 +307,8 @@ it('stores a font upload under a safe name once the settings are saved', functio
     'html extension' => ['Custom.html', 'Custom.ttf'],
     'php extension laravel does not refuse' => ['shell.pht', 'shell.ttf'],
     'inner php extension' => ['shell.php.ttf', 'shell-php.ttf'],
+    'zero' => ['0.ttf', '0.ttf'],
+    'renamed to a taken name' => ['Taken!.ttf', 'Taken-2.ttf'],
     'nothing usable' => ['字体.ttf', 'font.ttf'],
 ]);
 

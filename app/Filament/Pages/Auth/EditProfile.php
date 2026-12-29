@@ -625,7 +625,7 @@ class EditProfile extends BaseEditProfile
     {
         $fonts = ['monospace' => 'monospace'];
 
-        foreach (Storage::disk('public')->allFiles('fonts') as $file) {
+        foreach (Storage::disk('public')->files('fonts') as $file) {
             if (pathinfo($file, PATHINFO_EXTENSION) === 'ttf') {
                 $name = pathinfo($file, PATHINFO_FILENAME);
                 $fonts[$name] = $name;
@@ -652,7 +652,7 @@ class EditProfile extends BaseEditProfile
         return new HtmlString(<<<HTML
             <style>
                 $fontFace
-                .preview-text { font-family: $family; font-size: {$size}px; margin-top: 10px; display: block; }
+                .preview-text { font-family: $family, monospace; font-size: {$size}px; margin-top: 10px; display: block; }
             </style>
             <span class="preview-text">The quick blue pelican jumps over the lazy pterodactyl. :)</span>
         HTML);
