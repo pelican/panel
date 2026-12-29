@@ -25,9 +25,6 @@ class InitiateBackupService
 
     private bool $includeConfig = true;
 
-    /**
-     * InitiateBackupService constructor.
-     */
     public function __construct(
         private readonly ConnectionInterface $connection,
         private readonly DeleteBackupService $deleteBackupService,

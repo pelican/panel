@@ -25,9 +25,6 @@ use Spatie\QueryBuilder\QueryBuilder;
 #[Group('Node - Allocation')]
 class AllocationController extends ApplicationApiController
 {
-    /**
-     * AllocationController constructor.
-     */
     public function __construct(
         private AssignmentService $assignmentService,
     ) {

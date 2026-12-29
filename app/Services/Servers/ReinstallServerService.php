@@ -10,9 +10,6 @@ use Throwable;
 
 class ReinstallServerService
 {
-    /**
-     * ReinstallService constructor.
-     */
     public function __construct(
         private ConnectionInterface $connection,
         private DaemonServerRepository $daemonServerRepository

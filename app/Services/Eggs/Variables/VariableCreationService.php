@@ -13,9 +13,6 @@ class VariableCreationService
 {
     use ValidatesValidationRules;
 
-    /**
-     * VariableCreationService constructor.
-     */
     public function __construct(private ValidationFactory $validator) {}
 
     /**

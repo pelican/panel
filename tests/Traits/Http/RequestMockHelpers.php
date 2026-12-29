@@ -54,9 +54,6 @@ trait RequestMockHelpers
         $this->request->attributes->set($attribute, $value);
     }
 
-    /**
-     * Set the request route name.
-     */
     public function setRequestRouteName(string $name): void
     {
         $this->request->shouldReceive('route->getName')->andReturn($name);

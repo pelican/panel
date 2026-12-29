@@ -23,9 +23,6 @@ use Webmozart\Assert\Assert;
 
 class ServerDetailsController extends Controller
 {
-    /**
-     * ServerConfigurationController constructor.
-     */
     public function __construct(
         protected ConnectionInterface $connection,
         private ServerConfigurationStructureService $configurationStructureService,

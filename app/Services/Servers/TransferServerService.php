@@ -25,9 +25,6 @@ use Throwable;
 
 class TransferServerService
 {
-    /**
-     * TransferService constructor.
-     */
     public function __construct(
         private readonly ConnectionInterface $connection,
         private readonly NodeJWTService $nodeJWTService,

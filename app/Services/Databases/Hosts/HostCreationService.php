@@ -8,9 +8,6 @@ use Throwable;
 
 class HostCreationService
 {
-    /**
-     * HostCreationService constructor.
-     */
     public function __construct(
         private ConnectionInterface $connection,
     ) {}

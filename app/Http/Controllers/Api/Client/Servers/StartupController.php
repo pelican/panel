@@ -18,9 +18,6 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 #[Group('Server - Startup')]
 class StartupController extends ClientApiController
 {
-    /**
-     * StartupController constructor.
-     */
     public function __construct(
         private StartupCommandService $startupCommandService,
     ) {

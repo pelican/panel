@@ -15,9 +15,6 @@ class StartupModificationService
 {
     use HasUserLevels;
 
-    /**
-     * StartupModificationService constructor.
-     */
     public function __construct(private ConnectionInterface $connection, private VariableValidatorService $validatorService) {}
 
     /**

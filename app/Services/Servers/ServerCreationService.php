@@ -28,9 +28,6 @@ use Webmozart\Assert\Assert;
 
 class ServerCreationService
 {
-    /**
-     * ServerCreationService constructor.
-     */
     public function __construct(
         private AllocationSelectionService $allocationSelectionService,
         private ConnectionInterface $connection,
