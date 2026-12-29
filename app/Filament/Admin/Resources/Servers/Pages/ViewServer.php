@@ -2,7 +2,10 @@
 
 namespace App\Filament\Admin\Resources\Servers\Pages;
 
+use App\Enums\TablerIcon;
 use App\Filament\Admin\Resources\Servers\ServerResource;
+use App\Filament\Server\Pages\Console;
+use App\Models\Server;
 use App\Traits\Filament\CanCustomizeFormComponents;
 use App\Traits\Filament\CanCustomizeHeaderActions;
 use App\Traits\Filament\CanCustomizeHeaderWidgets;
@@ -56,6 +59,11 @@ class ViewServer extends ViewRecord
     protected function getDefaultHeaderActions(): array
     {
         return [
+            Action::make('console')
+                ->hiddenLabel()
+                ->tooltip(trans('admin/server.console'))
+                ->icon(TablerIcon::Terminal)
+                ->url(fn (Server $server) => Console::getUrl(panel: 'server', tenant: $server)),
             EditAction::make(),
         ];
     }
