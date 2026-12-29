@@ -53,6 +53,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Notification as MailNotification;
 use Illuminate\Support\Str;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 /**
  * @property Schema $form
@@ -979,7 +980,13 @@ class Settings extends Page implements HasSchemas
                         ->columnSpan(1)
                         ->maxFiles(1)
                         ->acceptedFileTypes(['font/*'])
-                        ->preserveFilenames(),
+                        // Only the content is validated and the file is public, so never keep an extension the web server could run, like shell.php or shell.php.ttf.
+                        ->getUploadedFileNameForStorageUsing(function (TemporaryUploadedFile $file) {
+                            $name = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
+                            $name = trim((string) preg_replace('/[^A-Za-z0-9_-]+/', '-', $name), '-');
+
+                            return ($name ?: 'font') . '.ttf';
+                        }),
                 ]),
             Section::make(trans('admin/setting.misc.webhook.title'))
                 ->description(trans('admin/setting.misc.webhook.helper'))

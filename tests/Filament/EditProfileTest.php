@@ -12,6 +12,7 @@ use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\ToggleButtons;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 
 use function Pest\Livewire\livewire;
 
@@ -532,4 +533,42 @@ it('shows users only their own ips in the activity on the profile page', functio
         ->toContain('198.51.100.10')
         ->not->toContain('203.0.113.77')
         ->not->toContain('192.0.2.55');
+});
+
+/** Renders the console font preview for the given, not yet validated, form state. */
+function consoleFontPreview(mixed $font, mixed $size): string
+{
+    test()->actingAs(User::factory()->create());
+
+    $page = livewire(EditProfile::class)
+        ->set('data.console_font', $font)
+        ->set('data.console_font_size', $size)
+        ->assertSuccessful();
+
+    preg_match('/<style>(?:(?!<style>).)*\.preview-text.*?pterodactyl/s', $page->html(), $matches);
+
+    return $matches[0] ?? throw new Exception('The font preview was not rendered.');
+}
+
+it('does not put unvalidated font settings in the font preview', function (mixed $font, mixed $size) {
+    Storage::fake('public');
+
+    expect(consoleFontPreview($font, $size))
+        ->toContain('font-family: monospace;')
+        ->toMatch('/font-size: \d+px;/')
+        ->not->toContain('injected', '@font-face');
+})->with([
+    'font' => ['x;}</style><b>injected</b>', 14],
+    'size' => ['monospace', '1px;}</style><b>injected</b>'],
+    'arrays' => [['injected'], ['injected']],
+]);
+
+it('encodes the file name of an existing font in the font preview', function () {
+    Storage::fake('public');
+    $name = "a');}injected b";
+    Storage::disk('public')->put("fonts/$name.ttf", 'font');
+
+    expect(consoleFontPreview($name, 20))
+        ->toContain('storage/fonts/' . rawurlencode($name) . '.ttf', 'font-family: console-font-preview;', 'font-size: 20px;')
+        ->not->toContain($name);
 });
