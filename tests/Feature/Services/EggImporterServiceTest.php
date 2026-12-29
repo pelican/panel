@@ -107,7 +107,8 @@ it('rejects malformed non-array variables during import', function () {
 
 it('preserves existing variables when updating an egg from a file with omitted or null variables', function () {
     $egg = Egg::factory()->create();
-    $variable = EggVariable::factory()->for($egg)->create([
+    $variable = EggVariable::factory()->create([
+        'egg_id' => $egg->id,
         'env_variable' => 'CUSTOM_VAR',
     ]);
 
