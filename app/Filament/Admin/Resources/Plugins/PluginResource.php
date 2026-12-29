@@ -283,7 +283,6 @@ class PluginResource extends Resource
             ->headerActions([
                 Action::make('browse_hub')
                     ->label(trans('admin/plugin.hub.browse'))
-                    ->label(trans('admin/plugin.hub.browse'))
                     ->hiddenLabel()
                     ->tooltip(trans('admin/plugin.hub.browse'))
                     ->authorize(fn () => user()?->can('create', Plugin::class))
@@ -292,10 +291,9 @@ class PluginResource extends Resource
                 Action::make('import_from_file')
                     ->label(trans('admin/plugin.import_from_file'))
                     ->modalHeading(trans('admin/plugin.import_from_file'))
-                    ->label(trans('admin/plugin.import_from_file'))
                     ->hiddenLabel()
                     ->tooltip(trans('admin/plugin.import_from_file'))
-                    ->authorize(fn () => user()?->can('create', Plugin::class))
+                    ->authorize(fn () => user()?->can('create', Plugin::class) && user()->can('update plugin'))
                     ->icon(TablerIcon::FileDownload)
                     ->schema([
                         // TODO: switch to new file upload
@@ -338,10 +336,9 @@ class PluginResource extends Resource
                 Action::make('import_from_url')
                     ->label(trans('admin/plugin.import_from_url'))
                     ->modalHeading(trans('admin/plugin.import_from_url'))
-                    ->label(trans('admin/plugin.import_from_url'))
                     ->hiddenLabel()
                     ->tooltip(trans('admin/plugin.import_from_url'))
-                    ->authorize(fn () => user()?->can('create', Plugin::class))
+                    ->authorize(fn () => user()?->can('create', Plugin::class) && user()->can('update plugin'))
                     ->icon(TablerIcon::WorldDownload)
                     ->schema([
                         TextInput::make('url')
