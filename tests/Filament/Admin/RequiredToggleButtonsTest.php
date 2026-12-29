@@ -37,9 +37,9 @@ it('makes every editable single-select toggle required', function (string $page,
     app()->useEnvironmentPath($path);
 
     $toggles = collect(livewire($page, $params)->instance()->getSchema('form')->getFlatComponents(withHidden: true))
-        ->filter(fn ($component) => $component instanceof ToggleButtons && !$component->isMultiple() && !$component->isDisabled())
+        ->filter(fn ($component): bool => $component instanceof ToggleButtons && !$component->isMultiple() && !$component->isDisabled())
         // Option-less toggles only carry a hint, and an unset MAIL_SCHEME lets Laravel infer it from the port.
-        ->filter(fn (ToggleButtons $toggle) => filled($toggle->getOptions()) && $toggle->getName() !== 'MAIL_SCHEME');
+        ->filter(fn (ToggleButtons $toggle): bool => filled($toggle->getOptions()) && $toggle->getName() !== 'MAIL_SCHEME');
 
     @unlink("$path/.env");
     @rmdir($path);

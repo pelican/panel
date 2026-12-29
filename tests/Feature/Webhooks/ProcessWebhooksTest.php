@@ -92,8 +92,8 @@ class ProcessWebhooksTest extends TestCase
         $this->assertContains($webhook2->id, cache()->get("webhooks.$eventName")->pluck('id'));
 
         Http::assertSentCount(2);
-        Http::assertSent(fn (Request $request) => $webhook1->endpoint === $request->url());
-        Http::assertSent(fn (Request $request) => $webhook2->endpoint === $request->url());
+        Http::assertSent(fn (Request $request): bool => $webhook1->endpoint === $request->url());
+        Http::assertSent(fn (Request $request): bool => $webhook2->endpoint === $request->url());
     }
 
     public function test_it_sends_no_webhooks(): void
@@ -123,8 +123,8 @@ class ProcessWebhooksTest extends TestCase
         $this->createServer();
 
         Http::assertSentCount(1);
-        Http::assertSent(fn (Request $request) => $webhook1->endpoint === $request->url());
-        Http::assertNotSent(fn (Request $request) => $webhook2->endpoint === $request->url());
+        Http::assertSent(fn (Request $request): bool => $webhook1->endpoint === $request->url());
+        Http::assertNotSent(fn (Request $request): bool => $webhook2->endpoint === $request->url());
     }
 
     public function test_it_records_when_a_webhook_is_sent(): void

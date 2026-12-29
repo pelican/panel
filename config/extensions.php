@@ -9,5 +9,5 @@ use Illuminate\Support\Str;
  */
 return collect(array_keys(getenv() + $_ENV + $_SERVER))
     ->filter(fn ($key) => Str::startsWith((string) $key, ['OAUTH_', 'CAPTCHA_']))
-    ->mapWithKeys(fn ($key) => [$key => env($key)])
+    ->mapWithKeys(fn ($key): array => [$key => env($key)])
     ->all();

@@ -98,7 +98,7 @@ class AppServiceProvider extends ServiceProvider
 
         Sanctum::usePersonalAccessTokenModel(ApiKey::class);
 
-        Gate::define('viewApiDocs', fn () => true);
+        Gate::define('viewApiDocs', fn (): true => true);
 
         $bearerTokens = fn (OpenApi $openApi) => $openApi->secure(SecurityScheme::http('bearer'));
         Scramble::registerApi('application', ['api_path' => 'api/application', 'info' => ['version' => '1.0']])->afterOpenApiGenerated($bearerTokens);
@@ -120,10 +120,10 @@ class AppServiceProvider extends ServiceProvider
         }
 
         // The demo only allows looking around: deny every ability that isn't a view.
-        Gate::before(fn (User $user, $ability) => config('panel.demo') && !Str::startsWith($ability, 'view') ? false : null);
-        Gate::before(fn (User $user, $ability) => $user->isRootAdmin() ? true : null);
+        Gate::before(fn (User $user, $ability): ?false => config('panel.demo') && !Str::startsWith($ability, 'view') ? false : null);
+        Gate::before(fn (User $user, $ability): ?true => $user->isRootAdmin() ? true : null);
 
-        AboutCommand::add('Pelican', fn () => [
+        AboutCommand::add('Pelican', fn (): array => [
             'Panel Version' => $versionService->currentPanelVersion(),
             'Latest Version' => $versionService->latestPanelVersion() ?? 'Unknown',
             'Up-to-Date' => is_null($versionService->latestPanelVersion())

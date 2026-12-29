@@ -43,7 +43,7 @@ class OutboundUrlGuard
             return null;
         }
 
-        $ranges = array_values(array_filter($allowed, fn (string $entry) => filter_var(explode('/', $entry)[0], FILTER_VALIDATE_IP) !== false));
+        $ranges = array_values(array_filter($allowed, fn (string $entry): bool => filter_var(explode('/', $entry)[0], FILTER_VALIDATE_IP) !== false));
         foreach ($addresses as $address) {
             if (!$this->isPublic($address) && !IpUtils::checkIp($address, $ranges)) {
                 return null;
@@ -55,7 +55,7 @@ class OutboundUrlGuard
         }
 
         $port = parse_url($url, PHP_URL_PORT) ?? ($scheme === 'https' ? 443 : 80);
-        $addresses = array_map(fn (string $address) => str_contains($address, ':') ? "[$address]" : $address, $addresses);
+        $addresses = array_map(fn (string $address): string => str_contains($address, ':') ? "[$address]" : $address, $addresses);
 
         return ["$host:$port:" . implode(',', $addresses)];
     }

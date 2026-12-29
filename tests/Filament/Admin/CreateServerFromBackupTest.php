@@ -165,7 +165,7 @@ it('only creates missing allocations on nodes the administrator can access', fun
     // The testing helpers do not resolve actions nested in the wizard's steps, so the
     // action is taken from the form.
     $action = fn () => $page->instance()->form
-        ->getComponent(fn ($component) => $component->getKey(isAbsolute: false) === 'restore_allocation_actions', withHidden: true)
+        ->getComponent(fn ($component): bool => $component->getKey(isAbsolute: false) === 'restore_allocation_actions', withHidden: true)
         ->getChildSchema()->getComponents(withHidden: true)[0];
 
     expect($action()->getName())->toBe('create_missing_allocations')
@@ -200,7 +200,7 @@ it('only creates allocations from the wizard on nodes the administrator can acce
     // The testing helpers do not resolve actions nested in the wizard's steps, so the
     // allocation select's create callback is called as its action would.
     $createAllocation = function (int $port) use ($page) {
-        $select = $page->instance()->form->getComponent(fn ($component) => $component instanceof Select && $component->getName() === 'allocation_id', withHidden: true);
+        $select = $page->instance()->form->getComponent(fn ($component): bool => $component instanceof Select && $component->getName() === 'allocation_id', withHidden: true);
 
         return $select->evaluate($select->getCreateOptionUsing(), ['data' => ['allocation_ip' => '0.0.0.0', 'allocation_ports' => [(string) $port]]]);
     };
@@ -235,7 +235,7 @@ it('does not offer backups and backup hosts to administrators who cannot create 
     $host = BackupHost::factory()->create(['schema' => 's3']);
 
     // The action cannot be mounted without the permission, but the component can be told that it is.
-    $offered = fn (string $type, string $select) => array_column(
+    $offered = fn (string $type, string $select): array => array_column(
         livewire(ListServers::class)
             ->set('mountedActions', [['name' => 'create_from_backup', 'arguments' => [], 'context' => ['table' => true], 'data' => ['type' => $type]]])
             ->call('callSchemaComponentMethod', "mountedActionSchema0.$select", 'getOptionsForJs')
@@ -698,7 +698,7 @@ function eggMissingActions(Backup $backup): array
     $notifications->pullNotifications();
 
     $title = trans('admin/backup.restore.egg_missing', ['egg' => $backup->pelican_config['egg']['name']]);
-    $notification = $notifications->notifications->first(fn (FilamentNotification $notification) => $notification->getTitle() === $title);
+    $notification = $notifications->notifications->first(fn (FilamentNotification $notification): bool => $notification->getTitle() === $title);
     expect($notification)->not->toBeNull();
 
     return array_map(fn ($action) => $action->getName(), $notification->getActions());
@@ -755,7 +755,7 @@ it('does not offer to install eggs from the Hub without permission to import egg
     expect(eggMissingActions($backup))->toBe([])
         ->and(Egg::query()->where('uuid', $uuid)->exists())->toBeFalse();
     // The Hub is not even asked.
-    Http::assertNotSent(fn ($request) => str_contains($request->url(), 'pelican.dev'));
+    Http::assertNotSent(fn ($request): bool => str_contains($request->url(), 'pelican.dev'));
 });
 
 it('only installs the egg the backup uses from the Hub', function () {

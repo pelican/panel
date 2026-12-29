@@ -53,7 +53,7 @@ function s3Backup(array $attributes): Backup
 
 function noSuchUpload(): callable
 {
-    return fn (CommandInterface $command) => new S3Exception('The specified upload does not exist.', $command, ['code' => 'NoSuchUpload']);
+    return fn (CommandInterface $command): S3Exception => new S3Exception('The specified upload does not exist.', $command, ['code' => 'NoSuchUpload']);
 }
 
 it('aborts the multipart upload when deleting a backup that did not complete', function () {
@@ -114,7 +114,7 @@ it('does not fail a backup report for an upload that was already aborted', funct
 it('logs the upload of a backup it could not abort and still deletes the backup', function () {
     $sent = [];
     fakeS3Bucket([
-        fn (CommandInterface $command) => new S3Exception('Access Denied', $command, ['code' => 'AccessDenied']),
+        fn (CommandInterface $command): S3Exception => new S3Exception('Access Denied', $command, ['code' => 'AccessDenied']),
         new Result(),
     ], $sent);
     Log::spy();
@@ -125,7 +125,7 @@ it('logs the upload of a backup it could not abort and still deletes the backup'
     app(S3BackupSchema::class)->deleteBackup($backup);
 
     expect($sent)->toBe(['AbortMultipartUpload', 'DeleteObject']);
-    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context) => $context['upload_id'] === 'upload-1'
+    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context): bool => $context['upload_id'] === 'upload-1'
         && $context['key'] === app(S3BackupSchema::class)->objectKey($backup)
         && $context['error'] === 'AccessDenied');
 });

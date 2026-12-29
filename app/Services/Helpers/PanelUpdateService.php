@@ -71,7 +71,7 @@ class PanelUpdateService
         private readonly SoftwareVersionService $versionService,
         private readonly PluginService $pluginService,
     ) {
-        $this->output = fn (string $line) => null;
+        $this->output = fn (string $line): null => null;
     }
 
     /**
@@ -162,7 +162,7 @@ class PanelUpdateService
             Plugin::refreshRows();
 
             return Plugin::all()
-                ->filter(fn (Plugin $plugin) => in_array($plugin->status, [PluginStatus::Enabled, PluginStatus::Errored], true) && !$plugin->isCompatible($target))
+                ->filter(fn (Plugin $plugin): bool => in_array($plugin->status, [PluginStatus::Enabled, PluginStatus::Errored], true) && !$plugin->isCompatible($target))
                 ->map(fn (Plugin $plugin) => $plugin->name)
                 ->values()
                 ->all();
@@ -596,7 +596,7 @@ class PanelUpdateService
         }
 
         $missing = collect(array_keys($require))
-            ->filter(fn (string $package) => str_starts_with($package, 'ext-') && !extension_loaded(substr($package, 4)))
+            ->filter(fn (string $package): bool => str_starts_with($package, 'ext-') && !extension_loaded(substr($package, 4)))
             ->values()->all();
         throw_if(count($missing) > 0, new Exception("Version $target requires missing PHP extensions: " . implode(', ', $missing)));
     }
@@ -659,7 +659,7 @@ class PanelUpdateService
             'backups' => $this->workPath('backups'),
             'composer' => $this->binary('composer'),
             'yarn' => $this->binary('yarn'),
-            'plugin_packages' => collect($this->pluginService->pluginComposerPackages())->map(fn ($version, $package) => "$package:$version")->values()->all(),
+            'plugin_packages' => collect($this->pluginService->pluginComposerPackages())->map(fn ($version, $package): string => "$package:$version")->values()->all(),
             'build_plugin_assets' => $this->pluginsNeedAssetBuild(),
             'config_cached' => file_exists(base_path('bootstrap/cache/config.php')),
             'database' => [

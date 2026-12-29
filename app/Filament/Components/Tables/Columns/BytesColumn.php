@@ -10,6 +10,6 @@ class BytesColumn extends TextColumn
     {
         parent::setUp();
 
-        $this->formatStateUsing(fn ($state) => $state ? convert_bytes_to_readable($state) : '');
+        $this->formatStateUsing(fn ($state): string => $state ? convert_bytes_to_readable($state) : '');
     }
 }

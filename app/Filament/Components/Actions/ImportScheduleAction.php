@@ -68,7 +68,7 @@ class ImportScheduleAction extends Action
                                 ->grid(2)
                                 ->reorderable(false)
                                 ->addable(true)
-                                ->deletable(fn (array $state) => count($state) > 1)
+                                ->deletable(fn (array $state): bool => count($state) > 1)
                                 ->schema([
                                     TextInput::make('url')
                                         ->live()
@@ -76,7 +76,7 @@ class ImportScheduleAction extends Action
                                         ->url()
                                         ->endsWith('.json')
                                         // The Panel downloads the link, so it may not point at its own network.
-                                        ->rule(fn (ExternalUrlFetcher $fetcher) => function (string $attribute, mixed $value, Closure $fail) use ($fetcher) {
+                                        ->rule(fn (ExternalUrlFetcher $fetcher): Closure => function (string $attribute, mixed $value, Closure $fail) use ($fetcher) {
                                             if (is_string($value) && !$fetcher->isPublicUrl($value)) {
                                                 $fail(trans('server/schedule.import_action.no_local_ip'));
                                             }

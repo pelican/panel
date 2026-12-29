@@ -116,16 +116,16 @@ class EggResource extends Resource
                         ->columnStart(1)
                         ->schema([
                             Image::make('', 'icon')
-                                ->hidden(fn ($record) => !$record->icon)
+                                ->hidden(fn ($record): bool => !$record->icon)
                                 ->url(fn ($record) => $record->icon)
                                 ->imageSize(150)
                                 ->columnSpanFull()
                                 ->alignJustify(),
                             UploadIcon::make()
-                                ->hidden(fn (string $operation) => $operation === 'view'),
+                                ->hidden(fn (string $operation): bool => $operation === 'view'),
                             DeleteIcon::make()
                                 ->iconStoragePath(Egg::getIconStoragePath())
-                                ->hidden(fn (string $operation) => $operation === 'view'),
+                                ->hidden(fn (string $operation): bool => $operation === 'view'),
                         ]),
                     TextInput::make('name')
                         ->label(trans('admin/egg.name'))
@@ -205,7 +205,7 @@ class EggResource extends Resource
                 ->schema([
                     CopyFrom::make('copy_process_from')
                         ->process()
-                        ->hidden(fn (string $operation) => $operation === 'view'),
+                        ->hidden(fn (string $operation): bool => $operation === 'view'),
                     TextInput::make('config_stop')
                         ->label(trans('admin/egg.stop_command'))
                         ->maxLength(255)
@@ -271,7 +271,7 @@ class EggResource extends Resource
                                 ->maxLength(255)
                                 ->prefix('{{')
                                 ->suffix('}}')
-                                ->hintIcon(TablerIcon::Code, fn ($state) => "{{{$state}}}")
+                                ->hintIcon(TablerIcon::Code, fn ($state): string => "{{{$state}}}")
                                 ->unique(modifyRuleUsing: fn (Unique $rule, Get $get) => $rule->where('egg_id', $get('../../id')))
                                 ->rules(EggVariable::getRulesForField('env_variable'))
                                 ->validationMessages([
@@ -319,7 +319,7 @@ class EggResource extends Resource
                 ->schema([
                     CopyFrom::make('copy_script_from')
                         ->script()
-                        ->hidden(fn (string $operation) => $operation === 'view'),
+                        ->hidden(fn (string $operation): bool => $operation === 'view'),
                     TextInput::make('script_container')
                         ->label(trans('admin/egg.script_container'))
                         ->required()

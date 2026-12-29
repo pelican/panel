@@ -61,10 +61,10 @@ class ServerTransferBatchesRelationManager extends RelationManager
                         : null),
                 TextColumn::make('progress')
                     ->label(trans('admin/node.transfer_batch.progress'))
-                    ->state(fn (ServerTransferBatch $batch) => "$batch->finished_items_count / $batch->items_count"),
+                    ->state(fn (ServerTransferBatch $batch): string => "$batch->finished_items_count / $batch->items_count"),
                 TextColumn::make('failed_items_count')
                     ->label(trans('admin/node.transfer_batch.failed'))
-                    ->color(fn (int $state) => $state > 0 ? 'danger' : null),
+                    ->color(fn (int $state): ?string => $state > 0 ? 'danger' : null),
                 TextColumn::make('activeItem.server.name')
                     ->label(trans('admin/node.transfer_batch.current_server'))
                     ->placeholder('-'),
@@ -82,7 +82,7 @@ class ServerTransferBatchesRelationManager extends RelationManager
                     ->label(trans('admin/node.transfer_batch.view_failures'))
                     ->icon(TablerIcon::AlertTriangle)
                     ->color('danger')
-                    ->visible(fn (ServerTransferBatch $batch) => $batch->failed_items_count > 0)
+                    ->visible(fn (ServerTransferBatch $batch): bool => $batch->failed_items_count > 0)
                     ->modalSubmitAction(false)
                     ->schema(fn (ServerTransferBatch $batch) => $batch->failedItems()->with('server')->get()
                         ->map(fn (ServerTransferBatchItem $item) => Text::make("{$item->server->name}: $item->error"))
@@ -93,8 +93,8 @@ class ServerTransferBatchesRelationManager extends RelationManager
                     ->color('danger')
                     ->requiresConfirmation()
                     ->modalDescription(trans('admin/node.transfer_batch.cancel_help'))
-                    ->authorize(fn () => user()?->can('update server') && user()->canTarget($this->getOwnerRecord()))
-                    ->visible(fn (ServerTransferBatch $batch) => !$this->isReadOnly() && $batch->status === ServerTransferBatchStatus::Running)
+                    ->authorize(fn (): bool => user()?->can('update server') && user()->canTarget($this->getOwnerRecord()))
+                    ->visible(fn (ServerTransferBatch $batch): bool => !$this->isReadOnly() && $batch->status === ServerTransferBatchStatus::Running)
                     ->action(function (ServerTransferBatch $batch, ServerTransferBatchService $service) {
                         try {
                             $isDone = $service->cancel($batch);

@@ -130,8 +130,8 @@ class ServerResource extends Resource
             ->hiddenLabel()
             ->relationship('mounts')
             ->live()
-            ->options(fn () => $allowedMounts->mapWithKeys(fn ($mount) => [$mount->id => $mount->name]))
-            ->descriptions(fn () => $allowedMounts->mapWithKeys(fn ($mount) => [$mount->id => "$mount->source -> $mount->target"]))
+            ->options(fn () => $allowedMounts->mapWithKeys(fn ($mount): array => [$mount->id => $mount->name]))
+            ->descriptions(fn () => $allowedMounts->mapWithKeys(fn ($mount): array => [$mount->id => "$mount->source -> $mount->target"]))
             ->helperText(fn () => $allowedMounts->isEmpty() ? trans('admin/server.no_mounts') : null)
             ->bulkToggleable()
             ->columnSpanFull();
@@ -181,17 +181,17 @@ class ServerResource extends Resource
                         ->columnStart(1)
                         ->schema([
                             Image::make('', 'icon')
-                                ->hidden(fn ($record) => !$record->icon && !$record->egg->icon)
+                                ->hidden(fn ($record): bool => !$record->icon && !$record->egg->icon)
                                 ->url(fn ($record) => $record->icon ?: $record->egg->icon)
                                 ->tooltip(fn ($record) => $record->icon ? '' : trans('server/setting.server_info.icon.tooltip'))
                                 ->imageSize(150)
                                 ->columnSpanFull()
                                 ->alignJustify(),
                             UploadIcon::make()
-                                ->hidden(fn (string $operation) => $operation === 'view'),
+                                ->hidden(fn (string $operation): bool => $operation === 'view'),
                             DeleteIcon::make()
                                 ->iconStoragePath(Server::getIconStoragePath())
-                                ->hidden(fn (string $operation) => $operation === 'view'),
+                                ->hidden(fn (string $operation): bool => $operation === 'view'),
                         ]),
                     Grid::make()
                         ->columns(3)
@@ -217,7 +217,7 @@ class ServerResource extends Resource
 
                                         $set('name', $prefix . $word);
                                     })
-                                    ->hidden(fn (string $operation) => $operation === 'view'))
+                                    ->hidden(fn (string $operation): bool => $operation === 'view'))
                                 ->columnSpan([
                                     'default' => 2,
                                     'sm' => 1,
@@ -238,15 +238,15 @@ class ServerResource extends Resource
                                 // The view page only needs the current owner, it must not list or search the other users
                                 ->relationship('user', 'username', fn (Builder $query, string $operation, ?Server $record) => $operation === 'view' ? $query->whereKey($record?->owner_id) : $query)
                                 ->searchable(['username', 'email'])
-                                ->getOptionLabelFromRecordUsing(fn (User $user) => "$user->username ($user->email)")
+                                ->getOptionLabelFromRecordUsing(fn (User $user): string => "$user->username ($user->email)")
                                 ->preload()
                                 ->required(),
                             ToggleButtons::make('condition')
                                 ->label(trans('admin/server.server_status'))
                                 ->formatStateUsing(fn (Server $server) => $server->condition)
-                                ->options(fn (Server $server) => [$server->condition->value => $server->condition->getLabel()])
-                                ->colors(fn (Server $server) => [$server->condition->value => $server->condition->getColor()])
-                                ->icons(fn (Server $server) => [$server->condition->value => $server->condition->getIcon()])
+                                ->options(fn (Server $server): array => [$server->condition->value => $server->condition->getLabel()])
+                                ->colors(fn (Server $server): array => [$server->condition->value => $server->condition->getColor()])
+                                ->icons(fn (Server $server): array => [$server->condition->value => $server->condition->getIcon()])
                                 ->stateCast(new ServerConditionStateCast())
                                 ->dehydrated(false)
                                 ->required()
@@ -287,7 +287,7 @@ class ServerResource extends Resource
                                                     return '';
                                                 }),
                                         ])
-                                        ->hidden(fn (string $operation) => $operation === 'view')
+                                        ->hidden(fn (string $operation): bool => $operation === 'view')
                                 ),
                         ]),
                     Textarea::make('description')
@@ -359,7 +359,7 @@ class ServerResource extends Resource
                                         ->dehydrated()
                                         ->label(trans('admin/server.cpu'))->inlineLabel()->inline()
                                         ->afterStateUpdated(fn (Set $set) => $set('cpu', 0))
-                                        ->formatStateUsing(fn (Get $get) => $get('cpu') == 0)
+                                        ->formatStateUsing(fn (Get $get): bool => $get('cpu') == 0)
                                         ->live()
                                         ->required()
                                         ->stateCast(new BooleanStateCast(false, true))
@@ -392,7 +392,7 @@ class ServerResource extends Resource
                                         ->dehydrated()
                                         ->label(trans('admin/server.memory'))->inlineLabel()->inline()
                                         ->afterStateUpdated(fn (Set $set) => $set('memory', 0))
-                                        ->formatStateUsing(fn (Get $get) => $get('memory') == 0)
+                                        ->formatStateUsing(fn (Get $get): bool => $get('memory') == 0)
                                         ->live()
                                         ->required()
                                         ->stateCast(new BooleanStateCast(false, true))
@@ -428,7 +428,7 @@ class ServerResource extends Resource
                                         ->live()
                                         ->required()
                                         ->afterStateUpdated(fn (Set $set) => $set('disk', 0))
-                                        ->formatStateUsing(fn (Get $get) => $get('disk') == 0)
+                                        ->formatStateUsing(fn (Get $get): bool => $get('disk') == 0)
                                         ->stateCast(new BooleanStateCast(false, true))
                                         ->options([
                                             1 => trans('admin/server.unlimited'),
@@ -490,7 +490,7 @@ class ServerResource extends Resource
 
                                             TagsInput::make('threads')
                                                 ->dehydratedWhenHidden()
-                                                ->hidden(fn (Get $get) => !$get('cpu_pinning'))
+                                                ->hidden(fn (Get $get): bool => !$get('cpu_pinning'))
                                                 ->label(trans('admin/server.threads'))->inlineLabel()
                                                 ->required(fn (Get $get) => $get('cpu_pinning'))
                                                 ->columnSpan(2)
@@ -534,7 +534,7 @@ class ServerResource extends Resource
 
                                     TextInput::make('swap')
                                         ->dehydratedWhenHidden()
-                                        ->hidden(fn (Get $get) => match ($get('swap_support')) {
+                                        ->hidden(fn (Get $get): bool => match ($get('swap_support')) {
                                             'disabled', 'unlimited', true => true,
                                             default => false,
                                         })
@@ -701,11 +701,11 @@ class ServerResource extends Resource
                                     // Use redirect instead of fillForm to prevent server variables from duplicating
                                     $livewire->redirect($livewire->getUrl(['record' => $server, 'tab' => 'egg::data::tab']), true);
                                 })
-                                ->schema(fn (Server $server) => [
+                                ->schema(fn (Server $server): array => [
                                     Select::make('egg_id')
                                         ->label(trans('admin/server.new_egg'))
                                         ->prefixIcon(TablerIcon::Egg)
-                                        ->options(fn () => Egg::all()->filter(fn (Egg $egg) => $egg->id !== $server->egg->id)->mapWithKeys(fn (Egg $egg) => [$egg->id => $egg->name]))
+                                        ->options(fn () => Egg::all()->filter(fn (Egg $egg): bool => $egg->id !== $server->egg->id)->mapWithKeys(fn (Egg $egg): array => [$egg->id => $egg->name]))
                                         ->searchable()
                                         ->preload()
                                         ->required(),
@@ -713,7 +713,7 @@ class ServerResource extends Resource
                                         ->label(trans('admin/server.keep_old_variables'))
                                         ->default(true),
                                 ])
-                                ->hidden(fn (string $operation) => $operation === 'view')
+                                ->hidden(fn (string $operation): bool => $operation === 'view')
                         ),
 
                     ToggleButtons::make('skip_scripts')
@@ -762,7 +762,7 @@ class ServerResource extends Resource
                         ->selectablePlaceholder(false)
                         ->columnSpanFull()
                         ->hintAction(PreviewStartupAction::make('hint_preview')
-                            ->hidden(fn (string $operation) => $operation === 'view')),
+                            ->hidden(fn (string $operation): bool => $operation === 'view')),
 
                     Textarea::make('startup')
                         ->hiddenLabel()
@@ -810,13 +810,13 @@ class ServerResource extends Resource
             Tab::make('mounts')
                 ->label(trans('admin/server.mounts'))
                 ->icon(TablerIcon::LayersLinked)
-                ->schema(fn (Get $get, Server $server) => [
+                ->schema(fn (Get $get, Server $server): array => [
                     ServerResource::getMountCheckboxList($get, $server),
                 ]),
             Tab::make('actions')
                 ->label(trans('admin/server.actions'))
                 ->icon(TablerIcon::Settings)
-                ->hidden(fn (string $operation) => $operation === 'view')
+                ->hidden(fn (string $operation): bool => $operation === 'view')
                 ->schema([
                     Fieldset::make(trans('admin/server.actions'))
                         ->key('server_actions', isInheritable: false)
@@ -834,8 +834,8 @@ class ServerResource extends Resource
                                     Actions::make([
                                         Action::make('exclude_toggle_install')
                                             ->label(trans('admin/server.toggle_install'))
-                                            ->disabled(fn (Server $server) => $server->isSuspended())
-                                            ->modal(fn (Server $server) => $server->isFailedInstall())
+                                            ->disabled(fn (Server $server): bool => $server->isSuspended())
+                                            ->modal(fn (Server $server): bool => $server->isFailedInstall())
                                             ->modalHeading(trans('admin/server.toggle_install_failed_header'))
                                             ->modalDescription(trans('admin/server.toggle_install_failed_desc'))
                                             ->modalSubmitActionLabel(trans('admin/server.reinstall'))
@@ -886,7 +886,7 @@ class ServerResource extends Resource
                                         Action::make('exclude_toggle_suspend')
                                             ->label(trans('admin/server.suspend'))
                                             ->color('warning')
-                                            ->hidden(fn (Server $server) => $server->isSuspended())
+                                            ->hidden(fn (Server $server): bool => $server->isSuspended())
                                             ->requiresConfirmation()
                                             ->modalDescription(trans('admin/server.notifications.server_suspend_help'))
                                             ->modalSubmitActionLabel(trans('admin/server.suspend'))
@@ -910,7 +910,7 @@ class ServerResource extends Resource
                                         Action::make('exclude_toggle_unsuspend')
                                             ->label(trans('admin/server.unsuspend'))
                                             ->color('success')
-                                            ->hidden(fn (Server $server) => !$server->isSuspended())
+                                            ->hidden(fn (Server $server): bool => !$server->isSuspended())
                                             ->requiresConfirmation()
                                             ->modalDescription(trans('admin/server.notifications.server_unsuspend_help'))
                                             ->modalSubmitActionLabel(trans('admin/server.unsuspend'))
@@ -934,11 +934,11 @@ class ServerResource extends Resource
                                     ])->fullWidth(),
                                     ToggleButtons::make('server_suspend')
                                         ->hiddenLabel()
-                                        ->hidden(fn (Server $server) => $server->isSuspended())
+                                        ->hidden(fn (Server $server): bool => $server->isSuspended())
                                         ->hint(trans('admin/server.notifications.server_suspend_help')),
                                     ToggleButtons::make('server_unsuspend')
                                         ->hiddenLabel()
-                                        ->hidden(fn (Server $server) => !$server->isSuspended())
+                                        ->hidden(fn (Server $server): bool => !$server->isSuspended())
                                         ->hint(trans('admin/server.notifications.server_unsuspend_help')),
                                 ]),
                             Grid::make()
@@ -947,7 +947,7 @@ class ServerResource extends Resource
                                     Actions::make([
                                         Action::make('exclude_transfer')
                                             ->label(trans('admin/server.transfer'))
-                                            ->disabled(fn (Server $server) => user()?->accessibleNodes()->count() <= 1 || $server->isInConflictState())
+                                            ->disabled(fn (Server $server): bool => user()?->accessibleNodes()->count() <= 1 || $server->isInConflictState())
                                             ->modalHeading(trans('admin/server.transfer'))
                                             ->schema(static::transferServer())
                                             ->action(function (TransferServerService $transfer, BackupAdapterService $backupService, Server $server, $data) {
@@ -999,7 +999,7 @@ class ServerResource extends Resource
                                             ->requiresConfirmation()
                                             ->modalHeading(trans('admin/server.reinstall_modal_heading'))
                                             ->modalDescription(trans('admin/server.reinstall_modal_description'))
-                                            ->disabled(fn (Server $server) => $server->isSuspended())
+                                            ->disabled(fn (Server $server): bool => $server->isSuspended())
                                             ->action(function (ReinstallServerService $service, Server $server) {
                                                 try {
                                                     $service->handle($server);
@@ -1044,36 +1044,36 @@ class ServerResource extends Resource
                 ->options(fn (Server $server) => user()?->accessibleNodes()->whereNot('id', $server->node->id)->pluck('name', 'id')->all()),
             Select::make('allocation_id')
                 ->label(trans('admin/server.primary_allocation'))
-                ->disabled(fn (Get $get, Server $server) => !$get('node_id') || !$server->allocation_id)
+                ->disabled(fn (Get $get, Server $server): bool => !$get('node_id') || !$server->allocation_id)
                 ->required(fn (Server $server) => $server->allocation_id)
                 ->prefixIcon(TablerIcon::Network)
-                ->options(fn (Get $get) => Allocation::where('node_id', $get('node_id'))->whereIn('node_id', user()?->accessibleNodes()->pluck('id'))->whereNull('server_id')->get()->mapWithKeys(fn (Allocation $allocation) => [$allocation->id => $allocation->address]))
+                ->options(fn (Get $get) => Allocation::where('node_id', $get('node_id'))->whereIn('node_id', user()?->accessibleNodes()->pluck('id'))->whereNull('server_id')->get()->mapWithKeys(fn (Allocation $allocation): array => [$allocation->id => $allocation->address]))
                 ->searchable(['ip', 'port', 'ip_alias'])
                 ->placeholder(trans('admin/server.select_allocation')),
             Select::make('allocation_additional')
                 ->label(trans('admin/server.additional_allocations'))
-                ->disabled(fn (Get $get, Server $server) => !$get('node_id') || $server->allocations->count() <= 1)
+                ->disabled(fn (Get $get, Server $server): bool => !$get('node_id') || $server->allocations->count() <= 1)
                 ->multiple()
                 ->minItems(fn (Select $select) => $select->getMaxItems())
                 ->maxItems(fn (Select $select, Server $server) => $select->isDisabled() ? null : $server->allocations->count() - 1)
                 ->prefixIcon(TablerIcon::Network)
-                ->required(fn (Server $server) => $server->allocations->count() > 1)
-                ->options(fn (Get $get) => Allocation::where('node_id', $get('node_id'))->whereIn('node_id', user()?->accessibleNodes()->pluck('id'))->whereNull('server_id')->when($get('allocation_id'), fn ($query) => $query->whereNot('id', $get('allocation_id')))->get()->mapWithKeys(fn (Allocation $allocation) => [$allocation->id => $allocation->address]))
+                ->required(fn (Server $server): bool => $server->allocations->count() > 1)
+                ->options(fn (Get $get) => Allocation::where('node_id', $get('node_id'))->whereIn('node_id', user()?->accessibleNodes()->pluck('id'))->whereNull('server_id')->when($get('allocation_id'), fn ($query) => $query->whereNot('id', $get('allocation_id')))->get()->mapWithKeys(fn (Allocation $allocation): array => [$allocation->id => $allocation->address]))
                 ->searchable(['ip', 'port', 'ip_alias'])
                 ->placeholder(trans('admin/server.select_additional')),
             Grid::make()
                 ->columnSpanFull()
-                ->schema(fn (BackupAdapterService $backupService) => [
+                ->schema(fn (BackupAdapterService $backupService): array => [
                     CheckboxList::make('backups')
                         ->label(trans('admin/server.backups'))
                         ->bulkToggleable()
-                        ->options(fn (Server $server) => $server->loadMissing('backups.backupHost')->backups->filter(fn ($backup) => $backupService->get($backup->backupHost->schema) instanceof WingsBackupSchema)->mapWithKeys(fn ($backup) => [$backup->uuid => $backup->name]))
-                        ->columns(fn (Server $record) => (int) ceil($record->loadMissing('backups.backupHost')->backups->filter(fn ($backup) => $backupService->get($backup->backupHost->schema) instanceof WingsBackupSchema)->count() / 4)),
+                        ->options(fn (Server $server) => $server->loadMissing('backups.backupHost')->backups->filter(fn ($backup): bool => $backupService->get($backup->backupHost->schema) instanceof WingsBackupSchema)->mapWithKeys(fn ($backup): array => [$backup->uuid => $backup->name]))
+                        ->columns(fn (Server $record): int => (int) ceil($record->loadMissing('backups.backupHost')->backups->filter(fn ($backup): bool => $backupService->get($backup->backupHost->schema) instanceof WingsBackupSchema)->count() / 4)),
                     Text::make('backup_helper')
                         ->columnSpanFull()
                         ->content(trans('admin/server.warning_backups')),
                 ])
-                ->hidden(fn (Server $server, BackupAdapterService $backupService) => $server->loadMissing('backups.backupHost')->backups->filter(fn ($backup) => $backupService->get($backup->backupHost->schema) instanceof WingsBackupSchema)->count() === 0),
+                ->hidden(fn (Server $server, BackupAdapterService $backupService): bool => $server->loadMissing('backups.backupHost')->backups->filter(fn ($backup): bool => $backupService->get($backup->backupHost->schema) instanceof WingsBackupSchema)->count() === 0),
         ];
     }
 }

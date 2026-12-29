@@ -50,7 +50,7 @@ class LanguageService
             return [$code => $this->getLanguageDisplayName($code)];
         })->toArray();
 
-        $pluginLanguages = collect($this->pluginService->getPluginLanguages())->mapWithKeys(fn ($code) => [$code => $this->getLanguageDisplayName($code)])->toArray();
+        $pluginLanguages = collect($this->pluginService->getPluginLanguages())->mapWithKeys(fn ($code): array => [$code => $this->getLanguageDisplayName($code)])->toArray();
 
         return array_sort(array_unique(array_merge($baseLanguages, $pluginLanguages)));
     }

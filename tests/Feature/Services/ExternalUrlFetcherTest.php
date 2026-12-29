@@ -86,7 +86,7 @@ it('does not follow a redirect to an internal address', function () {
 
     expect(app(ExternalUrlFetcher::class)->fetch('https://93.184.215.14/redirect.json', 1024, 3))->toBeNull();
 
-    Http::assertNotSent(fn ($request) => str_contains($request->url(), '127.0.0.1'));
+    Http::assertNotSent(fn ($request): bool => str_contains($request->url(), '127.0.0.1'));
 });
 
 it('gives nothing for an error response', function () {
@@ -115,7 +115,7 @@ describe('a download that breaks off', function () {
         }
 
         // Only this test server is let through, the address checks are tested above.
-        $this->app->bind(OutboundUrlGuard::class, fn () => new class extends OutboundUrlGuard
+        $this->app->bind(OutboundUrlGuard::class, fn (): object => new class extends OutboundUrlGuard
         {
             public function resolve(string $url, array $allowed = []): ?array
             {

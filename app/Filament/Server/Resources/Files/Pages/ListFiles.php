@@ -21,6 +21,7 @@ use App\Repositories\Daemon\DaemonFileRepository;
 use App\Traits\Filament\CanCustomizeHeaderActions;
 use App\Traits\Filament\CanCustomizeHeaderWidgets;
 use App\Traits\Filament\ThrottlesServerResources;
+use BackedEnum;
 use Exception;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -114,7 +115,7 @@ class ListFiles extends ListRecords
                     ->label(trans('server/file.name'))
                     ->searchable()
                     ->sortable()
-                    ->icon(fn (File $file) => $file->getIcon()),
+                    ->icon(fn (File $file): BackedEnum => $file->getIcon()),
                 BytesColumn::make('size')
                     ->label(trans('server/file.size'))
                     ->visibleFrom('md')
@@ -148,8 +149,8 @@ class ListFiles extends ListRecords
                     ->url(fn (File $file) => self::getUrl(['path' => join_paths($this->path, $file->name)])),
                 EditAction::make('edit')
                     ->authorize(fn () => user()?->can(SubuserPermission::FileReadContent, $server))
-                    ->visible(fn (File $file) => $file->canEdit())
-                    ->url(fn (File $file) => EditFiles::getUrl(['path' => join_paths($this->path, $file->name)])),
+                    ->visible(fn (File $file): bool => $file->canEdit())
+                    ->url(fn (File $file): string => EditFiles::getUrl(['path' => join_paths($this->path, $file->name)])),
                 ActionGroup::make([
                     Action::make('fm_rename')
                         ->authorize(fn () => user()?->can(SubuserPermission::FileUpdate, $server))
@@ -175,7 +176,7 @@ class ListFiles extends ListRecords
 
                             Notification::make()
                                 ->title(trans('server/file.actions.rename.notification'))
-                                ->body(fn () => $file->name . ' -> ' . $data['name'])
+                                ->body(fn (): string => $file->name . ' -> ' . $data['name'])
                                 ->success()
                                 ->send();
 
@@ -217,7 +218,7 @@ class ListFiles extends ListRecords
                                 ->required()
                                 ->live(),
                             TextEntry::make('new_location')
-                                ->state(fn (Get $get, File $file) => resolve_path(join_paths($this->path, str_ends_with($get('location') ?? '/', '/') ? join_paths($get('location') ?? '/', $file->name) : $get('location') ?? '/'))),
+                                ->state(fn (Get $get, File $file): string => resolve_path(join_paths($this->path, str_ends_with($get('location') ?? '/', '/') ? join_paths($get('location') ?? '/', $file->name) : $get('location') ?? '/'))),
                         ])
                         ->action(function ($data, File $file) {
                             $location = $data['location'];
@@ -316,7 +317,7 @@ class ListFiles extends ListRecords
                                 ->schema([
                                     TextInput::make('name')
                                         ->label(trans('server/file.actions.archive.archive_name'))
-                                        ->placeholder(fn () => 'archive-' . str(Carbon::now()->toRfc3339String())->replace(':', '')->before('+0000') . 'Z')
+                                        ->placeholder(fn (): string => 'archive-' . str(Carbon::now()->toRfc3339String())->replace(':', '')->before('+0000') . 'Z')
                                         ->columnSpan(2),
                                     Select::make('extension')
                                         ->label(trans('server/file.actions.archive.extension'))
@@ -351,7 +352,7 @@ class ListFiles extends ListRecords
                         ->authorize(fn () => user()?->can(SubuserPermission::FileCreate, $server))
                         ->label(trans('server/file.actions.unarchive.title'))
                         ->icon(TablerIcon::Archive)->iconSize(IconSize::Large)
-                        ->visible(fn (File $file) => $file->isArchive())
+                        ->visible(fn (File $file): bool => $file->isArchive())
                         ->action(function (File $file) {
                             $this->getDaemonFileRepository()->decompressFile($this->path, $file->name);
 
@@ -397,12 +398,12 @@ class ListFiles extends ListRecords
                                 ->required()
                                 ->live(),
                             TextEntry::make('new_location')
-                                ->state(fn (Get $get) => resolve_path('./' . join_paths($this->path, $get('location') ?? ''))),
+                                ->state(fn (Get $get): string => resolve_path('./' . join_paths($this->path, $get('location') ?? ''))),
                         ])
                         ->action(function (Collection $files, $data) {
                             $location = $data['location'];
 
-                            $files = $files->map(fn ($file) => ['to' => join_paths($location, $file['name']), 'from' => $file['name']])->toArray();
+                            $files = $files->map(fn ($file): array => ['to' => join_paths($location, $file['name']), 'from' => $file['name']])->toArray();
                             $this->getDaemonFileRepository()->renameFiles($this->path, $files);
 
                             Activity::event('server:file.rename')
@@ -426,7 +427,7 @@ class ListFiles extends ListRecords
                                 ->schema([
                                     TextInput::make('name')
                                         ->label(trans('server/file.actions.archive.archive_name'))
-                                        ->placeholder(fn () => 'archive-' . str(Carbon::now()->toRfc3339String())->replace(':', '')->before('+0000') . 'Z')
+                                        ->placeholder(fn (): string => 'archive-' . str(Carbon::now()->toRfc3339String())->replace(':', '')->before('+0000') . 'Z')
                                         ->columnSpan(2),
                                     Select::make('extension')
                                         ->label(trans('server/file.actions.archive.extension'))

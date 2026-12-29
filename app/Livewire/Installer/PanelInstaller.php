@@ -126,7 +126,7 @@ class PanelInstaller extends SimplePage implements HasForms
             ->live()
             ->default('en')
             ->selectablePlaceholder(false)
-            ->options(fn (LanguageService $languageService) => $languageService->getAvailableLanguages())
+            ->options(fn (LanguageService $languageService): array => $languageService->getAvailableLanguages())
             ->afterStateUpdated(fn ($state, Application $app) => $app->setLocale($state ?? config('app.locale')))
             ->columnStart(4);
     }

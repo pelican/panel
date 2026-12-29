@@ -35,7 +35,7 @@ class EditWebhook extends EditRecord
                 ->hiddenLabel()
                 ->tooltip(trans('admin/webhook.test_now'))
                 ->color('primary')
-                ->disabled(fn (WebhookConfiguration $webhookConfiguration) => count($webhookConfiguration->events) === 0)
+                ->disabled(fn (WebhookConfiguration $webhookConfiguration): bool => count($webhookConfiguration->events) === 0)
                 ->action(fn (WebhookConfiguration $webhookConfiguration) => $webhookConfiguration->run())
                 ->icon(TablerIcon::TestPipe),
             Action::make('save')

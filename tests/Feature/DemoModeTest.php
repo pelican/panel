@@ -91,5 +91,5 @@ it('resets the demo through the daemon and keeps the node', function () {
         ->and(Egg::query()->count())->toBe(0)
         ->and(User::query()->pluck('username')->all())->toEqualCanonicalizing(['admin', 'user']);
 
-    Http::assertSent(fn ($request) => $request->method() === 'DELETE' && str_contains($request->url(), "/api/servers/$server->uuid"));
+    Http::assertSent(fn ($request): bool => $request->method() === 'DELETE' && str_contains($request->url(), "/api/servers/$server->uuid"));
 });

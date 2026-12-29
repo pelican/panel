@@ -26,7 +26,7 @@ class ListWebhookConfigurations extends ListRecords
     public function getTabs(): array
     {
         return collect(WebhookScope::cases())
-            ->mapWithKeys(fn (WebhookScope $scope) => [
+            ->mapWithKeys(fn (WebhookScope $scope): array => [
                 $scope->value . '-webhooks' => Tab::make(trans('admin/webhook.tabs.' . $scope->value))
                     ->modifyQueryUsing(fn (Builder $query) => $query->where('scope', $scope))
                     ->badge(WebhookConfiguration::where('scope', $scope)->count()),

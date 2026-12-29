@@ -114,18 +114,18 @@ it('only offers the current owner and egg in the selects of the view page', func
     livewire(ViewServer::class, ['record' => $server->getKey()])
         ->assertSee($owner->email)
         ->assertDontSee($stranger->email)
-        ->assertFormFieldExists('owner_id', fn (Select $field) => array_keys($field->getOptions()) === [$owner->id]
+        ->assertFormFieldExists('owner_id', fn (Select $field): bool => array_keys($field->getOptions()) === [$owner->id]
             && array_keys($field->getSearchResults('@')) === [$owner->id])
-        ->assertFormFieldExists('egg_id', fn (Select $field) => array_keys($field->getOptions()) === [$server->egg_id])
+        ->assertFormFieldExists('egg_id', fn (Select $field): bool => array_keys($field->getOptions()) === [$server->egg_id])
         // a tampered state must not resolve the label of another user either
         ->set('data.owner_id', $stranger->id)
         ->assertDontSee($stranger->email)
-        ->assertFormFieldExists('owner_id', fn (Select $field) => $field->getOptionLabel(withDefault: false) === null);
+        ->assertFormFieldExists('owner_id', fn (Select $field): bool => $field->getOptionLabel(withDefault: false) === null);
 
     // the edit page still needs the full list to change the owner
     $this->actingAs($editor);
     livewire(EditServer::class, ['record' => $server->getKey()])
-        ->assertFormFieldExists('owner_id', fn (Select $field) => array_key_exists($stranger->id, $field->getOptions())
+        ->assertFormFieldExists('owner_id', fn (Select $field): bool => array_key_exists($stranger->id, $field->getOptions())
             && array_key_exists($stranger->id, $field->getSearchResults($stranger->email)));
 });
 

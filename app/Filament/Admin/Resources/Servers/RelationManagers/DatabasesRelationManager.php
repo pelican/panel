@@ -70,7 +70,7 @@ class DatabasesRelationManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        $noHosts = fn () => once(fn () => !DatabaseHost::query()->exists());
+        $noHosts = fn () => once(fn (): bool => !DatabaseHost::query()->exists());
 
         return $table
             ->heading(null)
@@ -122,8 +122,8 @@ class DatabasesRelationManager extends RelationManager
                     ->hiddenLabel()
                     ->disabled($noHosts)
                     ->tooltip(fn () => $noHosts() ? trans('admin/server.no_db_hosts') : trans('admin/server.create_database'))
-                    ->color(fn () => $noHosts() ? 'danger' : 'primary')
-                    ->icon(fn () => $noHosts() ? TablerIcon::DatabaseX : TablerIcon::DatabasePlus)
+                    ->color(fn (): string => $noHosts() ? 'danger' : 'primary')
+                    ->icon(fn (): TablerIcon => $noHosts() ? TablerIcon::DatabaseX : TablerIcon::DatabasePlus)
 
                     ->createAnother(false)
                     ->action(function (array $data, DatabaseManagementService $service, RandomWordService $randomWordService) {
@@ -157,7 +157,7 @@ class DatabasesRelationManager extends RelationManager
                         TextInput::make('database')
                             ->label(trans('admin/server.name'))
                             ->alphaDash()
-                            ->prefix(fn () => 's' . $this->getOwnerRecord()->id . '_')
+                            ->prefix(fn (): string => 's' . $this->getOwnerRecord()->id . '_')
                             ->hintIcon(TablerIcon::QuestionMark, trans('admin/databasehost.table.name_helper')),
                         TextInput::make('remote')
                             ->columnSpan(1)

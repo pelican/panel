@@ -151,7 +151,7 @@ enum ScheduleFrequency: string implements HasLabel
         $days = array_unique(array_map('intval', is_array($days) ? $days : []));
 
         // Monday first, Sunday last, to match the order of the day buttons.
-        usort($days, fn (int $a, int $b) => ($a + 6) % 7 <=> ($b + 6) % 7);
+        usort($days, fn (int $a, int $b): int => ($a + 6) % 7 <=> ($b + 6) % 7);
 
         return implode(',', $days);
     }

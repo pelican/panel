@@ -92,10 +92,10 @@ class ListEggs extends ListRecords
                 BulkActionGroup::make([
                     DeleteBulkAction::make('exclude_bulk_delete')
                         ->before(function (Collection &$records) {
-                            $eggsWithServers = $records->filter(fn (Egg $egg) => $egg->servers_count > 0);
+                            $eggsWithServers = $records->filter(fn (Egg $egg): bool => $egg->servers_count > 0);
 
                             if ($eggsWithServers->isNotEmpty()) {
-                                $eggNames = $eggsWithServers->map(fn (Egg $egg) => sprintf('%s (%d server%s)', $egg->name, $egg->servers_count, $egg->servers_count > 1 ? 's' : ''))
+                                $eggNames = $eggsWithServers->map(fn (Egg $egg): string => sprintf('%s (%d server%s)', $egg->name, $egg->servers_count, $egg->servers_count > 1 ? 's' : ''))
                                     ->join(', ');
                                 Notification::make()
                                     ->danger()
@@ -104,7 +104,7 @@ class ListEggs extends ListRecords
                                     ->send();
                             }
 
-                            $records = $records->filter(fn (Egg $egg) => $egg->servers_count <= 0);
+                            $records = $records->filter(fn (Egg $egg): bool => $egg->servers_count <= 0);
 
                             if ($records->isEmpty()) {
                                 $this->halt();
@@ -112,7 +112,7 @@ class ListEggs extends ListRecords
                         }),
                     UpdateEggBulkAction::make('exclude_bulk_update')
                         ->before(function (Collection &$records) {
-                            $eggsWithoutUpdateUrl = $records->filter(fn (Egg $egg) => $egg->update_url === null);
+                            $eggsWithoutUpdateUrl = $records->filter(fn (Egg $egg): bool => $egg->update_url === null);
 
                             if ($eggsWithoutUpdateUrl->isNotEmpty()) {
                                 $eggNames = $eggsWithoutUpdateUrl->pluck('name')->join(', ');
@@ -124,7 +124,7 @@ class ListEggs extends ListRecords
                                     ->send();
                             }
 
-                            $records = $records->filter(fn (Egg $egg) => $egg->update_url !== null);
+                            $records = $records->filter(fn (Egg $egg): bool => $egg->update_url !== null);
 
                             if ($records->isEmpty()) {
                                 $this->halt();

@@ -60,18 +60,18 @@ class ActivityResource extends Resource
                     ->label(trans('admin/activity.event'))
                     ->html()
                     ->description(fn ($state) => $state)
-                    ->icon(fn (ActivityLog $activityLog) => $activityLog->getIcon())
-                    ->formatStateUsing(fn (ActivityLog $activityLog) => $activityLog->getLabel()),
+                    ->icon(fn (ActivityLog $activityLog): BackedEnum => $activityLog->getIcon())
+                    ->formatStateUsing(fn (ActivityLog $activityLog): string => $activityLog->getLabel()),
                 TextColumn::make('user')
                     ->label(trans('admin/activity.user'))
-                    ->state(fn (ActivityLog $activityLog) => self::actorName($activityLog))
-                    ->tooltip(fn (ActivityLog $activityLog) => $activityLog->getIp() ?? '')
+                    ->state(fn (ActivityLog $activityLog): string => self::actorName($activityLog))
+                    ->tooltip(fn (ActivityLog $activityLog): string => $activityLog->getIp() ?? '')
                     ->url(fn (ActivityLog $activityLog) => $activityLog->actor instanceof User && user()?->can('update', $activityLog->actor) ? EditUser::getUrl(['record' => $activityLog->actor]) : '')
                     ->grow(false),
                 TextColumn::make('subjects')
                     ->label(trans('admin/activity.subject'))
                     ->state(fn (ActivityLog $activityLog) => $activityLog->subjects
-                        ->map(fn (ActivityLogSubject $subject) => class_basename($subject->subject_type) . ' #' . $subject->subject_id)
+                        ->map(fn (ActivityLogSubject $subject): string => class_basename($subject->subject_type) . ' #' . $subject->subject_id)
                         ->unique()
                         ->join(', '))
                     ->grow(false),
@@ -84,11 +84,11 @@ class ActivityResource extends Resource
             ->defaultSort('timestamp', 'desc')
             ->recordActions([
                 ViewAction::make()
-                    ->mutateRecordDataUsing(fn (array $data) => ActivityLog::viewActionData($data))
+                    ->mutateRecordDataUsing(fn (array $data): array => ActivityLog::viewActionData($data))
                     ->schema([
                         TextEntry::make('event')
                             ->label(trans('admin/activity.event'))
-                            ->state(fn (ActivityLog $activityLog) => new HtmlString($activityLog->getLabel())),
+                            ->state(fn (ActivityLog $activityLog): HtmlString => new HtmlString($activityLog->getLabel())),
                         TextInput::make('user')
                             ->label(trans('admin/activity.user'))
                             ->formatStateUsing(function (ActivityLog $activityLog) {
@@ -108,7 +108,7 @@ class ActivityResource extends Resource
                 // than SELECT DISTINCT, which scans the whole log on every page load.
                 SelectFilter::make('event')
                     ->label(trans('admin/activity.event'))
-                    ->options(fn () => collect(Arr::dot(trans('activity')))->keys()->map(fn (string $key) => Str::replaceFirst('.', ':', $key))->sort()->mapWithKeys(fn (string $event) => [$event => $event]))
+                    ->options(fn () => collect(Arr::dot(trans('activity')))->keys()->map(fn (string $key) => Str::replaceFirst('.', ':', $key))->sort()->mapWithKeys(fn (string $event): array => [$event => $event]))
                     ->searchable(),
                 SelectFilter::make('actor_id')
                     ->label(trans('admin/activity.user'))
@@ -117,7 +117,7 @@ class ActivityResource extends Resource
                     ->getOptionLabelUsing(fn ($value) => User::find($value)?->username),
                 SelectFilter::make('subject_type')
                     ->label(trans('admin/activity.subject'))
-                    ->options(fn () => collect(Relation::morphMap())->mapWithKeys(fn (string $class, string $alias) => [$alias => class_basename($class)])->sort())
+                    ->options(fn () => collect(Relation::morphMap())->mapWithKeys(fn (string $class, string $alias): array => [$alias => class_basename($class)])->sort())
                     ->query(fn (Builder $query, array $data) => $query->when($data['value'], fn (Builder $query, $value) => $query->whereHas('subjects', fn (Builder $query) => $query->where('subject_type', $value)))),
                 Filter::make('timestamp')
                     ->schema([

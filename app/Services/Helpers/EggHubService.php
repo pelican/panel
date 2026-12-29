@@ -55,7 +55,7 @@ class EggHubService
 
             // The Hub filters by uuid, but never trust it to have.
             $match = collect(is_array($json) ? ($json['data'] ?? []) : [])
-                ->first(fn ($egg) => is_array($egg) && is_string($egg['uuid'] ?? null) && strtolower($egg['uuid']) === $uuid);
+                ->first(fn ($egg): bool => is_array($egg) && is_string($egg['uuid'] ?? null) && strtolower($egg['uuid']) === $uuid);
 
             return $match && $this->isHubUrl($match['download_url'] ?? null) ? [
                 'uuid' => $uuid,

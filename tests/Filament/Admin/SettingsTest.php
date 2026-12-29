@@ -217,7 +217,7 @@ it('logs text settings that only look like booleans', function () {
         @rmdir($path);
     }
 
-    Event::assertDispatched(ActivityLogged::class, fn (ActivityLogged $event) => $event->is('audit:settings.update')
+    Event::assertDispatched(ActivityLogged::class, fn (ActivityLogged $event): bool => $event->is('audit:settings.update')
         && $event->model->properties['changes']['APP_NAME'] === ['old' => '1', 'new' => 'true']);
 });
 
@@ -237,7 +237,7 @@ it('does not log a save that changes nothing', function () {
         @rmdir($path);
     }
 
-    Event::assertNotDispatched(ActivityLogged::class, fn (ActivityLogged $event) => $event->is('audit:settings.update'));
+    Event::assertNotDispatched(ActivityLogged::class, fn (ActivityLogged $event): bool => $event->is('audit:settings.update'));
 });
 
 it('locks the captcha toggle when the server environment enables it', function () {

@@ -35,7 +35,7 @@ class WritablePathsCheck extends Check
 
         $notWritable = array_values(array_filter(
             $paths,
-            fn (string $path) => !is_writable($path),
+            fn (string $path): bool => !is_writable($path),
         ));
 
         $result = Result::make()->meta([

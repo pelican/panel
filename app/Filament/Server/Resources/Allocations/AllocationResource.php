@@ -51,7 +51,7 @@ class AllocationResource extends Resource
 
         // Same answer for every row: an allocation's node is always the server's node.
         $canUpdateNode = fn () => once(fn () => user()?->can('update', $server->node));
-        $hasSpareAllocations = fn () => once(fn () => $server->allocations()->count() > 1);
+        $hasSpareAllocations = fn () => once(fn (): bool => $server->allocations()->count() > 1);
 
         return $table
             ->emptyStateDescription('')
@@ -69,20 +69,20 @@ class AllocationResource extends Resource
                 TextInputColumn::make('notes')
                     ->label(trans('server/network.notes'))
                     ->visibleFrom('sm')
-                    ->disabled(fn () => !user()?->can(SubuserPermission::AllocationUpdate, $server))
+                    ->disabled(fn (): bool => !user()?->can(SubuserPermission::AllocationUpdate, $server))
                     ->placeholder(trans('server/network.no_notes')),
                 IconColumn::make('primary')
-                    ->icon(fn ($state) => match ($state) {
+                    ->icon(fn ($state): TablerIcon => match ($state) {
                         true => TablerIcon::StarFilled,
                         default => TablerIcon::Star,
                     })
-                    ->color(fn ($state) => match ($state) {
+                    ->color(fn ($state): string => match ($state) {
                         true => 'warning',
                         default => 'gray',
                     })
                     ->tooltip(fn (Allocation $allocation) => $allocation->id === $server->allocation_id ? trans('server/network.primary') : trans('server/network.make_primary'))
-                    ->action(fn (Allocation $allocation) => user()?->can(SubuserPermission::AllocationUpdate, $server) && $server->update(['allocation_id' => $allocation->id]))
-                    ->default(fn (Allocation $allocation) => $allocation->id === $server->allocation_id)
+                    ->action(fn (Allocation $allocation): bool => user()?->can(SubuserPermission::AllocationUpdate, $server) && $server->update(['allocation_id' => $allocation->id]))
+                    ->default(fn (Allocation $allocation): bool => $allocation->id === $server->allocation_id)
                     ->label(trans('server/network.primary')),
                 IconColumn::make('is_locked')
                     ->label(trans('server/network.locked'))
@@ -92,7 +92,7 @@ class AllocationResource extends Resource
             ])
             ->recordActions([
                 DetachAction::make()
-                    ->visible(fn (Allocation $allocation) => (!$allocation->is_locked || $canUpdateNode()) && $hasSpareAllocations())
+                    ->visible(fn (Allocation $allocation): bool => (!$allocation->is_locked || $canUpdateNode()) && $hasSpareAllocations())
 
                     ->authorize(fn () => user()?->can(SubuserPermission::AllocationDelete, $server))
                     ->label(trans('server/network.delete'))
@@ -110,16 +110,16 @@ class AllocationResource extends Resource
             ->toolbarActions([
                 Action::make('add_allocation')
                     ->hiddenLabel()
-                    ->icon(fn () => $server->allocation === null || $server->allocations()->count() >= $server->allocation_limit ? TablerIcon::NetworkOff : TablerIcon::Network)
+                    ->icon(fn (): TablerIcon => $server->allocation === null || $server->allocations()->count() >= $server->allocation_limit ? TablerIcon::NetworkOff : TablerIcon::Network)
                     ->authorize(fn () => user()?->can(SubuserPermission::AllocationCreate, $server))
                     ->tooltip(fn () => match (true) {
                         $server->allocation === null => trans('server/network.no_primary'),
                         $server->allocations()->count() >= $server->allocation_limit => trans('server/network.limit'),
                         default => trans('server/network.add'),
                     })
-                    ->hidden(fn () => !config('panel.client_features.allocations.enabled'))
-                    ->disabled(fn () => $server->allocation === null || $server->allocations()->count() >= $server->allocation_limit)
-                    ->color(fn () => $server->allocation === null || $server->allocations()->count() >= $server->allocation_limit ? 'danger' : 'primary')
+                    ->hidden(fn (): bool => !config('panel.client_features.allocations.enabled'))
+                    ->disabled(fn (): bool => $server->allocation === null || $server->allocations()->count() >= $server->allocation_limit)
+                    ->color(fn (): string => $server->allocation === null || $server->allocations()->count() >= $server->allocation_limit ? 'danger' : 'primary')
                     ->action(function (FindAssignableAllocationService $service) use ($server) {
                         static::throttle(ResourceLimit::AllocationCreate, $server);
 

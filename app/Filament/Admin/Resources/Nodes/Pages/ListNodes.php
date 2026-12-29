@@ -28,7 +28,7 @@ class ListNodes extends ListRecords
     public function table(Table $table): Table
     {
         return $table
-            ->checkIfRecordIsSelectableUsing(fn (Node $node) => $node->servers_count <= 0)
+            ->checkIfRecordIsSelectableUsing(fn (Node $node): bool => $node->servers_count <= 0)
             ->columns([
                 TextColumn::make('uuid')
                     ->label(trans('admin/node.table.uuid'))
@@ -50,7 +50,7 @@ class ListNodes extends ListRecords
                     ->label(trans('admin/node.table.ssl'))
                     ->trueIcon(TablerIcon::Lock)
                     ->falseIcon(TablerIcon::LockOpenOff)
-                    ->state(fn (Node $node) => $node->scheme === 'https'),
+                    ->state(fn (Node $node): bool => $node->scheme === 'https'),
                 IconColumn::make('public')
                     ->label(trans('admin/node.table.public'))
                     ->visibleFrom('lg')

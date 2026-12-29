@@ -131,7 +131,7 @@ class ServerConsole extends Widget
         AlertBanner::make('websocket_error')
             ->title(trans('server/console.websocket_error.title'))
             ->body(trans('server/console.websocket_error.body'))
-            ->actions(fn () => user()->can('update', $this->server->node) ? [
+            ->actions(fn (): array => user()->can('update', $this->server->node) ? [
                 Action::make('exclude_troubleshooting')
                     ->label('Open troubleshooting guide')
                     ->color('gray')

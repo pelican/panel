@@ -52,7 +52,7 @@ class AllocationsRelationManager extends RelationManager
         return $table
             ->recordTitleAttribute('address')
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['node', 'server.node']))
-            ->checkIfRecordIsSelectableUsing(fn (Allocation $allocation) => $allocation->server_id === null)
+            ->checkIfRecordIsSelectableUsing(fn (Allocation $allocation): bool => $allocation->server_id === null)
             ->paginationPageOptions([10, 20, 50, 100, 200, 500])
             ->heading(null)
             ->selectCurrentPageOnly() //Prevent people from trying to nuke 30,000 ports at once.... -,-
@@ -75,7 +75,7 @@ class AllocationsRelationManager extends RelationManager
                             ->diff($ipsByPort->get($allocation->port, collect())->pluck('ip'))
                             ->unshift($allocation->ip)
                             ->unique()
-                            ->mapWithKeys(fn (string $ip) => [$ip => $ip])
+                            ->mapWithKeys(fn (string $ip): array => [$ip => $ip])
                             ->all();
                     })
                     ->selectablePlaceholder(false)
@@ -108,19 +108,19 @@ class AllocationsRelationManager extends RelationManager
             ->emptyStateDescription('')
             ->recordActions([
                 DeleteAction::make()
-                    ->visible(fn (Allocation $allocation) => $allocation->server_id === null),
+                    ->visible(fn (Allocation $allocation): bool => $allocation->server_id === null),
             ])
             ->toolbarActions([
                 CreateAction::make()
                     ->createAnother(false)
                     ->icon(TablerIcon::WorldPlus)
-                    ->visible(fn () => !$this->isReadOnly())
-                    ->schema(fn () => [
+                    ->visible(fn (): bool => !$this->isReadOnly())
+                    ->schema(fn (): array => [
                         Select::make('allocation_ip')
                             ->options(fn (Get $get) => collect($this->getOwnerRecord()->ipAddresses())
                                 ->when($get('allocation_ip'), fn ($ips, $current) => $ips->push($current))
                                 ->unique()
-                                ->mapWithKeys(fn (string $ip) => [$ip => $ip]))
+                                ->mapWithKeys(fn (string $ip): array => [$ip => $ip]))
                             ->label(trans('admin/node.ip_address'))
                             ->inlineLabel()
                             ->ip()
@@ -159,12 +159,12 @@ class AllocationsRelationManager extends RelationManager
                             ->label(trans('admin/node.ports'))
                             ->inlineLabel()
                             ->live()
-                            ->disabled(fn (Get $get) => empty($get('allocation_ip')))
+                            ->disabled(fn (Get $get): bool => empty($get('allocation_ip')))
                             ->afterStateUpdated(fn ($state, Set $set, Get $get) => $set('allocation_ports', CreateServer::retrieveValidPorts($this->getOwnerRecord(), $state, $get('allocation_ip'))))
                             ->splitKeys(['Tab', ' ', ','])
                             ->required(),
                     ])
-                    ->action(fn (array $data, AssignmentService $service) => $service->handle($this->getOwnerRecord(), $data)),
+                    ->action(fn (array $data, AssignmentService $service): array => $service->handle($this->getOwnerRecord(), $data)),
                 UpdateNodeAllocations::make()
                     ->nodeRecord($this->getOwnerRecord())
                     ->authorize(fn () => user()?->can('update', $this->getOwnerRecord()))

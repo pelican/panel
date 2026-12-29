@@ -25,6 +25,6 @@ class SendServerPowerActionTest extends IntegrationTestCase
 
         (new SendServerPowerAction($this->createServerModel(), 'start'))->handle($this->app->make(DaemonServerRepository::class));
 
-        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/power') && $request['action'] === 'start');
+        Http::assertSent(fn ($request): bool => str_ends_with($request->url(), '/power') && $request['action'] === 'start');
     }
 }

@@ -106,7 +106,7 @@ class ScheduleResource extends Resource
                     ->label(trans('server/schedule.status'))
                     ->enum(ScheduleStatus::class)
                     ->formatStateUsing(fn (?Schedule $schedule) => $schedule?->status->value ?? 'new')
-                    ->options(fn (?Schedule $schedule) => [$schedule?->status->value ?? 'new' => $schedule?->status->getLabel() ?? trans('server/schedule.schedule_status.new')])
+                    ->options(fn (?Schedule $schedule): array => [$schedule?->status->value ?? 'new' => $schedule?->status->getLabel() ?? trans('server/schedule.schedule_status.new')])
                     ->visibleOn('view'),
                 Section::make(trans('server/schedule.when'))
                     ->description(fn () => trans('server/schedule.timezone_note', ['timezone' => user()->timezone ?? 'UTC']))
@@ -125,7 +125,7 @@ class ScheduleResource extends Resource
                             'default' => 1,
                             'md' => 3,
                         ])
-                            ->hidden(fn (Get $get) => static::frequency($get) === ScheduleFrequency::Custom)
+                            ->hidden(fn (Get $get): bool => static::frequency($get) === ScheduleFrequency::Custom)
                             ->schema([
                                 static::frequencyField(Select::make('interval_minutes'), ScheduleFrequency::Minutes)
                                     ->label(trans('server/schedule.interval'))
@@ -170,7 +170,7 @@ class ScheduleResource extends Resource
                                     ->seconds(false),
                             ]),
                         Text::make(trans('server/schedule.cron_syntax'))
-                            ->visible(fn (Get $get) => static::frequency($get) === ScheduleFrequency::Custom)
+                            ->visible(fn (Get $get): bool => static::frequency($get) === ScheduleFrequency::Custom)
                             ->hiddenOn('view'),
                         Group::make([
                             static::cronField('cron_minute', 0, 'minute', '*/5'),
@@ -183,8 +183,8 @@ class ScheduleResource extends Resource
                                 'default' => 2,
                                 'lg' => 5,
                             ]),
-                        Callout::make(fn (Get $get) => static::summary($get))
-                            ->description(fn (Get $get) => static::nextRuns($get))
+                        Callout::make(fn (Get $get): string => static::summary($get))
+                            ->description(fn (Get $get): ?HtmlString => static::nextRuns($get))
                             ->icon(TablerIcon::CalendarRepeat)
                             ->color('gray'),
                     ])
@@ -204,7 +204,7 @@ class ScheduleResource extends Resource
                     ->searchable(),
                 TextColumn::make('cron')
                     ->label(trans('server/schedule.cron'))
-                    ->state(fn (Schedule $schedule) => $schedule->cron_minute . ' ' . $schedule->cron_hour . ' ' . $schedule->cron_day_of_month . ' ' . $schedule->cron_month . ' ' . $schedule->cron_day_of_week)
+                    ->state(fn (Schedule $schedule): string => $schedule->cron_minute . ' ' . $schedule->cron_hour . ' ' . $schedule->cron_day_of_month . ' ' . $schedule->cron_month . ' ' . $schedule->cron_day_of_week)
                     ->description(fn (Schedule $schedule) => $schedule->timezone),
                 TextColumn::make('status')
                     ->label(trans('server/schedule.status'))
@@ -283,7 +283,7 @@ class ScheduleResource extends Resource
     protected static function frequencyField(Field $field, ScheduleFrequency ...$frequencies): Field
     {
         return $field
-            ->visible(fn (Get $get) => in_array(static::frequency($get), $frequencies, true))
+            ->visible(fn (Get $get): bool => in_array(static::frequency($get), $frequencies, true))
             ->required()
             ->live(onBlur: $field instanceof TextInput)
             ->dehydrated(false)
@@ -299,10 +299,10 @@ class ScheduleResource extends Resource
             ->default($default)
             ->required()
             ->live(onBlur: true)
-            ->visible(fn (Get $get) => static::frequency($get) === ScheduleFrequency::Custom)
+            ->visible(fn (Get $get): bool => static::frequency($get) === ScheduleFrequency::Custom)
             ->dehydratedWhenHidden()
             ->afterStateUpdated(fn (Component $livewire, TextInput $component) => $livewire->validateOnly($component->getStatePath()))
-            ->rule(fn () => function (string $attribute, mixed $value, Closure $fail) use ($position) {
+            ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail) use ($position) {
                 if (!is_string($value) || !(new FieldFactory())->getField($position)->validate(trim($value))) {
                     $fail(trans('server/schedule.cron_field_invalid'));
                 }

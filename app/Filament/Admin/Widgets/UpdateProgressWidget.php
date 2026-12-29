@@ -50,7 +50,7 @@ class UpdateProgressWidget extends Widget
     {
         return [
             'status' => app(PanelUpdateService::class)->status(), // @phpstan-ignore myCustomRules.forbiddenGlobalFunctions
-            'steps' => collect(PanelUpdateService::STEPS)->mapWithKeys(fn (string $step) => [$step => trans("admin/update.progress.steps.$step")])->all(),
+            'steps' => collect(PanelUpdateService::STEPS)->mapWithKeys(fn (string $step): array => [$step => trans("admin/update.progress.steps.$step")])->all(),
             'states' => trans('admin/update.progress.states'),
             'statusUrl' => route('update.status'),
         ];

@@ -29,7 +29,7 @@ class EditBackupHost extends EditRecord
                 ->label(fn (BackupHost $backupHost) => $hasBackups($backupHost) ? trans('admin/backuphost.delete_help') : trans('filament-actions::delete.single.modal.actions.delete.label'))
                 ->disabled($hasBackups)
 
-                ->hidden(fn () => BackupHost::count() === 1),
+                ->hidden(fn (): bool => BackupHost::count() === 1),
             Action::make('save')
                 ->hiddenLabel()
                 ->action('save')

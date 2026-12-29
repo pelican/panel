@@ -21,7 +21,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->homeUrl('/')
             ->breadcrumbs(false)
-            ->sidebarCollapsibleOnDesktop(fn () => !$panel->hasTopNavigation())
+            ->sidebarCollapsibleOnDesktop(fn (): bool => !$panel->hasTopNavigation())
             ->userMenuItems([
                 Action::make('exit_admin')
                     ->label(fn () => trans('profile.exit_admin'))
@@ -40,7 +40,7 @@ class AdminPanelProvider extends PanelProvider
             ->discoverWidgets(in: app_path('Filament/Admin/Widgets'), for: 'App\\Filament\\Admin\\Widgets')
             ->plugins([
                 FilamentLogViewerPlugin::make()
-                    ->authorize(fn () => user()->can('view panelLog'))
+                    ->authorize(fn (): bool => user()->can('view panelLog'))
                     ->listLogs(ListLogs::class)
                     ->viewLog(ViewLogs::class)
                     ->navigationLabel(fn () => trans('admin/log.navigation.panel_logs'))

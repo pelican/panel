@@ -22,7 +22,7 @@ it('fails when the service file can not be written', function () use ($options) 
     Process::fake();
 
     $this->artisan('p:environment:queue-service', $options)->assertFailed();
-})->skip(fn () => file_exists('/.dockerenv'), 'Docker restarts supervisor instead of writing a service file');
+})->skip(fn (): bool => file_exists('/.dockerenv'), 'Docker restarts supervisor instead of writing a service file');
 
 it('succeeds when the service starts', function () use ($options) {
     File::shouldReceive('put')->andReturn(true);

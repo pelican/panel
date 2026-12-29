@@ -91,7 +91,7 @@ it('can set wings config overrides on a node', function () {
         'throttles' => ['enabled' => 0],
     ]);
 
-    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/api/update')
+    Http::assertSent(fn ($request): bool => str_ends_with($request->url(), '/api/update')
         && $request['docker']['container_pid_limit'] === 1024
         && $request['throttles']['enabled'] === false);
 });

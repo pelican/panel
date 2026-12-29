@@ -87,7 +87,7 @@ class EditNode extends EditRecord
 
         return [
             DeleteAction::make()
-                ->disabled(fn (Node $node) => $hasServers($node) || $node->isInRunningTransferBatch())
+                ->disabled(fn (Node $node): bool => $hasServers($node) || $node->isInRunningTransferBatch())
                 ->tooltip(fn (Node $node) => match (true) {
                     $hasServers($node) => trans('admin/node.node_has_servers'),
                     $node->isInRunningTransferBatch() => trans('exceptions.node.in_transfer_batch'),

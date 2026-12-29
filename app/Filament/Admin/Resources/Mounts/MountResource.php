@@ -79,7 +79,7 @@ class MountResource extends Resource
             ->columns([
                 TextColumn::make('name')
                     ->label(trans('admin/mount.table.name'))
-                    ->description(fn (Mount $mount) => "$mount->source -> $mount->target")
+                    ->description(fn (Mount $mount): string => "$mount->source -> $mount->target")
                     ->sortable(),
                 TextColumn::make('eggs.name')
                     ->label(trans('admin/mount.eggs'))
@@ -92,14 +92,14 @@ class MountResource extends Resource
                 TextColumn::make('read_only')
                     ->label(trans('admin/mount.table.read_only'))
                     ->badge()
-                    ->icon(fn ($state) => $state ? TablerIcon::WritingOff : TablerIcon::Writing)
-                    ->color(fn ($state) => $state ? 'success' : 'warning')
+                    ->icon(fn ($state): TablerIcon => $state ? TablerIcon::WritingOff : TablerIcon::Writing)
+                    ->color(fn ($state): string => $state ? 'success' : 'warning')
                     ->formatStateUsing(fn ($state) => $state ? trans('admin/mount.toggles.read_only') : trans('admin/mount.toggles.writable')),
                 TextColumn::make('user_mountable')
                     ->label(trans('admin/mount.table.user_mountable'))
                     ->badge()
-                    ->icon(fn ($state) => $state ? TablerIcon::User : TablerIcon::UserOff)
-                    ->color(fn ($state) => $state ? 'success' : 'warning')
+                    ->icon(fn ($state): TablerIcon => $state ? TablerIcon::User : TablerIcon::UserOff)
+                    ->color(fn ($state): string => $state ? 'success' : 'warning')
                     ->formatStateUsing(fn ($state) => $state ? trans('admin/mount.toggles.user_mountable') : trans('admin/mount.toggles.not_user_mountable')),
             ])
             ->recordActions([
@@ -206,7 +206,7 @@ class MountResource extends Resource
                         ->multiple()
                         ->label(trans('admin/mount.nodes'))
                         // Without nodes a mount is offered on every node, which a node-restricted admin may not set up.
-                        ->required(fn () => user()?->isNodeRestricted() ?? false)
+                        ->required(fn (): bool => user()?->isNodeRestricted() ?? false)
                         // Selecting only non-json fields to prevent Postgres from choking on DISTINCT JSON columns
                         ->relationship('nodes', 'name', fn (Builder $query) => $query->select(['nodes.id', 'nodes.name'])->whereIn('nodes.id', user()?->accessibleNodes()->pluck('id')))
                         ->searchable(['name', 'fqdn'])

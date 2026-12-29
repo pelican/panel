@@ -36,7 +36,7 @@ it('sends the user to the page they wanted after signing in', function () {
 });
 
 it('uses the bound login response', function () {
-    app()->bind(LoginResponse::class, fn () => new class implements LoginResponse
+    app()->bind(LoginResponse::class, fn (): object => new class implements LoginResponse
     {
         public function toResponse($request): RedirectResponse
         {
@@ -54,7 +54,7 @@ it('dispatches an event with the provider profile', function () {
 
     $this->get('/auth/oauth/callback/discord');
 
-    Event::assertDispatched(OAuthLoggedIn::class, fn (OAuthLoggedIn $event) => $event->user->is($this->user)
+    Event::assertDispatched(OAuthLoggedIn::class, fn (OAuthLoggedIn $event): bool => $event->user->is($this->user)
         && $event->schema->getId() === 'discord'
         && $event->oauthUser->getAvatar() === 'https://cdn.example.com/avatar.png');
 });

@@ -13,7 +13,7 @@ use Spatie\Permission\Models\Permission;
 function autoDeployFor(User $user, Node $node): ?string
 {
     $request = Request::create('/');
-    $request->setUserResolver(fn () => $user);
+    $request->setUserResolver(fn (): User => $user);
 
     return app(NodeAutoDeployService::class)->handle($request, $node);
 }

@@ -28,7 +28,7 @@ class SessionStep
                     ->required()
                     ->inline()
                     ->options(self::SESSION_DRIVERS)
-                    ->disableOptionWhen(fn ($value, Get $get) => $value === 'redis' && $get('env_cache.CACHE_STORE') !== 'redis')
+                    ->disableOptionWhen(fn ($value, Get $get): bool => $value === 'redis' && $get('env_cache.CACHE_STORE') !== 'redis')
                     ->default(config('session.driver')),
                 TextInput::make('env_session.SESSION_SECURE_COOKIE')
                     ->hidden()

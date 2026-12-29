@@ -127,14 +127,14 @@ class SubuserResource extends Resource
             ->recordActions([
                 EditAction::make()
                     ->label(trans('server/user.edit'))
-                    ->hidden(fn (Subuser $subuser) => user()?->id === $subuser->user->id)
+                    ->hidden(fn (Subuser $subuser): bool => user()?->id === $subuser->user->id)
                     ->authorize(fn () => user()?->can(SubuserPermission::UserUpdate, $server))
                     ->modalHeading(fn (Subuser $subuser) => trans('server/user.editing', ['user' => $subuser->user->email]))
                     ->successNotificationTitle(null)
                     ->action(function (array $data, SubuserUpdateService $subuserUpdateService, Subuser $subuser) use ($server) {
                         $permissions = collect($data)
                             ->forget('email')
-                            ->flatMap(fn ($permissions, $key) => collect($permissions)->map(fn ($permission) => "$key.$permission"))
+                            ->flatMap(fn ($permissions, $key) => collect($permissions)->map(fn ($permission): string => "$key.$permission"))
                             ->push(SubuserPermission::WebsocketConnect->value)
                             ->unique()
                             ->all();
@@ -206,7 +206,7 @@ class SubuserResource extends Resource
                     }),
                 DeleteAction::make()
                     ->label(trans('server/user.delete'))
-                    ->hidden(fn (Subuser $subuser) => user()?->id === $subuser->user->id)
+                    ->hidden(fn (Subuser $subuser): bool => user()?->id === $subuser->user->id)
                     ->authorize(fn () => user()?->can(SubuserPermission::UserDelete, $server))
                     ->successNotificationTitle(null)
                     ->action(function (Subuser $subuser, SubuserDeletionService $subuserDeletionService) use ($server) {
@@ -279,7 +279,7 @@ class SubuserResource extends Resource
 
                         $permissions = collect($data)
                             ->forget('email')
-                            ->flatMap(fn ($permissions, $key) => collect($permissions)->map(fn ($permission) => "$key.$permission"))
+                            ->flatMap(fn ($permissions, $key) => collect($permissions)->map(fn ($permission): string => "$key.$permission"))
                             ->push(SubuserPermission::WebsocketConnect->value)
                             ->unique()
                             ->all();

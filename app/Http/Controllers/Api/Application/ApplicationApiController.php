@@ -73,7 +73,7 @@ abstract class ApplicationApiController extends Controller
 
         return array_values(array_filter(
             array_intersect($this->parseIncludes(), array_keys($resources)),
-            fn (string $include) => $context->allowsAdmin($resources[$include]),
+            fn (string $include): bool => $context->allowsAdmin($resources[$include]),
         ));
     }
 

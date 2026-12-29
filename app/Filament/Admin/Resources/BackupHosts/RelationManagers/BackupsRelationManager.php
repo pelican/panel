@@ -32,8 +32,8 @@ class BackupsRelationManager extends RelationManager
                 // Backups kept after their server was deleted have no server to link to.
                 TextColumn::make('server.name')
                     ->label(trans('admin/backup.server'))
-                    ->state(fn (Backup $backup) => $backup->serverDisplayName())
-                    ->color(fn (Backup $backup) => $backup->isOrphaned() ? 'gray' : null)
+                    ->state(fn (Backup $backup): string => $backup->serverDisplayName())
+                    ->color(fn (Backup $backup): ?string => $backup->isOrphaned() ? 'gray' : null)
                     ->url(fn (Backup $backup) => $backup->server && user()?->can('update', $backup->server) ? EditServer::getUrl(['record' => $backup->server]) : null)
                     ->searchable(),
                 TextColumn::make('name')

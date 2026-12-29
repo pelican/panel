@@ -50,7 +50,7 @@ abstract class PanelProvider extends BasePanelProvider
     public function panel(Panel $panel): Panel
     {
         return $panel
-            ->spa(fn () => !request()->routeIs('filament.server.pages.console'))
+            ->spa(fn (): bool => !request()->routeIs('filament.server.pages.console'))
             ->spaUrlExceptions([
                 '*/oauth/redirect/*',
             ])

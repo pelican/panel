@@ -58,7 +58,7 @@ class DaemonBackupRepository extends DaemonRepository
                 'truncate_directory' => true,
                 'source_server' => $sourceServerUuid,
                 'download_url' => $url,
-            ], fn ($value) => $value !== null)
+            ], fn ($value): bool => $value !== null)
         );
     }
 

@@ -38,7 +38,7 @@ class TransferServerService
             ->whereIn('uuid', $transfer->backup_uuids ?? [])
             ->with('backupHost')
             ->get()
-            ->filter(fn (Backup $backup) => $this->backupService->get($backup->backupHost->schema) instanceof WingsBackupSchema)
+            ->filter(fn (Backup $backup): bool => $this->backupService->get($backup->backupHost->schema) instanceof WingsBackupSchema)
             ->pluck('uuid')
             ->all();
 

@@ -109,7 +109,7 @@ class UpdateWidget extends FormWidget implements HasActions
 
         return collect(is_array($steps) ? $steps : [])
             ->values()
-            ->map(fn (string $step, int $index) => ($index + 1) . '. ' . $step)
+            ->map(fn (string $step, int $index): string => ($index + 1) . '. ' . $step)
             ->implode(PHP_EOL)
             . PHP_EOL . PHP_EOL
             . '**' . trans('admin/update.modal.rollback', ['from' => $this->softwareVersionService->currentPanelVersion()]) . '**';
@@ -126,7 +126,7 @@ class UpdateWidget extends FormWidget implements HasActions
             ->button()
             ->color('success')
             ->visible($visible)
-            ->authorize(fn () => (bool) user()?->isRootAdmin())
+            ->authorize(fn (): bool => (bool) user()?->isRootAdmin())
             ->disabled(filled($preflight['errors'] ?? null))
             ->tooltip($preflight['errors'][0] ?? null)
             ->requiresConfirmation()

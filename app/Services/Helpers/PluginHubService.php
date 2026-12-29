@@ -36,9 +36,9 @@ class PluginHubService
             'pricing' => 'free',
             'page' => max(1, $page),
             'per_page' => min(100, max(1, $perPage)),
-        ], fn ($value) => $value !== null);
+        ], fn ($value): bool => $value !== null);
 
-        $response = $this->remember('plugins.hub.search.' . md5((string) json_encode($params)), now()->addMinutes(5), fn () => $this->get('/plugins', $params));
+        $response = $this->remember('plugins.hub.search.' . md5((string) json_encode($params)), now()->addMinutes(5), fn (): array => $this->get('/plugins', $params));
 
         if (!is_array($response) || !is_array($response['data'] ?? null)) {
             return null;
@@ -46,9 +46,9 @@ class PluginHubService
 
         // The Hub is asked for free plugins only, but never trust it to have filtered.
         $plugins = collect($response['data'])
-            ->filter(fn ($plugin) => is_array($plugin) && filled($plugin['slug'] ?? null) && $this->isFree($plugin))
+            ->filter(fn ($plugin): bool => is_array($plugin) && filled($plugin['slug'] ?? null) && $this->isFree($plugin))
             // JSON objects only ever have string keys.
-            ->map(fn (array $plugin) => array_filter($plugin, 'is_string', ARRAY_FILTER_USE_KEY))
+            ->map(fn (array $plugin): array => array_filter($plugin, 'is_string', ARRAY_FILTER_USE_KEY))
             ->values();
 
         return new LengthAwarePaginator(
@@ -168,7 +168,7 @@ class PluginHubService
             return false;
         }
 
-        $plugin = $this->remember("plugins.hub.plugin.$slug", now()->addMinutes(10), fn () => $this->get('/plugins/' . rawurlencode($slug)), cacheNotFound: true);
+        $plugin = $this->remember("plugins.hub.plugin.$slug", now()->addMinutes(10), fn (): array => $this->get('/plugins/' . rawurlencode($slug)), cacheNotFound: true);
 
         if ($plugin === null) {
             return null;
@@ -180,11 +180,11 @@ class PluginHubService
     /** @return array<string, string> */
     private function taxonomy(string $type): array
     {
-        $response = $this->remember("plugins.hub.$type", now()->addHour(), fn () => $this->get("/plugins/$type"));
+        $response = $this->remember("plugins.hub.$type", now()->addHour(), fn (): array => $this->get("/plugins/$type"));
 
         return collect(is_array($response) ? $response['data'] ?? [] : [])
-            ->filter(fn ($item) => is_array($item) && filled($item['slug'] ?? null))
-            ->mapWithKeys(fn (array $item) => [(string) $item['slug'] => (string) ($item['name'] ?? $item['slug'])])
+            ->filter(fn ($item): bool => is_array($item) && filled($item['slug'] ?? null))
+            ->mapWithKeys(fn (array $item): array => [(string) $item['slug'] => (string) ($item['name'] ?? $item['slug'])])
             ->all();
     }
 

@@ -94,7 +94,7 @@ it('validates a text startup variable as the string that is stored', function (m
     $server->ensureVariablesExist();
 
     $page = livewire(EditServer::class, ['record' => $server->getKey()])->fillForm(['allocation_limit' => 0, 'database_limit' => 0]);
-    $key = collect($page->get('data.server_variables'))->search(fn (array $item) => $item['variable_id'] === $variable->id);
+    $key = collect($page->get('data.server_variables'))->search(fn (array $item): bool => $item['variable_id'] === $variable->id);
 
     // The form state belongs to the client, which can set it to any type.
     $page->set("data.server_variables.$key.variable_value", $value)
@@ -287,7 +287,7 @@ it('keeps offering a mount that is attached but no longer allowed for the node',
     $mount->nodes()->sync([Node::factory()->create()->id]);
 
     livewire(EditServer::class, ['record' => $server->getKey()])
-        ->assertFormFieldExists('mounts', fn (CheckboxList $field) => array_keys($field->getOptions()) === [$mount->id])
+        ->assertFormFieldExists('mounts', fn (CheckboxList $field): bool => array_keys($field->getOptions()) === [$mount->id])
         ->fillForm(['description' => 'changed'])
         ->call('save')
         ->assertHasNoFormErrors();
@@ -339,7 +339,7 @@ it('only offers mounts of accessible nodes when creating a server', function () 
     $user->syncRoles($role);
     $this->actingAs($user);
 
-    $offers = fn (array $ids) => fn (CheckboxList $field) => array_keys($field->getOptions()) == $ids;
+    $offers = fn (array $ids): Closure => fn (CheckboxList $field): bool => array_keys($field->getOptions()) == $ids;
 
     livewire(CreateServer::class)
         ->set('data.egg_id', $egg->id)

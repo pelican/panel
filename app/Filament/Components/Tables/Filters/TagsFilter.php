@@ -23,11 +23,11 @@ class TagsFilter extends BaseFilter
 
         $this->query(fn (Builder $query, array $data) => $query->when($data['tag'] ?? null, fn (Builder $query, $tag) => $query->whereJsonContains('tags', $tag)));
 
-        $this->indicateUsing(fn (array $data) => ($data['tag'] ?? null) ? 'Tag: ' . $data['tag'] : null);
+        $this->indicateUsing(fn (array $data): ?string => ($data['tag'] ?? null) ? 'Tag: ' . $data['tag'] : null);
 
         $this->resetState(['tag' => null]);
 
-        $this->visible(fn () => $this->getTags()->count() > 0);
+        $this->visible(fn (): bool => $this->getTags()->count() > 0);
     }
 
     private function getTags(): Collection
@@ -41,7 +41,7 @@ class TagsFilter extends BaseFilter
         return Select::make('tag')
             ->preload()
             ->searchable()
-            ->options(fn () => $this->getTags()->mapWithKeys(fn ($tag) => [$tag => $tag]));
+            ->options(fn () => $this->getTags()->mapWithKeys(fn ($tag): array => [$tag => $tag]));
     }
 
     public function model(string $model): static

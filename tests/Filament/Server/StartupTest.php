@@ -253,7 +253,7 @@ it('does not keep a startup variable change when its activity cannot be logged',
     $variable->variable->update(['user_viewable' => true, 'user_editable' => true, 'rules' => ['string']]);
     $original = $variable->variable_value;
 
-    ActivityLog::creating(fn () => throw new RuntimeException('activity log unavailable'));
+    ActivityLog::creating(fn (): never => throw new RuntimeException('activity log unavailable'));
 
     $this->actingAs($user);
     Filament::setTenant($server);

@@ -36,7 +36,7 @@ class EditUser extends EditRecord
         return [
             DeleteAction::make()
                 ->tooltip(fn (User $user) => user()?->id === $user->id ? trans('admin/user.self_delete') : ($hasServers($user) ? trans('admin/user.has_servers') : trans('filament-actions::delete.single.modal.actions.delete.label')))
-                ->disabled(fn (User $user) => user()?->id === $user->id || $hasServers($user)),
+                ->disabled(fn (User $user): bool => user()?->id === $user->id || $hasServers($user)),
 
             Action::make('save')
                 ->hiddenLabel()

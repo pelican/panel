@@ -114,7 +114,7 @@ class AllowPasskeyOriginTest extends TestCase
 
         $response = (new AllowPasskeyOrigin())->handle(
             Request::create($url, 'POST', [], [], [], $server),
-            fn () => new Response(),
+            fn (): Response => new Response(),
         );
 
         $this->assertInstanceOf(Response::class, $response);

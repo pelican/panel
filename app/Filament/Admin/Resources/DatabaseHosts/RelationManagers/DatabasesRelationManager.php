@@ -82,7 +82,7 @@ class DatabasesRelationManager extends RelationManager
                 // Through the service so the database and user are dropped on the host
                 // too, and the delete is logged as server:database.delete.
                 DeleteAction::make()
-                    ->using(fn (Database $database, DatabaseManagementService $service) => $service->delete($database)),
+                    ->using(fn (Database $database, DatabaseManagementService $service): ?bool => $service->delete($database)),
             ]);
     }
 }

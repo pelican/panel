@@ -63,8 +63,8 @@ if (!function_exists('join_paths')) {
     {
         $base = rtrim($base, '/');
 
-        $paths = array_map(fn (string $path) => trim($path, '/'), $paths);
-        $paths = array_filter($paths, fn (string $path) => strlen($path) > 0);
+        $paths = array_map(fn (string $path): string => trim($path, '/'), $paths);
+        $paths = array_filter($paths, fn (string $path): bool => strlen($path) > 0);
 
         if (empty($base)) {
             return implode('/', $paths);
@@ -77,7 +77,7 @@ if (!function_exists('join_paths')) {
 if (!function_exists('resolve_path')) {
     function resolve_path(string $path): string
     {
-        $parts = array_filter(explode('/', $path), fn (string $p) => strlen($p) > 0);
+        $parts = array_filter(explode('/', $path), fn (string $p): bool => strlen($p) > 0);
 
         $absolutes = [];
         foreach ($parts as $part) {

@@ -162,7 +162,7 @@ class WebhookResource extends Resource
                             ]),
                         Tab::make(trans('admin/webhook.payload'))
                             ->icon(TablerIcon::FileCode)
-                            ->schema(fn (Get $get) => [
+                            ->schema(fn (Get $get): array => [
                                 WebhookForm::payloadSection($get('type'), WebhookScope::Server),
                             ]),
                         Tab::make(trans('admin/webhook.events'))
@@ -172,7 +172,7 @@ class WebhookResource extends Resource
                                     ->schema([
                                         CheckboxList::make('events')
                                             ->live()
-                                            ->options(fn () => WebhookConfiguration::filamentCheckboxList(WebhookScope::Server))
+                                            ->options(fn (): array => WebhookConfiguration::filamentCheckboxList(WebhookScope::Server))
                                             ->searchable()
                                             ->bulkToggleable()
                                             ->columns(3)

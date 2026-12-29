@@ -67,8 +67,8 @@ class EditSchedule extends EditRecord
                 ->icon(TablerIcon::Run)
                 ->authorize(fn () => user()?->can(SubuserPermission::ScheduleUpdate, Filament::getTenant()))
                 ->tooltip(fn (Schedule $schedule) => $schedule->tasks->count() === 0 ? trans('server/schedule.no_tasks') : ($schedule->status === ScheduleStatus::Processing ? ScheduleStatus::Processing->getLabel() : trans('server/schedule.run_now')))
-                ->color(fn (Schedule $schedule) => $schedule->tasks->count() === 0 || $schedule->status === ScheduleStatus::Processing ? 'warning' : 'primary')
-                ->disabled(fn (Schedule $schedule) => $schedule->tasks->count() === 0 || $schedule->status === ScheduleStatus::Processing)
+                ->color(fn (Schedule $schedule): string => $schedule->tasks->count() === 0 || $schedule->status === ScheduleStatus::Processing ? 'warning' : 'primary')
+                ->disabled(fn (Schedule $schedule): bool => $schedule->tasks->count() === 0 || $schedule->status === ScheduleStatus::Processing)
                 ->action(function (ProcessScheduleService $service, Schedule $schedule) {
                     $started = $service->handle($schedule, true);
 

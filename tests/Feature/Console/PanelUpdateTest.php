@@ -57,12 +57,12 @@ it('refuses to update canary builds', function () {
 
     expect(app(PanelUpdateService::class)->preflight('1.1.0')['errors'])
         ->toContain(trans('admin/update.preflight.canary'));
-})->skip(fn () => PHP_OS_FAMILY === 'Windows' || is_running_in_docker(), 'Windows and Docker installs are refused before the version is checked');
+})->skip(fn (): bool => PHP_OS_FAMILY === 'Windows' || is_running_in_docker(), 'Windows and Docker installs are refused before the version is checked');
 
 it('refuses a target that is not newer', function (string $target) {
     expect(app(PanelUpdateService::class)->preflight($target)['errors'])
         ->toContain(trans('admin/update.preflight.not_newer', ['current' => '1.0.0', 'target' => $target]));
-})->with(['1.0.0', '0.9.0'])->skip(fn () => PHP_OS_FAMILY === 'Windows' || is_running_in_docker(), 'Windows and Docker installs are refused before the version is checked');
+})->with(['1.0.0', '0.9.0'])->skip(fn (): bool => PHP_OS_FAMILY === 'Windows' || is_running_in_docker(), 'Windows and Docker installs are refused before the version is checked');
 
 it('refuses to update on Windows', function () {
     expect(app(PanelUpdateService::class)->preflight('1.1.0')['errors'])
@@ -289,7 +289,7 @@ it('aborts before touching the install when the checksum does not match', functi
     putenv(PanelUpdateService::LOCKED_ENV . '=1');
 
     try {
-        $succeeded = $service->prepare(['target' => '1.1.0', 'secret' => 'secret', 'user_id' => null, 'force_plugins' => false, 'skip_db_backup' => false], fn () => null);
+        $succeeded = $service->prepare(['target' => '1.1.0', 'secret' => 'secret', 'user_id' => null, 'force_plugins' => false, 'skip_db_backup' => false], fn (): null => null);
     } finally {
         putenv(PanelUpdateService::LOCKED_ENV);
     }
@@ -338,7 +338,7 @@ it('offers the update on the dashboard to root admins', function () {
     Livewire::test(UpdateWidget::class)
         ->assertOk()
         ->assertSee(trans('admin/update.button'));
-})->skip(fn () => is_running_in_docker(), 'Docker installs update by recreating the container');
+})->skip(fn (): bool => is_running_in_docker(), 'Docker installs update by recreating the container');
 
 it('shows the progress of a running update', function () {
     $admin = User::factory()->create();
@@ -439,13 +439,13 @@ it('opens the update modal and starts the update', function () use ($passingPref
         ->callAction(TestAction::make('update_now')->schemaComponent('update-available', schema: 'form'))
         ->assertHasNoActionErrors()
         ->assertRedirect();
-})->skip(fn () => is_running_in_docker(), 'Docker installs update by recreating the container');
+})->skip(fn (): bool => is_running_in_docker(), 'Docker installs update by recreating the container');
 
 it('only prepares a release while the update lock is held', function () {
     $service = app(PanelUpdateService::class);
     Http::fake();
 
-    expect($service->prepare(['target' => '1.1.0', 'secret' => 'secret', 'user_id' => null, 'force_plugins' => false, 'skip_db_backup' => false], fn () => null))
+    expect($service->prepare(['target' => '1.1.0', 'secret' => 'secret', 'user_id' => null, 'force_plugins' => false, 'skip_db_backup' => false], fn (): null => null))
         ->toBeFalse();
 
     Http::assertNothingSent();

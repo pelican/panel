@@ -115,7 +115,7 @@ class Backup extends Model implements Validatable
     protected function status(): Attribute
     {
         return Attribute::make(
-            get: fn () => !$this->completed_at ? BackupStatus::InProgress : ($this->is_successful ? BackupStatus::Successful : BackupStatus::Failed),
+            get: fn (): BackupStatus => !$this->completed_at ? BackupStatus::InProgress : ($this->is_successful ? BackupStatus::Successful : BackupStatus::Failed),
         );
     }
 

@@ -6,6 +6,7 @@ use App\Filament\Admin\Resources\Users\Pages\EditUser;
 use App\Filament\Components\Tables\Columns\DateTimeColumn;
 use App\Models\ActivityLog;
 use App\Models\User;
+use BackedEnum;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\PaginationMode;
 use Filament\Tables\Filters\SelectFilter;
@@ -64,8 +65,8 @@ class UserActivityTable extends TableComponent
     {
         return collect(Arr::dot(trans('activity', locale: config('app.fallback_locale'))))
             ->merge(Arr::dot(trans('activity')))
-            ->filter(fn ($text) => is_string($text))
-            ->mapWithKeys(fn (string $text, string $key) => [Str::replaceFirst('.', ':', $key) => $text])
+            ->filter(fn ($text): bool => is_string($text))
+            ->mapWithKeys(fn (string $text, string $key): array => [Str::replaceFirst('.', ':', $key) => $text])
             ->all();
     }
 
@@ -132,8 +133,8 @@ class UserActivityTable extends TableComponent
                             ->orWhereIn('event', $this->eventsMatching($search))
                             ->orWhere(fn (Builder $query) => $this->whereDisplayedValueMatches($query, $search))))
                     ->description(fn ($state) => $state)
-                    ->icon(fn (ActivityLog $activityLog) => $activityLog->getIcon())
-                    ->formatStateUsing(fn (ActivityLog $activityLog) => $activityLog->getLabel()),
+                    ->icon(fn (ActivityLog $activityLog): BackedEnum => $activityLog->getIcon())
+                    ->formatStateUsing(fn (ActivityLog $activityLog): string => $activityLog->getLabel()),
                 TextColumn::make('user')
                     ->label(trans('server/activity.user'))
                     ->state(function (ActivityLog $activityLog) {
@@ -145,7 +146,7 @@ class UserActivityTable extends TableComponent
                     })
                     ->searchable(query: fn (Builder $query, string $search) => $query
                         ->whereHasMorph('actor', [User::class], fn (Builder $query) => $query->where('username', 'like', "%$search%")))
-                    ->tooltip(fn (ActivityLog $activityLog) => $activityLog->getIp() ?? '')
+                    ->tooltip(fn (ActivityLog $activityLog): string => $activityLog->getIp() ?? '')
                     ->url(fn (ActivityLog $activityLog) => $activityLog->actor instanceof User && user()?->can('update', $activityLog->actor) ? EditUser::getUrl(['record' => $activityLog->actor], panel: 'admin') : '')
                     ->grow(false),
                 DateTimeColumn::make('timestamp')

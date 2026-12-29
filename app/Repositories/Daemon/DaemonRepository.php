@@ -49,7 +49,7 @@ abstract class DaemonRepository
     {
         Assert::isInstanceOf($this->node, Node::class);
 
-        return Http::daemon($this->node, $headers)->throwIf(fn ($condition) => $this->enforceValidNodeToken($condition));
+        return Http::daemon($this->node, $headers)->throwIf(fn ($condition): bool => $this->enforceValidNodeToken($condition));
     }
 
     protected function enforceValidNodeToken(Response|bool $condition): bool

@@ -14,7 +14,7 @@ class GenerateTablerIconsEnum extends Command
     public function handle(): void
     {
         $files = File::files(base_path('vendor/secondnetwork/blade-tabler-icons/resources/svg'));
-        $files = array_filter($files, fn ($file) => $file->getExtension() === 'svg');
+        $files = array_filter($files, fn ($file): bool => $file->getExtension() === 'svg');
 
         $enumContent = "<?php\n\n";
         $enumContent .= "namespace App\\Enums;\n\n";

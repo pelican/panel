@@ -140,7 +140,7 @@ function captureDatabaseHostStatements(): ArrayObject
 
     $connection = Mockery::mock(Connection::class);
     $connection->shouldReceive('select')->andReturn([]);
-    $connection->shouldReceive('escape')->andReturnUsing(fn (string $value) => "'" . addcslashes($value, "'\\") . "'");
+    $connection->shouldReceive('escape')->andReturnUsing(fn (string $value): string => "'" . addcslashes($value, "'\\") . "'");
     $connection->shouldReceive('statement')->andReturnUsing(function (string $query) use ($statements) {
         $statements[] = $query;
 
@@ -225,7 +225,7 @@ it('tells the user why the database could not be created', function () {
 it('does not show unexpected errors to the user', function () {
     [$server, $host] = actingAsDatabaseCreator();
     $this->mock(DatabaseManagementService::class, function ($mock) {
-        $mock->shouldReceive('generateUniqueDatabaseName')->andReturnUsing(fn (string $name, int $id) => "s{$id}_{$name}");
+        $mock->shouldReceive('generateUniqueDatabaseName')->andReturnUsing(fn (string $name, int $id): string => "s{$id}_{$name}");
         $mock->shouldReceive('create')->andThrow(new RuntimeException('SQLSTATE[HY000] internal details'));
     });
 

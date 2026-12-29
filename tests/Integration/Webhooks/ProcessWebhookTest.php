@@ -57,7 +57,7 @@ class ProcessWebhookTest extends IntegrationTestCase
 
         ProcessWebhook::dispatchSync($webhook, self::EVENT, [['name' => 'Example']]);
 
-        Http::assertSent(fn (Request $request) => $request['name'] === 'Example');
+        Http::assertSent(fn (Request $request): bool => $request['name'] === 'Example');
     }
 
     public function test_an_unregistered_type_still_uses_stored_headers_payload_and_timeout(): void
@@ -74,7 +74,7 @@ class ProcessWebhookTest extends IntegrationTestCase
 
         ProcessWebhook::dispatchSync($webhook, self::EVENT, [['name' => 'Example']]);
 
-        Http::assertSent(fn (Request $request) => $request->header('X-Foo')[0] === 'bar'
+        Http::assertSent(fn (Request $request): bool => $request->header('X-Foo')[0] === 'bar'
             && $request['msg'] === 'Example');
         $this->assertNotNull(Webhook::query()->latest('id')->first()->successful_at);
     }

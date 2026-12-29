@@ -30,7 +30,7 @@ it('restores a successful backup', function () {
 
     $this->mock(DaemonBackupRepository::class)
         ->expects('setServer->restore')
-        ->withArgs(fn ($b, $url, $truncate) => $b->is($backup) && str_contains($url, '/download/backup?token=') && $truncate === true)
+        ->withArgs(fn ($b, $url, $truncate): bool => $b->is($backup) && str_contains($url, '/download/backup?token=') && $truncate === true)
         ->andReturn(new Response(new PsrResponse()));
 
     $this->actingAs($user)

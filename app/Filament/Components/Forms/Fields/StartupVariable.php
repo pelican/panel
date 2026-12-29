@@ -43,20 +43,20 @@ class StartupVariable extends Field
     {
         parent::setUp();
 
-        $this->label(fn (StartupVariable $component) => $component->getVariableName());
+        $this->label(fn (StartupVariable $component): ?string => $component->getVariableName());
 
-        $this->prefix(fn (StartupVariable $component) => '{{' . $component->getVariableEnv() . '}}');
+        $this->prefix(fn (StartupVariable $component): string => '{{' . $component->getVariableEnv() . '}}');
 
-        $this->hintIcon(TablerIcon::Code, fn (StartupVariable $component) => implode('|', $component->getVariableRules()));
+        $this->hintIcon(TablerIcon::Code, fn (StartupVariable $component): string => implode('|', $component->getVariableRules()));
 
-        $this->helperText(fn (StartupVariable $component) => $component->getVariableDesc());
+        $this->helperText(fn (StartupVariable $component): ?string => $component->getVariableDesc());
 
-        $this->rules(fn (StartupVariable $component) => $component->getVariableRules());
+        $this->rules(fn (StartupVariable $component): array => $component->getVariableRules());
 
         // A text value is stored as a string, so the egg's rules must not be checked against another type from the (client controlled) form state.
-        $this->rule('string', fn (StartupVariable $component) => $component->getType() === StartupVariableType::Text);
+        $this->rule('string', fn (StartupVariable $component): bool => $component->getType() === StartupVariableType::Text);
 
-        $this->placeholder(fn (StartupVariable $component) => $component->getVariableDefault());
+        $this->placeholder(fn (StartupVariable $component): ?string => $component->getVariableDefault());
 
         $this->live(onBlur: true);
     }
@@ -87,7 +87,7 @@ class StartupVariable extends Field
         $this->variableDefault(fn (Get $get) => $get('default_value'));
         $this->variableRules(fn (Get $get) => $get('rules'));
 
-        $this->disabled(fn (Get $get) => !$get('user_editable'));
+        $this->disabled(fn (Get $get): bool => !$get('user_editable'));
 
         return $this;
     }
@@ -100,7 +100,7 @@ class StartupVariable extends Field
         $this->variableDefault(fn (?ServerVariable $record) => $record?->variable->default_value);
         $this->variableRules(fn (?ServerVariable $record) => $record?->variable->rules);
 
-        $this->disabled(fn (?ServerVariable $record) => !$record?->variable->user_editable);
+        $this->disabled(fn (?ServerVariable $record): bool => !$record?->variable->user_editable);
 
         return $this;
     }

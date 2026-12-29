@@ -7,6 +7,7 @@ use App\Exceptions\Repository\FileNotEditableException;
 use App\Models\Server;
 use App\Repositories\Daemon\DaemonFileRepository;
 use App\Tests\Integration\IntegrationTestCase;
+use Closure;
 use GuzzleHttp\Exception\ResponseException;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
@@ -89,10 +90,10 @@ class DaemonFileRepositoryTest extends IntegrationTestCase
     public function test_reports_files_the_node_refuses_or_cannot_find(): void
     {
         $this->answerAsNode('', announceLength: true, status: 400);
-        $this->assertThrows(fn () => $this->repository()->getContent('/binary', self::LIMIT), FileNotEditableException::class);
+        $this->assertThrows(fn (): string => $this->repository()->getContent('/binary', self::LIMIT), FileNotEditableException::class);
 
         $this->answerAsNode('', announceLength: true, status: 404);
-        $this->assertThrows(fn () => $this->repository()->getContent('/missing', self::LIMIT), FileNotFoundException::class);
+        $this->assertThrows(fn (): string => $this->repository()->getContent('/missing', self::LIMIT), FileNotFoundException::class);
     }
 
     private function repository(): DaemonFileRepository
@@ -117,7 +118,7 @@ class DaemonFileRepositoryTest extends IntegrationTestCase
      */
     private function fakeNode(): void
     {
-        Http::globalMiddleware(fn () => function (RequestInterface $request, array $options): PromiseInterface {
+        Http::globalMiddleware(fn (): Closure => function (RequestInterface $request, array $options): PromiseInterface {
             $response = $this->answer;
             $body = (string) $response->getBody();
             $total = (int) $response->getHeaderLine('Content-Length');

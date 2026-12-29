@@ -218,7 +218,7 @@ class CreateEgg extends CreateRecord
                                 ->maxLength(255)
                                 ->prefix('{{')
                                 ->suffix('}}')
-                                ->hintIcon(TablerIcon::Code, fn ($state) => "{{{$state}}}")
+                                ->hintIcon(TablerIcon::Code, fn ($state): string => "{{{$state}}}")
                                 ->unique(modifyRuleUsing: fn (Unique $rule, Get $get) => $rule->where('egg_id', $get('../../id')))
                                 ->rules(EggVariable::getRulesForField('env_variable'))
                                 ->validationMessages([

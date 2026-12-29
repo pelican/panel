@@ -67,7 +67,7 @@ class SoftwareVersionService
             }
 
             return collect($response->throw()->json('assets', []))
-                ->mapWithKeys(fn (array $asset) => [$asset['name'] => $asset['browser_download_url']])
+                ->mapWithKeys(fn (array $asset): array => [$asset['name'] => $asset['browser_download_url']])
                 ->all();
         }
 

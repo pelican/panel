@@ -51,7 +51,7 @@ class WebhookTypeService
     public function getOptions(): array
     {
         return collect($this->schemas)
-            ->map(fn (WebhookSchemaInterface $schema) => $schema->getLabel())
+            ->map(fn (WebhookSchemaInterface $schema): string => $schema->getLabel())
             ->all();
     }
 
@@ -59,7 +59,7 @@ class WebhookTypeService
     public function getIcons(): array
     {
         return collect($this->schemas)
-            ->map(fn (WebhookSchemaInterface $schema) => $schema->getIcon())
+            ->map(fn (WebhookSchemaInterface $schema): string|BackedEnum|null => $schema->getIcon())
             ->all();
     }
 
@@ -67,7 +67,7 @@ class WebhookTypeService
     public function getColors(): array
     {
         return collect($this->schemas)
-            ->map(fn (WebhookSchemaInterface $schema) => $schema->getColor())
+            ->map(fn (WebhookSchemaInterface $schema): ?string => $schema->getColor())
             ->all();
     }
 

@@ -146,8 +146,8 @@ class NodeResource extends Resource
                         ->schema([
                             TextEntry::make('wings_version')
                                 ->label(trans('admin/node.wings_version'))
-                                ->state(fn (Node $node, SoftwareVersionService $versionService) => ($node->systemInformation()['version'] ?? trans('admin/node.unknown')) . ' ' . trans('admin/node.latest', ['version' => $versionService->latestWingsVersion() ?? trans('admin/node.unknown')]))
-                                ->color(fn (Node $node, SoftwareVersionService $versionService) => self::isIncompatibleWings($node, $versionService) ? 'danger' : null)
+                                ->state(fn (Node $node, SoftwareVersionService $versionService): string => ($node->systemInformation()['version'] ?? trans('admin/node.unknown')) . ' ' . trans('admin/node.latest', ['version' => $versionService->latestWingsVersion() ?? trans('admin/node.unknown')]))
+                                ->color(fn (Node $node, SoftwareVersionService $versionService): ?string => self::isIncompatibleWings($node, $versionService) ? 'danger' : null)
                                 ->helperText(fn (Node $node, SoftwareVersionService $versionService) => self::isIncompatibleWings($node, $versionService) ? trans('admin/node.requires_wings', ['min' => config('panel.wings.min_version')]) : null),
                             TextEntry::make('cpu_threads')
                                 ->label(trans('admin/node.cpu_threads'))
@@ -187,7 +187,7 @@ class NodeResource extends Resource
                         ->live(debounce: 1500)
                         ->rules(Node::getRulesForField('fqdn'))
                         ->label(fn ($state) => is_ip($state) ? trans('admin/node.ip_address') : trans('admin/node.domain'))
-                        ->placeholder(fn ($state) => is_ip($state) ? '192.168.1.1' : 'node.example.com')
+                        ->placeholder(fn ($state): string => is_ip($state) ? '192.168.1.1' : 'node.example.com')
                         ->helperText(fn () => request()->isSecure() ? trans('admin/node.fqdn_ssl') : null)
                         ->validationMessages([
                             'prohibited' => trans('admin/node.dns_error'),
@@ -281,7 +281,7 @@ class NodeResource extends Resource
                         ->default(8080)
                         ->required()
                         ->integer()
-                        ->visible(fn (Get $get) => $get('connection') === 'https_proxy'),
+                        ->visible(fn (Get $get): bool => $get('connection') === 'https_proxy'),
                     TextInput::make('name')
                         ->label(trans('admin/node.display_name'))
                         ->columnSpan([
@@ -304,7 +304,7 @@ class NodeResource extends Resource
 
                             return null;
                         })
-                        ->disableOptionWhen(fn (string $value) => $value === 'http' && request()->isSecure())
+                        ->disableOptionWhen(fn (string $value): bool => $value === 'http' && request()->isSecure())
                         ->options([
                             'http' => 'HTTP',
                             'https' => 'HTTPS (SSL)',
@@ -320,7 +320,7 @@ class NodeResource extends Resource
                             'https' => TablerIcon::Lock,
                             'https_proxy' => TablerIcon::ShieldLock,
                         ])
-                        ->formatStateUsing(fn (Get $get) => $get('scheme') === 'http' ? 'http' : ($get('behind_proxy') ? 'https_proxy' : 'https'))
+                        ->formatStateUsing(fn (Get $get): string => $get('scheme') === 'http' ? 'http' : ($get('behind_proxy') ? 'https_proxy' : 'https'))
                         ->live()
                         ->dehydrated(false)
                         ->afterStateUpdated(function ($state, Set $set) {
@@ -331,7 +331,7 @@ class NodeResource extends Resource
                             $set('daemon_listen', 8080);
                         }),
                     Hidden::make('scheme')
-                        ->default(fn () => request()->isSecure() ? 'https' : 'http'),
+                        ->default(fn (): string => request()->isSecure() ? 'https' : 'http'),
                     Hidden::make('behind_proxy')
                         ->default(false),
                 ]),
@@ -473,7 +473,7 @@ class NodeResource extends Resource
                                 ->label(trans('admin/node.memory'))->inlineLabel()->inline()
                                 ->afterStateUpdated(fn (Set $set) => $set('memory', 0))
                                 ->afterStateUpdated(fn (Set $set) => $set('memory_overallocate', 0))
-                                ->formatStateUsing(fn (Get $get) => $get('memory') == 0)
+                                ->formatStateUsing(fn (Get $get): bool => $get('memory') == 0)
                                 ->live()
                                 ->required()
                                 ->stateCast(new BooleanStateCast(false, true))
@@ -537,7 +537,7 @@ class NodeResource extends Resource
                                 ->required()
                                 ->afterStateUpdated(fn (Set $set) => $set('disk', 0))
                                 ->afterStateUpdated(fn (Set $set) => $set('disk_overallocate', 0))
-                                ->formatStateUsing(fn (Get $get) => $get('disk') == 0)
+                                ->formatStateUsing(fn (Get $get): bool => $get('disk') == 0)
                                 ->stateCast(new BooleanStateCast(false, true))
                                 ->options([
                                     1 => trans('admin/node.unlimited'),
@@ -594,7 +594,7 @@ class NodeResource extends Resource
                                 ->required()
                                 ->afterStateUpdated(fn (Set $set) => $set('cpu', 0))
                                 ->afterStateUpdated(fn (Set $set) => $set('cpu_overallocate', 0))
-                                ->formatStateUsing(fn (Get $get) => $get('cpu') == 0)
+                                ->formatStateUsing(fn (Get $get): bool => $get('cpu') == 0)
                                 ->stateCast(new BooleanStateCast(false, true))
                                 ->options([
                                     1 => trans('admin/node.unlimited'),
@@ -631,7 +631,7 @@ class NodeResource extends Resource
                         ->collapsible()
                         ->collapsed()
                         ->columnSpanFull()
-                        ->hidden(fn (string $operation) => $operation === 'create')
+                        ->hidden(fn (string $operation): bool => $operation === 'create')
                         ->schema([
                             TextEntry::make('wings_config_help')
                                 ->hiddenLabel()
@@ -690,21 +690,21 @@ class NodeResource extends Resource
                                 ->collapsed()
                                 ->columnSpanFull()
                                 ->columns(['default' => 1, 'md' => 2])
-                                ->visible(fn (Get $get) => $get('scheme') === 'https' && !$get('behind_proxy'))
+                                ->visible(fn (Get $get): bool => $get('scheme') === 'https' && !$get('behind_proxy'))
                                 // Hidden containers drop their children's state on save, so keep the paths when SSL is off.
                                 ->dehydratedWhenHidden()
                                 ->schema([
                                     TextInput::make('daemon_config.api.ssl.cert')
                                         ->label(trans('admin/node.wings_config.fields.api_ssl_cert'))
                                         ->hintIcon(TablerIcon::QuestionMark, trans('admin/node.wings_config.field_help.api_ssl_cert'))
-                                        ->placeholder(fn (Get $get) => '/etc/letsencrypt/live/' . str($get('fqdn'))->lower() . '/fullchain.pem')
+                                        ->placeholder(fn (Get $get): string => '/etc/letsencrypt/live/' . str($get('fqdn'))->lower() . '/fullchain.pem')
                                         ->rule('regex:/^\/[^\s]+$/')
                                         ->requiredWith('daemon_config.api.ssl.key')
                                         ->dehydratedWhenHidden(),
                                     TextInput::make('daemon_config.api.ssl.key')
                                         ->label(trans('admin/node.wings_config.fields.api_ssl_key'))
                                         ->hintIcon(TablerIcon::QuestionMark, trans('admin/node.wings_config.field_help.api_ssl_key'))
-                                        ->placeholder(fn (Get $get) => '/etc/letsencrypt/live/' . str($get('fqdn'))->lower() . '/privkey.pem')
+                                        ->placeholder(fn (Get $get): string => '/etc/letsencrypt/live/' . str($get('fqdn'))->lower() . '/privkey.pem')
                                         ->rule('regex:/^\/[^\s]+$/')
                                         ->requiredWith('daemon_config.api.ssl.cert')
                                         ->dehydratedWhenHidden(),
@@ -906,7 +906,7 @@ class NodeResource extends Resource
                         ->label('/etc/pelican/config.yml')
                         ->grammar(Grammar::Yaml)
                         // The token is only hidden from those who may not change the node, a root admin sees it on the view page too.
-                        ->state(fn (Node $node) => $node->getYamlConfiguration(!user()?->can('update', $node)))
+                        ->state(fn (Node $node): string => $node->getYamlConfiguration(!user()?->can('update', $node)))
                         ->copyable()
                         ->disabled()
                         ->columnSpanFull(),
@@ -921,7 +921,7 @@ class NodeResource extends Resource
                                     ->modalHeading(trans('admin/node.auto_deploy'))
                                     ->icon(TablerIcon::Rocket)
                                     // The command carries an API key that reads every node's daemon token.
-                                    ->disabled(fn (NodeAutoDeployService $service) => !user() || !$service->isAvailableTo(user()))
+                                    ->disabled(fn (NodeAutoDeployService $service): bool => !user() || !$service->isAvailableTo(user()))
                                     ->tooltip(fn (Action $action) => $action->isDisabled() ? trans('admin/node.auto_unavailable') : null)
                                     ->modalSubmitAction(false)
                                     ->modalCancelAction(false)
@@ -955,7 +955,7 @@ class NodeResource extends Resource
                                     ->mountUsing(function (Schema $schema) {
                                         $schema->fill();
                                     })
-                                    ->hidden(fn (string $operation) => $operation === 'view'),
+                                    ->hidden(fn (string $operation): bool => $operation === 'view'),
                             ])->fullWidth(),
                             Actions::make([
                                 Action::make('exclude_resetKey')
@@ -985,7 +985,7 @@ class NodeResource extends Resource
                                         // token until it is reloaded, and the config preview renders it.
                                         $livewire->getRecord()->refresh();
                                     })
-                                    ->hidden(fn (string $operation) => $operation === 'view'),
+                                    ->hidden(fn (string $operation): bool => $operation === 'view'),
                             ])->fullWidth(),
                         ]),
                 ]),
@@ -993,7 +993,7 @@ class NodeResource extends Resource
             Tab::make('diagnostics')
                 ->label(trans('admin/node.tabs.diagnostics'))
                 ->icon(TablerIcon::HeartSearch)
-                ->hidden(fn (string $operation) => $operation === 'view')
+                ->hidden(fn (string $operation): bool => $operation === 'view')
                 ->schema([
                     Section::make('diag')
                         ->heading(trans('admin/node.tabs.diagnostics'))
@@ -1054,7 +1054,7 @@ class NodeResource extends Resource
                                         if ($response->failed()) {
                                             Notification::make()
                                                 ->title(trans('admin/node.diagnostics.upload_failed'))
-                                                ->body(fn () => $response->status() . ' - ' . $response->body())
+                                                ->body(fn (): string => $response->status() . ' - ' . $response->body())
                                                 ->danger()
                                                 ->send();
 
@@ -1105,7 +1105,7 @@ class NodeResource extends Resource
                                 ->label(trans('admin/node.diagnostics.include_endpoints'))
                                 ->hintIcon(TablerIcon::QuestionMark)->inline()
                                 ->hintIconTooltip(trans('admin/node.diagnostics.include_endpoints_hint'))
-                                ->formatStateUsing(fn () => 1)
+                                ->formatStateUsing(fn (): int => 1)
                                 ->required()
                                 ->boolean(),
                             ToggleButtons::make('include_logs')
@@ -1114,7 +1114,7 @@ class NodeResource extends Resource
                                 ->required()
                                 ->hintIcon(TablerIcon::QuestionMark)->inline()
                                 ->hintIconTooltip(trans('admin/node.diagnostics.include_logs_hint'))
-                                ->formatStateUsing(fn () => 1)
+                                ->formatStateUsing(fn (): int => 1)
                                 ->boolean(),
                             Slider::make('log_lines')
                                 ->label(trans('admin/node.diagnostics.log_lines'))
@@ -1128,7 +1128,7 @@ class NodeResource extends Resource
                                 ->range(minValue: 100, maxValue: 500)
                                 ->pips(PipsMode::Steps, density: 10)
                                 ->step(50)
-                                ->formatStateUsing(fn () => 200)
+                                ->formatStateUsing(fn (): int => 200)
                                 ->fillTrack(),
                             Hidden::make('pulled'),
                             Hidden::make('uploaded'),
@@ -1137,7 +1137,7 @@ class NodeResource extends Resource
                         ->hiddenLabel()
                         ->columnSpanFull()
                         ->rows(35)
-                        ->visible(fn (Get $get) => ($get('pulled') ?? false) || ($get('uploaded') ?? false)),
+                        ->visible(fn (Get $get): bool => ($get('pulled') ?? false) || ($get('uploaded') ?? false)),
                 ]),
         ];
     }

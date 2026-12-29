@@ -62,8 +62,8 @@ class ListLogs extends BaseListLogs
                 ViewLogAction::make()
                     ->icon(TablerIcon::FileDescription)->iconButton(),
                 DownloadAction::make()
-                    ->label(fn (array $record) => self::logActionLabel('download', $record['date'] ?? null))
-                    ->tooltip(fn (array $record) => self::logActionLabel('download', $record['date'] ?? null))
+                    ->label(fn (array $record): string => self::logActionLabel('download', $record['date'] ?? null))
+                    ->tooltip(fn (array $record): string => self::logActionLabel('download', $record['date'] ?? null))
                     ->icon(TablerIcon::FileDownload)->iconButton(),
                 Action::make('uploadLogs')
                     ->hiddenLabel()
@@ -136,8 +136,8 @@ class ListLogs extends BaseListLogs
                         }
                     }),
                 DeleteAction::make()
-                    ->label(fn (array $record) => self::logActionLabel('delete', $record['date'] ?? null))
-                    ->tooltip(fn (array $record) => self::logActionLabel('delete', $record['date'] ?? null))
+                    ->label(fn (array $record): string => self::logActionLabel('delete', $record['date'] ?? null))
+                    ->tooltip(fn (array $record): string => self::logActionLabel('delete', $record['date'] ?? null))
                     ->authorize(fn () => user()?->can('delete panelLog'))
                     ->icon(TablerIcon::Trash)->iconButton(),
             ]);

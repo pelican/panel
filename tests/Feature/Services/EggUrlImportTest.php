@@ -55,7 +55,7 @@ it('does not follow a redirect of an egg link to an internal address', function 
     expect(fn () => app(EggImporterService::class)->fromUrl('https://93.184.215.14/egg.json'))
         ->toThrow(InvalidFileUploadException::class, trans('admin/egg.import.invalid_url'));
 
-    Http::assertNotSent(fn ($request) => str_contains($request->url(), '127.0.0.1'));
+    Http::assertNotSent(fn ($request): bool => str_contains($request->url(), '127.0.0.1'));
 });
 
 it('does not check internal update links for egg updates', function () {
@@ -66,5 +66,5 @@ it('does not check internal update links for egg updates', function () {
         ->expectsOutputToContain("$egg->name: Error (" . trans('admin/egg.import.egg_host_not_allowed') . ')')
         ->assertSuccessful();
 
-    Http::assertNotSent(fn ($request) => str_contains($request->url(), '127.0.0.1'));
+    Http::assertNotSent(fn ($request): bool => str_contains($request->url(), '127.0.0.1'));
 });

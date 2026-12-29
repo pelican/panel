@@ -26,16 +26,16 @@ class ServerConfigExporterService
         $server->loadMissing(['egg', 'allocation', 'allocations', 'mounts']);
 
         $additional = $server->allocations
-            ->reject(fn (Allocation $allocation) => $allocation->id === $server->allocation_id)
+            ->reject(fn (Allocation $allocation): bool => $allocation->id === $server->allocation_id)
             ->sortBy('id')
-            ->map(fn (Allocation $allocation) => $this->allocation($allocation))
+            ->map(fn (Allocation $allocation): array => $this->allocation($allocation))
             ->values()
             ->all();
 
         // The variables relation joins on this server's id, so it cannot be eager loaded.
         $variables = $server->variables()->get()
             ->filter(fn (EggVariable $variable) => $variable->user_viewable)
-            ->mapWithKeys(fn (EggVariable $variable) => [
+            ->mapWithKeys(fn (EggVariable $variable): array => [
                 $variable->env_variable => $variable->server_value ?? $variable->default_value,
             ])
             ->all();

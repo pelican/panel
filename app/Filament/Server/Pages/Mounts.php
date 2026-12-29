@@ -72,10 +72,10 @@ class Mounts extends ServerFormPage
                         ->label(trans('server/mount.description'))
                         // Only sync mounts the user can see, so mounts attached by an admin stay attached
                         ->relationship('mounts', modifyQueryUsing: fn (Builder $query) => $query->whereIn('mounts.id', $allowedMounts->pluck('id')))
-                        ->options(fn () => $allowedMounts->mapWithKeys(fn (Mount $mount) => [$mount->id => $mount->name]))
-                        ->descriptions(fn () => $allowedMounts->mapWithKeys(fn (Mount $mount) => [$mount->id => new HtmlString(str("$mount->source -> $mount->target")->stripTags() . ($mount->description ? '<br>' . str($mount->description)->stripTags() : ''))]))
+                        ->options(fn () => $allowedMounts->mapWithKeys(fn (Mount $mount): array => [$mount->id => $mount->name]))
+                        ->descriptions(fn () => $allowedMounts->mapWithKeys(fn (Mount $mount): array => [$mount->id => new HtmlString(str("$mount->source -> $mount->target")->stripTags() . ($mount->description ? '<br>' . str($mount->description)->stripTags() : ''))]))
                         ->helperText(fn () => $allowedMounts->isEmpty() ? trans('server/mount.no_mounts') : null)
-                        ->disabled(fn (Server $server) => !user()?->can(SubuserPermission::MountUpdate, $server))
+                        ->disabled(fn (Server $server): bool => !user()?->can(SubuserPermission::MountUpdate, $server))
                         ->bulkToggleable()
                         ->live()
                         ->afterStateUpdated(function ($state) {

@@ -108,7 +108,7 @@ class EditFiles extends Page
                                 Notification::make()
                                     ->success()
                                     ->title(trans('server/file.actions.edit.notification'))
-                                    ->body(fn () => $this->path)
+                                    ->body(fn (): string => $this->path)
                                     ->send();
 
                                 $this->redirectToList();
@@ -128,7 +128,7 @@ class EditFiles extends Page
                                 Notification::make()
                                     ->success()
                                     ->title(trans('server/file.actions.edit.notification'))
-                                    ->body(fn () => $this->path)
+                                    ->body(fn (): string => $this->path)
                                     ->send();
                             }),
                         Action::make('fm_cancel')

@@ -312,7 +312,7 @@ it('downloads a wings backup from its node when restoring on another node', func
 
     $daemon = $this->mock(DaemonBackupRepository::class);
     $daemon->allows('setServer')->andReturnSelf();
-    $daemon->expects('restoreInto')->withArgs(fn ($uuid, $adapter, $source, $url) => $uuid === $backup->uuid && $adapter === 'wings' && $source === $old->uuid
+    $daemon->expects('restoreInto')->withArgs(fn ($uuid, $adapter, $source, $url): bool => $uuid === $backup->uuid && $adapter === 'wings' && $source === $old->uuid
         && str_starts_with($url, $old->node->getConnectionAddress() . '/download/backup?token='))
         ->andReturn(new Response(new PsrResponse(202)));
 
@@ -325,7 +325,7 @@ it('restores from a link using the restore identifier', function () {
 
     $daemon = $this->mock(DaemonBackupRepository::class);
     $daemon->allows('setServer')->andReturnSelf();
-    $daemon->expects('restoreInto')->withArgs(fn ($uuid, $adapter, $source, $url) => $adapter === 's3' && $source === null && $url === 'https://example.com/backup.tar.gz')
+    $daemon->expects('restoreInto')->withArgs(fn ($uuid, $adapter, $source, $url): bool => $adapter === 's3' && $source === null && $url === 'https://example.com/backup.tar.gz')
         ->andReturn(new Response(new PsrResponse(202)));
 
     $service = app(ServerRestoreService::class);
@@ -349,7 +349,7 @@ it('keeps reports of two restores of the same backup on one node apart', functio
     $daemon = $this->mock(DaemonBackupRepository::class);
     $daemon->allows('setServer')->andReturnSelf();
     $daemon->expects('restoreInto')->with($backup->uuid, 'wings', $old->uuid, null)->andReturn(new Response(new PsrResponse(202)));
-    $daemon->expects('restoreInto')->withArgs(fn ($uuid, $adapter, $source, $url) => $uuid !== $backup->uuid && $adapter === 's3' && $source === null
+    $daemon->expects('restoreInto')->withArgs(fn ($uuid, $adapter, $source, $url): bool => $uuid !== $backup->uuid && $adapter === 's3' && $source === null
         && str_starts_with($url, $old->node->getConnectionAddress() . '/download/backup?token='))
         ->andReturn(new Response(new PsrResponse(202)));
 
@@ -459,7 +459,7 @@ it('does not follow a redirect of a link to an internal address', function () {
 
     expect(app(BackupConfigResolver::class)->resolve(RestoreSource::url('https://93.184.215.14/backup.tar.gz')))->toBeNull();
 
-    Http::assertNotSent(fn ($request) => str_contains($request->url(), '10.0.0.5'));
+    Http::assertNotSent(fn ($request): bool => str_contains($request->url(), '10.0.0.5'));
 });
 
 it('gives up on a link that redirects to a location that is not a link', function () {

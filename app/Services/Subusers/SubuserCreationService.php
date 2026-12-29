@@ -52,7 +52,7 @@ class SubuserCreationService
 
             $cleanedPermissions = collect($permissions)
                 ->unique()
-                ->filter(fn ($permission) => $permission === SubuserPermission::WebsocketConnect->value || user()?->can($permission, $server))
+                ->filter(fn ($permission): bool => $permission === SubuserPermission::WebsocketConnect->value || user()?->can($permission, $server))
                 ->sort()
                 ->values()
                 ->all();

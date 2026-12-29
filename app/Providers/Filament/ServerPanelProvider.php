@@ -38,7 +38,7 @@ class ServerPanelProvider extends PanelProvider
             ->navigationItems([
                 NavigationItem::make(trans('server/console.open_in_admin'))
                     ->url(fn () => user()->can('update', Filament::getTenant()) ? EditServer::getUrl(['record' => Filament::getTenant()], panel: 'admin') : ViewServer::getUrl(['record' => Filament::getTenant()], panel: 'admin'))
-                    ->visible(fn () => user()?->canAccessPanel(Filament::getPanel('admin')) && user()->can('view', Filament::getTenant()))
+                    ->visible(fn (): bool => user()?->canAccessPanel(Filament::getPanel('admin')) && user()->can('view', Filament::getTenant()))
                     ->icon(TablerIcon::ArrowBack)
                     ->sort(99),
             ])

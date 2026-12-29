@@ -136,7 +136,7 @@ it('hides servers on nodes a restricted admin cannot access', function () {
 
     $role = Role::factory()->create(['name' => 'Node Admin', 'guard_name' => 'web']);
     $role->givePermissionTo(collect([RolePermissionModels::User, RolePermissionModels::Server])
-        ->flatMap(fn (RolePermissionModels $model) => [$model->viewAny(), $model->view(), $model->update()])
+        ->flatMap(fn (RolePermissionModels $model): array => [$model->viewAny(), $model->view(), $model->update()])
         ->map(fn (string $permission) => Permission::findOrCreate($permission, 'web')));
     $role->nodes()->sync([$visible->node_id]);
     [$admin] = generateTestAccount();
@@ -159,7 +159,7 @@ it('only suspends and unsuspends servers on nodes a restricted admin can access'
 
     $role = Role::factory()->create(['name' => 'Node Admin', 'guard_name' => 'web']);
     $role->givePermissionTo(collect([RolePermissionModels::User, RolePermissionModels::Server])
-        ->flatMap(fn (RolePermissionModels $model) => [$model->viewAny(), $model->view(), $model->update()])
+        ->flatMap(fn (RolePermissionModels $model): array => [$model->viewAny(), $model->view(), $model->update()])
         ->map(fn (string $permission) => Permission::findOrCreate($permission, 'web')));
     $role->nodes()->sync([$accessible->node_id]);
     [$admin] = generateTestAccount();

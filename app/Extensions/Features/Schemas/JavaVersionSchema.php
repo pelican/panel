@@ -56,8 +56,8 @@ class JavaVersionSchema implements FeatureSchemaInterface
                     ->label(trans('server/feature.java_version.select_version')),
                 Select::make('image')
                     ->label(trans('server/feature.java_version.docker_image'))
-                    ->disabled(fn () => !in_array($server->image, $server->egg->docker_images))
-                    ->options(fn () => collect($server->egg->docker_images)->mapWithKeys(fn ($key, $value) => [$key => $value]))
+                    ->disabled(fn (): bool => !in_array($server->image, $server->egg->docker_images))
+                    ->options(fn () => collect($server->egg->docker_images)->mapWithKeys(fn ($key, $value): array => [$key => $value]))
                     ->selectablePlaceholder(false)
                     ->default(fn () => $server->image)
                     ->notIn(fn () => $server->image)

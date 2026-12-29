@@ -38,7 +38,7 @@ class CaptchaService
     public function getActiveSchemas(): Collection
     {
         return collect($this->schemas)
-            ->filter(fn (CaptchaSchemaInterface $schema) => $schema->isEnabled());
+            ->filter(fn (CaptchaSchemaInterface $schema): bool => $schema->isEnabled());
     }
 
     public function getActiveSchema(): ?CaptchaSchemaInterface

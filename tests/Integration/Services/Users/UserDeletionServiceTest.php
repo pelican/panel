@@ -58,6 +58,6 @@ class UserDeletionServiceTest extends IntegrationTestCase
         $this->assertModelMissing($user);
 
         Bus::assertDispatchedTimes(RevokeSftpAccessJob::class);
-        Bus::assertDispatched(fn (RevokeSftpAccessJob $job) => $job->user === $user->uuid && $job->target->is($server1->node));
+        Bus::assertDispatched(fn (RevokeSftpAccessJob $job): bool => $job->user === $user->uuid && $job->target->is($server1->node));
     }
 }

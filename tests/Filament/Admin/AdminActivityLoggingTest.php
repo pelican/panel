@@ -83,7 +83,7 @@ it('logs nothing for a no-op save', function () {
         ->call('save')
         ->assertHasNoFormErrors();
 
-    Event::assertNotDispatched(ActivityLogged::class, fn (ActivityLogged $e) => $e->is('audit:mount.update'));
+    Event::assertNotDispatched(ActivityLogged::class, fn (ActivityLogged $e): bool => $e->is('audit:mount.update'));
 });
 
 it('logs an anonymous update outside any panel, such as the application API or console', function () {
@@ -102,7 +102,7 @@ it('logs nothing from the user-facing surfaces', function () {
     $mount = makeMount();
     $mount->update(['name' => 'Renamed Mount']);
 
-    Event::assertNotDispatched(ActivityLogged::class, fn (ActivityLogged $e) => $e->is('audit:mount.update'));
+    Event::assertNotDispatched(ActivityLogged::class, fn (ActivityLogged $e): bool => $e->is('audit:mount.update'));
 });
 
 it('logs nothing from daemon callbacks', function () {
@@ -112,7 +112,7 @@ it('logs nothing from daemon callbacks', function () {
     $mount = makeMount();
     $mount->update(['name' => 'Renamed Mount']);
 
-    Event::assertNotDispatched(ActivityLogged::class, fn (ActivityLogged $e) => $e->is('audit:mount.update'));
+    Event::assertNotDispatched(ActivityLogged::class, fn (ActivityLogged $e): bool => $e->is('audit:mount.update'));
 });
 
 it('masks hidden and encrypted attributes whatever they are named', function () {
@@ -130,7 +130,7 @@ it('logs nothing for a remember token rotation', function () {
     $user->setRememberToken(Str::random(60));
     $user->save();
 
-    Event::assertNotDispatched(ActivityLogged::class, fn (ActivityLogged $e) => $e->is('audit:user.update'));
+    Event::assertNotDispatched(ActivityLogged::class, fn (ActivityLogged $e): bool => $e->is('audit:user.update'));
 });
 
 it('logs mount delete', function () {

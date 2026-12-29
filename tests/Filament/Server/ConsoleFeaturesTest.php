@@ -134,7 +134,7 @@ it('does not run a feature popup that was open when the server got suspended', f
     }
 
     expect($server->refresh()->image)->toBe('java:17');
-    Http::assertNotSent(fn (Request $request) => isRestartRequest($request));
+    Http::assertNotSent(fn (Request $request): bool => isRestartRequest($request));
 });
 
 it('does not offer the gsl token popup when users can not edit the variable', function (bool $viewable, bool $editable) {
@@ -179,5 +179,5 @@ it('stores an editable gsl token and restarts the server', function () {
 
     expect($server->variables()->where('env_variable', 'STEAM_ACC')->first()->server_value)->toBe('new-token')
         ->and(ActivityLog::query()->where('event', 'server:startup.edit')->count())->toBe(1);
-    Http::assertSent(fn (Request $request) => isRestartRequest($request));
+    Http::assertSent(fn (Request $request): bool => isRestartRequest($request));
 });

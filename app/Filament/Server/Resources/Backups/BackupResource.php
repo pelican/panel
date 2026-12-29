@@ -118,7 +118,7 @@ class BackupResource extends Resource
 
         return $table
             // Wings reports a backup as done in the background, so keep checking while one runs.
-            ->poll(fn () => $server->backups()->whereNull('completed_at')->exists() ? '5s' : null)
+            ->poll(fn (): ?string => $server->backups()->whereNull('completed_at')->exists() ? '5s' : null)
             ->columns([
                 TextColumn::make('name')
                     ->label(trans('server/backup.actions.create.name'))
@@ -169,22 +169,22 @@ class BackupResource extends Resource
                                 ->success()
                                 ->send();
                         })
-                        ->visible(fn (Backup $backup) => $backup->status === BackupStatus::Successful),
+                        ->visible(fn (Backup $backup): bool => $backup->status === BackupStatus::Successful),
                     Action::make('exclude_lock')
                         ->iconSize(IconSize::Large)
-                        ->icon(fn (Backup $backup) => !$backup->is_locked ? TablerIcon::Lock : TablerIcon::LockOpen)
+                        ->icon(fn (Backup $backup): TablerIcon => !$backup->is_locked ? TablerIcon::Lock : TablerIcon::LockOpen)
                         ->authorize(fn () => user()?->can(SubuserPermission::BackupDelete, $server))
                         ->label(fn (Backup $backup) => !$backup->is_locked ? trans('server/backup.actions.lock.lock') : trans('server/backup.actions.lock.unlock'))
-                        ->action(fn (BackupController $backupController, Backup $backup, Request $request) => $backupController->toggleLock($request, $server, $backup))
-                        ->visible(fn (Backup $backup) => $backup->status === BackupStatus::Successful),
+                        ->action(fn (BackupController $backupController, Backup $backup, Request $request): array => $backupController->toggleLock($request, $server, $backup))
+                        ->visible(fn (Backup $backup): bool => $backup->status === BackupStatus::Successful),
                     Action::make('exclude_download')
                         ->label(trans('server/backup.actions.download'))
                         ->iconSize(IconSize::Large)
                         ->color('primary')
                         ->icon(TablerIcon::Download)
                         ->authorize(fn () => user()?->can(SubuserPermission::BackupDownload, $server))
-                        ->url(fn (DownloadLinkService $downloadLinkService, Backup $backup) => $downloadLinkService->handle($backup, user()), true)
-                        ->visible(fn (Backup $backup) => $backup->status === BackupStatus::Successful),
+                        ->url(fn (DownloadLinkService $downloadLinkService, Backup $backup): string => $downloadLinkService->handle($backup, user()), true)
+                        ->visible(fn (Backup $backup): bool => $backup->status === BackupStatus::Successful),
                     Action::make('exclude_restore')
                         ->label(trans('server/backup.actions.restore.title'))
                         ->iconSize(IconSize::Large)
@@ -262,7 +262,7 @@ class BackupResource extends Resource
                                 ->title(trans('server/backup.actions.restore.notification_started'))
                                 ->send();
                         })
-                        ->visible(fn (Backup $backup) => $backup->status === BackupStatus::Successful),
+                        ->visible(fn (Backup $backup): bool => $backup->status === BackupStatus::Successful),
                     Action::make('exclude_delete')
                         ->icon(TablerIcon::Trash)
                         ->color('danger')
@@ -270,7 +270,7 @@ class BackupResource extends Resource
                         ->authorize(fn () => user()?->can(SubuserPermission::BackupDelete, $server))
                         ->label(trans('filament-actions::delete.single.label'))
                         ->iconSize(IconSize::Large)
-                        ->disabled(fn (Backup $backup) => $backup->is_locked && $backup->status !== BackupStatus::Failed)
+                        ->disabled(fn (Backup $backup): bool => $backup->is_locked && $backup->status !== BackupStatus::Failed)
                         ->modalDescription(fn (Backup $backup) => trans('server/backup.actions.delete.description', ['backup' => $backup->name]))
                         ->modalSubmitActionLabel(trans('server/backup.actions.delete.title'))
                         ->successNotificationTitle(null)
@@ -300,7 +300,7 @@ class BackupResource extends Resource
                             // The backup count is shown in the sidebar.
                             $livewire->dispatch('refresh-sidebar');
                         })
-                        ->visible(fn (Backup $backup) => $backup->status !== BackupStatus::InProgress),
+                        ->visible(fn (Backup $backup): bool => $backup->status !== BackupStatus::InProgress),
                 ])->iconSize(IconSize::Large),
             ])
             ->toolbarActions([
@@ -308,8 +308,8 @@ class BackupResource extends Resource
                     ->authorize(fn () => user()?->can(SubuserPermission::BackupCreate, $server))
                     ->icon(TablerIcon::FileZip)
                     ->tooltip(fn () => $server->backups()->count() >= $server->backup_limit ? trans('server/backup.actions.create.limit') : trans('server/backup.actions.create.title'))
-                    ->disabled(fn () => $server->backups()->count() >= $server->backup_limit)
-                    ->color(fn () => $server->backups()->count() >= $server->backup_limit ? 'danger' : 'primary')
+                    ->disabled(fn (): bool => $server->backups()->count() >= $server->backup_limit)
+                    ->color(fn (): string => $server->backups()->count() >= $server->backup_limit ? 'danger' : 'primary')
                     ->createAnother(false)
                     ->hiddenLabel()
                     ->successNotificationTitle(null)

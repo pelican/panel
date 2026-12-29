@@ -26,13 +26,13 @@ class NodeVersionsCheck extends Check
         }
 
         $versions = $all
-            ->map(fn (Node $node) => $node->systemInformation())
-            ->reject(fn (array $info) => isset($info['exception']))
+            ->map(fn (Node $node): array => $node->systemInformation())
+            ->reject(fn (array $info): bool => isset($info['exception']))
             ->pluck('version')
             ->filter();
 
-        $incompatible = $versions->reject(fn (string $version) => $this->versionService->isCompatibleWings($version))->count();
-        $outdated = $versions->reject(fn (string $version) => $this->versionService->isLatestWings($version))->count();
+        $incompatible = $versions->reject(fn (string $version): bool => $this->versionService->isCompatibleWings($version))->count();
+        $outdated = $versions->reject(fn (string $version): bool => $this->versionService->isLatestWings($version))->count();
 
         $all = $all->count();
         $min = config('panel.wings.min_version');

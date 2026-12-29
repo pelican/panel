@@ -94,11 +94,11 @@ class ApiKeyResource extends Resource
                 // the start of the public identifier, enough to tell keys apart.
                 TextColumn::make('key')
                     ->label(trans('admin/apikey.table.key'))
-                    ->icon(fn () => user()?->isRootAdmin() ? TablerIcon::ClipboardText : null)
-                    ->state(fn (ApiKey $key) => user()?->isRootAdmin()
+                    ->icon(fn (): ?TablerIcon => user()?->isRootAdmin() ? TablerIcon::ClipboardText : null)
+                    ->state(fn (ApiKey $key): string => user()?->isRootAdmin()
                         ? $key->identifier . $key->token
                         : substr($key->identifier, 0, self::VISIBLE_KEY_LENGTH) . '…')
-                    ->copyable(fn () => user()?->isRootAdmin() ?? false),
+                    ->copyable(fn (): bool => user()?->isRootAdmin() ?? false),
                 TextColumn::make('memo')
                     ->label(trans('admin/apikey.table.description'))
                     ->wrap()
@@ -188,7 +188,7 @@ class ApiKeyResource extends Resource
                                 3 => 'danger',
                             ])
                             ->required()
-                            ->disableOptionWhen(fn (int $value) => !AdminAcl::canGrant(user(), $resource, $value))
+                            ->disableOptionWhen(fn (int $value): bool => !AdminAcl::canGrant(user(), $resource, $value))
                             ->columnSpan([
                                 'default' => 1,
                                 'sm' => 1,

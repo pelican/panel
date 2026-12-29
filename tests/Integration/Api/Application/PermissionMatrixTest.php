@@ -143,7 +143,7 @@ class PermissionMatrixTest extends IntegrationTestCase
         $webhook = [WebhookConfiguration::RESOURCE_NAME, RolePermissionModels::Webhook];
 
         // $needs is the role permission a panel session must hold to write, where roles are finer grained than keys.
-        $e = fn (string $method, string $path, array $res, int $level, array $body = [], array $needs = ['update']) => [$method, $path, $res[0], $level, $res[1], $body, $needs];
+        $e = fn (string $method, string $path, array $res, int $level, array $body = [], array $needs = ['update']): array => [$method, $path, $res[0], $level, $res[1], $body, $needs];
 
         return [
             $e('GET', '/users', $user, $r),
@@ -337,7 +337,7 @@ class PermissionMatrixTest extends IntegrationTestCase
                 if ($actor === 'session_admin_with_other_role_permissions') {
                     $prefixes = array_diff($prefixes, $needs);
                 }
-                $permissions = array_map(fn ($prefix) => "$prefix $model", array_values($prefixes));
+                $permissions = array_map(fn ($prefix): string => "$prefix $model", array_values($prefixes));
                 // Listing what a mount is attached to also needs read on the related model.
                 if (preg_match('#^/mounts/\{mount\}/(eggs|nodes|servers)$#', $path, $match)) {
                     $related = RolePermissionModels::from(rtrim($match[1], 's'));

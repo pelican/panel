@@ -163,7 +163,7 @@ class ImportEggAction extends Action
                                 ->grid($isMultiple ? 2 : null)
                                 ->reorderable(false)
                                 ->addable($isMultiple)
-                                ->deletable(fn (array $state) => count($state) > 1)
+                                ->deletable(fn (array $state): bool => count($state) > 1)
                                 ->schema([
                                     TextInput::make('url')
                                         ->default(fn (?Egg $egg) => $egg->update_url ?? '')
@@ -173,7 +173,7 @@ class ImportEggAction extends Action
                                         ->url()
                                         ->endsWith(['.json', '.yaml', '.yml'])
                                         // The Panel downloads the link, so it may not point at its own network unless allowed.
-                                        ->rule(fn (ExternalUrlFetcher $fetcher) => function (string $attribute, mixed $value, Closure $fail) use ($fetcher) {
+                                        ->rule(fn (ExternalUrlFetcher $fetcher): Closure => function (string $attribute, mixed $value, Closure $fail) use ($fetcher) {
                                             if (is_string($value) && $value !== '' && !$fetcher->isPublicUrl($value, config('panel.eggs.allowed_hosts', []))) {
                                                 $fail(trans('admin/egg.import.egg_host_not_allowed'));
                                             }

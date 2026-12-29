@@ -67,7 +67,7 @@ class ServerTransferBatchServiceTest extends IntegrationTestCase
         return $this->service()->create(
             $this->source,
             $this->target,
-            collect($servers)->mapWithKeys(fn (Server $server) => [$server->id => ['ip' => $ip, 'move_backups' => $moveBackups]])->all()
+            collect($servers)->mapWithKeys(fn (Server $server): array => [$server->id => ['ip' => $ip, 'move_backups' => $moveBackups]])->all()
         );
     }
 
@@ -238,7 +238,7 @@ class ServerTransferBatchServiceTest extends IntegrationTestCase
         $this->assertSame(trans('admin/node.transfer_batch.errors.port_taken', ['ip' => self::IP]), $item->error);
         $this->assertSame(0, ServerTransfer::query()->count());
         $this->assertSame($other->id, Allocation::query()->where('node_id', $this->target->id)->where('port', 25565)->sole()->server_id);
-        Http::assertNotSent(fn ($request) => str_ends_with($request->url(), '/transfer'));
+        Http::assertNotSent(fn ($request): bool => str_ends_with($request->url(), '/transfer'));
     }
 
     public function test_batch_is_refused_when_two_of_its_servers_need_the_same_port(): void
@@ -292,7 +292,7 @@ class ServerTransferBatchServiceTest extends IntegrationTestCase
         $this->assertSame(ItemStatus::Stopping, $item->status);
         $this->assertTrue($item->was_running);
         $this->assertSame(0, ServerTransfer::query()->count());
-        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/power') && $request['action'] === 'stop');
+        Http::assertSent(fn ($request): bool => str_ends_with($request->url(), '/power') && $request['action'] === 'stop');
 
         // Still running: keep waiting without starting the transfer.
         $this->assertTrue($this->service()->advance($batch));
@@ -306,7 +306,7 @@ class ServerTransferBatchServiceTest extends IntegrationTestCase
         $this->transferSucceeds($server);
         $this->service()->advance($batch);
 
-        Bus::assertDispatched(SendServerPowerAction::class, fn ($job) => $job->server->is($server) && $job->signal === 'start');
+        Bus::assertDispatched(SendServerPowerAction::class, fn ($job): bool => $job->server->is($server) && $job->signal === 'start');
     }
 
     public function test_server_is_left_alone_while_the_node_does_not_say_what_state_it_is_in(): void
@@ -402,7 +402,7 @@ class ServerTransferBatchServiceTest extends IntegrationTestCase
         $this->transferSucceeds($server);
         $this->service()->advance($batch);
 
-        Bus::assertDispatched(SendServerPowerAction::class, fn ($job) => $job->server->is($server) && $job->signal === 'start');
+        Bus::assertDispatched(SendServerPowerAction::class, fn ($job): bool => $job->server->is($server) && $job->signal === 'start');
     }
 
     public function test_server_that_never_stops_fails_without_transferring(): void
@@ -438,7 +438,7 @@ class ServerTransferBatchServiceTest extends IntegrationTestCase
     public function test_unreachable_node_keeps_the_server_queued_and_leaves_nothing_behind(): void
     {
         Http::fake([
-            '*/transfer' => fn () => throw new ConnectionException('down'),
+            '*/transfer' => fn (): never => throw new ConnectionException('down'),
             '*/api/system' => $this->systemInformation(),
             '*' => Http::response(['state' => 'offline']),
         ]);
@@ -495,7 +495,7 @@ class ServerTransferBatchServiceTest extends IntegrationTestCase
 
         $this->service()->advance($batch);
 
-        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/transfer') && $request['backups'] === [$local->uuid]);
+        Http::assertSent(fn ($request): bool => str_ends_with($request->url(), '/transfer') && $request['backups'] === [$local->uuid]);
 
         $this->transferSucceeds($server);
         $this->service()->advance($batch);
@@ -513,7 +513,7 @@ class ServerTransferBatchServiceTest extends IntegrationTestCase
 
         $this->service()->advance($batch);
 
-        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/transfer') && $request['backups'] === []);
+        Http::assertSent(fn ($request): bool => str_ends_with($request->url(), '/transfer') && $request['backups'] === []);
         $this->assertModelExists($local);
 
         $this->transferSucceeds($server);
@@ -607,7 +607,7 @@ class ServerTransferBatchServiceTest extends IntegrationTestCase
         $this->assertFalse($this->service()->advance($batch));
         $this->assertFalse($this->service()->advance($batch));
 
-        Http::assertNotSent(fn ($request) => str_ends_with($request->url(), '/power'));
+        Http::assertNotSent(fn ($request): bool => str_ends_with($request->url(), '/power'));
         $this->assertSame(0, ServerTransfer::query()->count());
         $this->assertSame(BatchStatus::Running, $batch->refresh()->status);
         $this->assertSame(ItemStatus::Queued, $item->refresh()->status);

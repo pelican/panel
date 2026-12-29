@@ -39,7 +39,7 @@ class RegularSchema extends BaseSchema
             KeyValue::make('headers')
                 ->label(trans('admin/webhook.headers'))
                 ->columnSpanFull()
-                ->default(fn () => self::DEFAULT_HEADERS)
+                ->default(fn (): array => self::DEFAULT_HEADERS)
                 ->hintAction(
                     Action::make('reset_headers')
                         ->hiddenLabel()

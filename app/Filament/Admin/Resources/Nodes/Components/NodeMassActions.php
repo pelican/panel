@@ -18,7 +18,7 @@ class NodeMassActions
         return Tab::make('mass_actions')
             ->label(trans('admin/node.tabs.mass_actions'))
             ->icon(TablerIcon::ArrowsExchange)
-            ->hidden(fn (string $operation) => $operation === 'view' || !user()?->can('update server'))
+            ->hidden(fn (string $operation): bool => $operation === 'view' || !user()?->can('update server'))
             ->schema([
                 Section::make(trans('admin/node.tabs.mass_actions'))
                     ->description(trans('admin/node.mass_actions.help'))

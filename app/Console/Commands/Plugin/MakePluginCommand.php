@@ -59,7 +59,7 @@ class MakePluginCommand extends Command
 
         $description = $this->option('description') ?? $this->ask('Description (can be empty)');
 
-        $category = $this->option('category') ?? $this->choice('Category', collect(PluginCategory::cases())->mapWithKeys(fn (PluginCategory $category) => [$category->value => $category->getLabel()])->toArray(), PluginCategory::Plugin->value);
+        $category = $this->option('category') ?? $this->choice('Category', collect(PluginCategory::cases())->mapWithKeys(fn (PluginCategory $category): array => [$category->value => $category->getLabel()])->toArray(), PluginCategory::Plugin->value);
         $category = PluginCategory::tryFrom($category);
 
         if (is_null($category)) {

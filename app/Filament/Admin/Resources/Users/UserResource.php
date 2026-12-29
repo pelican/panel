@@ -129,7 +129,7 @@ class UserResource extends Resource
                 IconColumn::make('mfa_email_enabled')
                     ->label(trans('profile.tabs.2fa'))
                     ->visibleFrom('lg')
-                    ->icon(fn (User $user) => filled($user->mfa_app_secret) ? TablerIcon::Qrcode : ($user->mfa_email_enabled ? TablerIcon::Mail : TablerIcon::LockOpenOff))
+                    ->icon(fn (User $user): TablerIcon => filled($user->mfa_app_secret) ? TablerIcon::Qrcode : ($user->mfa_email_enabled ? TablerIcon::Mail : TablerIcon::LockOpenOff))
                     ->tooltip(fn (User $user) => filled($user->mfa_app_secret) ? trans('profile.mfa.app') : ($user->mfa_email_enabled ? trans('profile.mfa.email') : trans('profile.mfa.none'))),
                 TextColumn::make('roles.name')
                     ->label(trans('admin/user.roles'))
@@ -156,7 +156,7 @@ class UserResource extends Resource
                     ->hiddenLabel()
                     ->icon(TablerIcon::UserPlus),
             ])
-            ->checkIfRecordIsSelectableUsing(fn (User $user) => user()?->id !== $user->id && !$user->servers_count && user()?->can('delete', $user));
+            ->checkIfRecordIsSelectableUsing(fn (User $user): bool => user()?->id !== $user->id && !$user->servers_count && user()?->can('delete', $user));
     }
 
     public static function defaultForm(Schema $schema): Schema
@@ -211,12 +211,12 @@ class UserResource extends Resource
                             'md' => 1,
                             'lg' => 1,
                         ])
-                        ->hintIcon(fn ($operation) => $operation === 'create' ? TablerIcon::QuestionMark : null, fn ($operation) => $operation === 'create' ? trans('admin/user.password_help') : null)
+                        ->hintIcon(fn ($operation): ?TablerIcon => $operation === 'create' ? TablerIcon::QuestionMark : null, fn ($operation) => $operation === 'create' ? trans('admin/user.password_help') : null)
                         ->password()
                         ->hintAction(
                             Action::make('hint_password_reset')
                                 ->label(trans('admin/user.password_reset'))
-                                ->hidden(fn (string $operation) => $operation === 'create' || config('mail.default', 'log') === 'log')
+                                ->hidden(fn (string $operation): bool => $operation === 'create' || config('mail.default', 'log') === 'log')
                                 ->icon(TablerIcon::Send)
                                 ->action(function (User $user) {
                                     $status = Password::broker(Filament::getPanel('app')->getAuthPasswordBroker())->sendResetLink([
@@ -273,7 +273,7 @@ class UserResource extends Resource
                                 ->prefixIcon(TablerIcon::ClockPin)
                                 ->default(fn () => config('app.timezone', 'UTC'))
                                 ->selectablePlaceholder(false)
-                                ->options(fn () => collect(DateTimeZone::listIdentifiers())->mapWithKeys(fn ($tz) => [$tz => $tz]))
+                                ->options(fn () => collect(DateTimeZone::listIdentifiers())->mapWithKeys(fn ($tz): array => [$tz => $tz]))
                                 ->searchable(),
                             Select::make('language')
                                 ->label(trans('profile.language'))
@@ -283,7 +283,7 @@ class UserResource extends Resource
                                 ->default('en')
                                 ->searchable()
                                 ->selectablePlaceholder(false)
-                                ->options(fn (LanguageService $languageService) => $languageService->getAvailableLanguages()),
+                                ->options(fn (LanguageService $languageService): array => $languageService->getAvailableLanguages()),
                             FileUpload::make('avatar')
                                 ->visible(fn (?User $user, FileUpload $fileUpload) => $user ? $fileUpload->getDisk()->exists($fileUpload->getDirectory() . '/' . $user->id . '.png') : false)
                                 ->columnSpanFull()
@@ -291,8 +291,8 @@ class UserResource extends Resource
                                 ->acceptedFileTypes(['image/png'])
                                 ->directory('avatars')
                                 ->disk('public')
-                                ->getUploadedFileNameForStorageUsing(fn (User $user) => $user->id . '.png')
-                                ->preventFilePathTampering(allowFilePathUsing: fn (FileUpload $fileUpload, string $file, ?User $user) => $user && $file === $fileUpload->getDirectory() . '/' . $user->id . '.png')
+                                ->getUploadedFileNameForStorageUsing(fn (User $user): string => $user->id . '.png')
+                                ->preventFilePathTampering(allowFilePathUsing: fn (FileUpload $fileUpload, string $file, ?User $user): bool => $user && $file === $fileUpload->getDirectory() . '/' . $user->id . '.png')
                                 ->formatStateUsing(function (FileUpload $fileUpload, ?User $user) {
                                     if (!$user) {
                                         return null;
@@ -319,7 +319,7 @@ class UserResource extends Resource
                         ]),
                     Section::make(trans('profile.tabs.oauth'))
                         ->key('oauth', isInheritable: false)
-                        ->visible(fn (?User $user) => $user)
+                        ->visible(fn (?User $user): ?User => $user)
                         ->collapsible()
                         ->columnSpanFull()
                         ->schema(function (OAuthService $oauthService, ?User $user) {
@@ -345,7 +345,7 @@ class UserResource extends Resource
                                     ->icon(TablerIcon::Unlink)
                                     ->requiresConfirmation()
                                     ->color($color)
-                                    ->disabled(fn () => !user()?->can('update', $user))
+                                    ->disabled(fn (): bool => !user()?->can('update', $user))
                                     ->action(function ($livewire) use ($oauthService, $user, $name, $schema) {
                                         $oauthService->unlinkUser($user, $schema);
                                         $livewire->form->fill($user->attributesToArray());
@@ -372,11 +372,11 @@ class UserResource extends Resource
                 ->icon(TablerIcon::UsersGroup)
                 ->schema([
                     CheckboxList::make('roles')
-                        ->hidden(fn (?User $user) => $user && $user->isRootAdmin())
+                        ->hidden(fn (?User $user): bool => $user && $user->isRootAdmin())
                         ->relationship('roles', 'name', fn (Builder $query) => $query->whereNot('id', Role::getRootAdmin()->id))
-                        ->disableOptionWhen(fn ($value) => !user()?->isRootAdmin() && !user()?->holdsPermissionsOf(Role::whereKey($value)->get()))
+                        ->disableOptionWhen(fn ($value): bool => !user()?->isRootAdmin() && !user()?->holdsPermissionsOf(Role::whereKey($value)->get()))
                         // Checks the roles together, since leaving one out can lift a node limit
-                        ->rule(fn () => function (string $attribute, mixed $value, Closure $fail) {
+                        ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail) {
                             if (!user()?->canGrantRoles(Role::whereKey($value)->get())) {
                                 $fail(trans('admin/user.roles_exceed_own_access'));
                             }
@@ -387,7 +387,7 @@ class UserResource extends Resource
                         ->columnSpanFull()
                         ->bulkToggleable(false),
                     CheckboxList::make('root_admin_role')
-                        ->visible(fn (?User $user) => $user && $user->isRootAdmin())
+                        ->visible(fn (?User $user): bool => $user && $user->isRootAdmin())
                         ->disabled()
                         ->options([
                             'root_admin' => Role::ROOT_ADMIN,
@@ -395,13 +395,13 @@ class UserResource extends Resource
                         ->descriptions([
                             'root_admin' => trans('admin/role.root_admin', ['role' => Role::ROOT_ADMIN]),
                         ])
-                        ->formatStateUsing(fn () => ['root_admin'])
+                        ->formatStateUsing(fn (): array => ['root_admin'])
                         ->dehydrated(false)
                         ->label(trans('admin/user.admin_roles'))
                         ->columnSpanFull(),
                 ]),
             Tab::make('keys')
-                ->visible(fn (?User $user) => $user)
+                ->visible(fn (?User $user): ?User => $user)
                 ->label(trans('profile.tabs.keys'))
                 ->icon(TablerIcon::Key)
                 ->schema([
@@ -487,10 +487,10 @@ class UserResource extends Resource
                                         $component->callAfterStateUpdated();
                                     });
                                 })
-                                ->schema(fn () => [
+                                ->schema(fn (): array => [
                                     TextEntry::make('fingerprint')
                                         ->hiddenLabel()
-                                        ->state(fn (UserSSHKey $key) => "SHA256:{$key->fingerprint}"),
+                                        ->state(fn (UserSSHKey $key): string => "SHA256:{$key->fingerprint}"),
                                 ])
                                 ->visible(fn (?User $user) => $user?->sshKeys()->exists() ?? false),
 
@@ -501,7 +501,7 @@ class UserResource extends Resource
                         ]),
                 ]),
             Tab::make('activity')
-                ->visible(fn (?User $user) => $user)
+                ->visible(fn (?User $user): ?User => $user)
                 ->disabledOn('create')
                 ->label(trans('profile.tabs.activity'))
                 ->icon(TablerIcon::History)

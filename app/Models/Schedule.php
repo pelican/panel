@@ -138,7 +138,7 @@ class Schedule extends Model implements Validatable
     protected function status(): Attribute
     {
         return Attribute::make(
-            get: fn () => !$this->is_active ? ScheduleStatus::Inactive : ($this->is_processing ? ScheduleStatus::Processing : ScheduleStatus::Active),
+            get: fn (): ScheduleStatus => !$this->is_active ? ScheduleStatus::Inactive : ($this->is_processing ? ScheduleStatus::Processing : ScheduleStatus::Active),
         );
     }
 

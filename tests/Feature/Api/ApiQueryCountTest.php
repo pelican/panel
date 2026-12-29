@@ -136,6 +136,6 @@ it('does not eager load includes the key cannot read', function () {
     $queries = collect(DB::getQueryLog())->pluck('query');
     DB::disableQueryLog();
 
-    expect($queries->filter(fn (string $sql) => preg_match('/from ["`]servers["`]/', $sql)))->toBeEmpty()
+    expect($queries->filter(fn (string $sql): int|false => preg_match('/from ["`]servers["`]/', $sql)))->toBeEmpty()
         ->and(collect($response->json('data'))->pluck('attributes.relationships.servers.object')->unique()->all())->toBe(['null_resource']);
 });

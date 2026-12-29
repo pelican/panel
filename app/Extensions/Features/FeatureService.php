@@ -45,7 +45,7 @@ class FeatureService
     public function getMappings(?array $features = []): array
     {
         return collect($this->getActiveSchemas($features))
-            ->mapWithKeys(fn (FeatureSchemaInterface $schema) => [
+            ->mapWithKeys(fn (FeatureSchemaInterface $schema): array => [
                 $schema->getId() => $schema->getListeners(),
             ])->all();
     }

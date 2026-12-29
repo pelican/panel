@@ -191,8 +191,8 @@ class ActivityLog extends Model implements HasIcon, HasLabel
         // Activity logs are append-only. Pruning still works because MassPrunable
         // deletes through the query builder and never fires these model events;
         // switching to the non-mass Prunable trait would break it.
-        static::updating(fn () => throw new LogicException('Activity logs are append-only and cannot be updated.'));
-        static::deleting(fn () => throw new LogicException('Activity logs are append-only and cannot be deleted.'));
+        static::updating(fn (): never => throw new LogicException('Activity logs are append-only and cannot be updated.'));
+        static::deleting(fn (): never => throw new LogicException('Activity logs are append-only and cannot be deleted.'));
     }
 
     public function getIcon(): BackedEnum
@@ -261,7 +261,7 @@ class ActivityLog extends Model implements HasIcon, HasLabel
         return [
             'timestamp' => $data['timestamp'] ?? null,
             'properties' => collect(Arr::dot($data['properties'] ?? []))
-                ->reject(fn ($value, $key) => $key === 'ip' && !$canSeeIps)
+                ->reject(fn ($value, $key): bool => $key === 'ip' && !$canSeeIps)
                 ->map(fn ($value) => is_bool($value) || is_null($value) ? var_export($value, true) : $value)
                 ->all(),
         ];

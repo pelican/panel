@@ -256,7 +256,7 @@ class Plugin extends Model implements HasPluginSettings
      */
     public function isCompatible(?string $panelVersion = null): bool
     {
-        $currentPanelVersion = $panelVersion ?? App::call(fn (SoftwareVersionService $service) => $service->currentComparableVersion());
+        $currentPanelVersion = $panelVersion ?? App::call(fn (SoftwareVersionService $service): ?string => $service->currentComparableVersion());
 
         if (!$this->panel_version || $currentPanelVersion === null) {
             return true;
@@ -356,7 +356,7 @@ class Plugin extends Model implements HasPluginSettings
     /** @return null|array{version: string, download_url: string, sha256?: string} */
     private function getUpdateEntry(): ?array
     {
-        $panelVersion = App::call(fn (SoftwareVersionService $service) => $service->currentComparableVersion());
+        $panelVersion = App::call(fn (SoftwareVersionService $service): ?string => $service->currentComparableVersion());
 
         if ($panelVersion === null) {
             return null;
@@ -480,7 +480,7 @@ class Plugin extends Model implements HasPluginSettings
             return [];
         }
 
-        return array_map(fn ($provider) => $this->namespace . '\\Providers\\' . str($provider->getRelativePathname())->remove('.php', false), File::allFiles($path));
+        return array_map(fn ($provider): string => $this->namespace . '\\Providers\\' . str($provider->getRelativePathname())->remove('.php', false), File::allFiles($path));
     }
 
     /** @return string[] */
@@ -492,7 +492,7 @@ class Plugin extends Model implements HasPluginSettings
             return [];
         }
 
-        return array_map(fn ($provider) => $this->namespace . '\\Console\\Commands\\' . str($provider->getRelativePathname())->remove('.php', false), File::allFiles($path));
+        return array_map(fn ($provider): string => $this->namespace . '\\Console\\Commands\\' . str($provider->getRelativePathname())->remove('.php', false), File::allFiles($path));
     }
 
     public function getSeeder(): ?string

@@ -60,7 +60,7 @@ class UpdateNodeAllocations extends Action
                     ->live(),
                 Select::make('new_ip')
                     ->label(trans('admin/node.new_ip'))
-                    ->options(fn () => array_combine($node->ipAddresses(), $node->ipAddresses()) ?: [])
+                    ->options(fn (): array => array_combine($node->ipAddresses(), $node->ipAddresses()) ?: [])
                     ->required()
                     ->different('old_ip'),
             ];

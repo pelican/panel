@@ -104,11 +104,11 @@ class Handler extends ExceptionHandler
             $ex = $this->generateCleanedExceptionStack($ex);
         });
 
-        $this->renderable(fn (AuthenticatorResponseVerificationException $ex, Request $request) => $this->invalidPasskey($ex, $request));
+        $this->renderable(fn (AuthenticatorResponseVerificationException $ex, Request $request): ?JsonResponse => $this->invalidPasskey($ex, $request));
 
         $this->reportable(fn (Throwable $ex) => $this->container->make(PluginService::class)->handlePluginCrash($ex));
 
-        $this->renderable(fn (Throwable $ex, Request $request) => $this->crashedPlugin($ex, $request));
+        $this->renderable(fn (Throwable $ex, Request $request): ?Response => $this->crashedPlugin($ex, $request));
     }
 
     /**

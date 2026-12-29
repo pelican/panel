@@ -53,28 +53,28 @@ class CacheStep
                     ->label(trans('installer.cache.fields.host'))
                     ->placeholder('127.0.0.1')
                     ->hintIcon(TablerIcon::QuestionMark, trans('installer.cache.fields.host_help'))
-                    ->required(fn (Get $get) => $get('env_cache.CACHE_STORE') === 'redis')
+                    ->required(fn (Get $get): bool => $get('env_cache.CACHE_STORE') === 'redis')
                     ->default(fn (Get $get) => $get('env_cache.CACHE_STORE') === 'redis' ? config('database.redis.default.host') : null)
-                    ->visible(fn (Get $get) => $get('env_cache.CACHE_STORE') === 'redis'),
+                    ->visible(fn (Get $get): bool => $get('env_cache.CACHE_STORE') === 'redis'),
                 TextInput::make('env_cache.REDIS_PORT')
                     ->label(trans('installer.cache.fields.port'))
                     ->placeholder('6379')
                     ->hintIcon(TablerIcon::QuestionMark, trans('installer.cache.fields.port_help'))
-                    ->required(fn (Get $get) => $get('env_cache.CACHE_STORE') === 'redis')
+                    ->required(fn (Get $get): bool => $get('env_cache.CACHE_STORE') === 'redis')
                     ->default(fn (Get $get) => $get('env_cache.CACHE_STORE') === 'redis' ? config('database.redis.default.port') : null)
-                    ->visible(fn (Get $get) => $get('env_cache.CACHE_STORE') === 'redis'),
+                    ->visible(fn (Get $get): bool => $get('env_cache.CACHE_STORE') === 'redis'),
                 TextInput::make('env_cache.REDIS_USERNAME')
                     ->label(trans('installer.cache.fields.username'))
                     ->hintIcon(TablerIcon::QuestionMark, trans('installer.cache.fields.username_help'))
                     ->default(fn (Get $get) => $get('env_cache.CACHE_STORE') === 'redis' ? config('database.redis.default.username') : null)
-                    ->visible(fn (Get $get) => $get('env_cache.CACHE_STORE') === 'redis'),
+                    ->visible(fn (Get $get): bool => $get('env_cache.CACHE_STORE') === 'redis'),
                 TextInput::make('env_cache.REDIS_PASSWORD')
                     ->label(trans('installer.cache.fields.password'))
                     ->hintIcon(TablerIcon::QuestionMark, trans('installer.cache.fields.password_help'))
                     ->password()
                     ->revealable()
                     ->default(fn (Get $get) => $get('env_cache.CACHE_STORE') === 'redis' ? config('database.redis.default.password') : null)
-                    ->visible(fn (Get $get) => $get('env_cache.CACHE_STORE') === 'redis'),
+                    ->visible(fn (Get $get): bool => $get('env_cache.CACHE_STORE') === 'redis'),
             ])
             ->afterValidation(function (Get $get, Application $app) use ($installer) {
                 $driver = $get('env_cache.CACHE_STORE');

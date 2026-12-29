@@ -25,7 +25,7 @@ class ServerFactory extends Factory
     {
         $node ??= Node::factory()->create();
 
-        return $this->state(fn () => [
+        return $this->state(fn (): array => [
             'node_id' => $node->id,
             'allocation_id' => Allocation::factory([
                 'node_id' => $node->id,

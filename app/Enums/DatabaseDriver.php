@@ -56,7 +56,7 @@ enum DatabaseDriver: string implements HasLabel
     public static function options(bool $recommendSQLite = false): array
     {
         return collect(self::cases())
-            ->mapWithKeys(fn (self $driver) => [
+            ->mapWithKeys(fn (self $driver): array => [
                 $driver->value => $driver->getLabel()
                     . ($recommendSQLite && $driver === self::SQLite ? ' (recommended)' : ''),
             ])

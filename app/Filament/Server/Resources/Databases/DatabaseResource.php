@@ -86,7 +86,7 @@ class DatabaseResource extends Resource
             ->components([
                 TextInput::make('host')
                     ->label(trans('server/database.host'))
-                    ->formatStateUsing(fn (Database $database) => $database->address())
+                    ->formatStateUsing(fn (Database $database): string => $database->address())
                     ->copyable(),
                 TextInput::make('database')
                     ->label(trans('server/database.database'))
@@ -97,7 +97,7 @@ class DatabaseResource extends Resource
                 TextInput::make('password')
                     ->label(trans('server/database.password'))
                     ->password()->revealable()
-                    ->hidden(fn () => !$canViewPassword)
+                    ->hidden(fn (): bool => !$canViewPassword)
                     ->hintAction(
                         RotateDatabasePasswordAction::make()
                             ->authorize(fn () => user()?->can(SubuserPermission::DatabaseUpdate, $server))
@@ -112,7 +112,7 @@ class DatabaseResource extends Resource
                 TextInput::make('jdbc')
                     ->label(trans('server/database.jdbc'))
                     ->password()->revealable()
-                    ->hidden(fn () => !$canViewPassword)
+                    ->hidden(fn (): bool => !$canViewPassword)
                     ->copyable()
                     ->columnSpanFull()
                     ->formatStateUsing(fn (Database $database) => $canViewPassword ? $database->jdbc : null),
@@ -133,7 +133,7 @@ class DatabaseResource extends Resource
                 TextColumn::make('host')
 
                     ->label(trans('server/database.host'))
-                    ->state(fn (Database $database) => $database->address())
+                    ->state(fn (Database $database): string => $database->address())
                     ->badge(),
                 TextColumn::make('database')
                     ->label(trans('server/database.database')),
@@ -174,10 +174,10 @@ class DatabaseResource extends Resource
             ->toolbarActions([
                 CreateAction::make('new')
                     ->hiddenLabel()
-                    ->icon(fn () => $server->databases()->count() >= $server->database_limit ? TablerIcon::DatabaseX : TablerIcon::DatabasePlus)
+                    ->icon(fn (): TablerIcon => $server->databases()->count() >= $server->database_limit ? TablerIcon::DatabaseX : TablerIcon::DatabasePlus)
                     ->tooltip(fn () => $server->databases()->count() >= $server->database_limit ? trans('server/database.limit') : trans('server/database.create_database'))
-                    ->disabled(fn () => $server->databases()->count() >= $server->database_limit)
-                    ->color(fn () => $server->databases()->count() >= $server->database_limit ? 'danger' : 'primary')
+                    ->disabled(fn (): bool => $server->databases()->count() >= $server->database_limit)
+                    ->color(fn (): string => $server->databases()->count() >= $server->database_limit ? 'danger' : 'primary')
                     ->createAnother(false)
                     ->successNotificationTitle(null)
                     ->schema([
@@ -189,7 +189,7 @@ class DatabaseResource extends Resource
                                     ->columnSpan(2)
                                     ->required()
                                     ->placeholder(trans('server/database.database_host_select'))
-                                    ->options(fn () => $server->node->databaseHosts->mapWithKeys(fn (DatabaseHost $databaseHost) => [$databaseHost->id => $databaseHost->name]))
+                                    ->options(fn () => $server->node->databaseHosts->mapWithKeys(fn (DatabaseHost $databaseHost): array => [$databaseHost->id => $databaseHost->name]))
                                     // Nothing to choose with a single host.
                                     ->default(fn () => $server->node->databaseHosts->count() === 1 ? $server->node->databaseHosts->first()->id : null),
                                 // The same rules as the client API: these values end up in statements run on the database host.

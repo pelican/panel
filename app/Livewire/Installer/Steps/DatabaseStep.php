@@ -58,7 +58,7 @@ class DatabaseStep
                     }),
                 TextInput::make('env_database.DB_DATABASE')
                     ->label(fn (Get $get) => $get('env_database.DB_CONNECTION') === DatabaseDriver::SQLite->value ? trans('installer.database.fields.path') : trans('installer.database.fields.name'))
-                    ->placeholder(fn (Get $get) => $get('env_database.DB_CONNECTION') === DatabaseDriver::SQLite->value ? 'database.sqlite' : 'panel')
+                    ->placeholder(fn (Get $get): string => $get('env_database.DB_CONNECTION') === DatabaseDriver::SQLite->value ? 'database.sqlite' : 'panel')
                     ->hintIcon(TablerIcon::QuestionMark, fn (Get $get) => $get('env_database.DB_CONNECTION') === DatabaseDriver::SQLite->value ? trans('installer.database.fields.path_help') : trans('installer.database.fields.name_help'))
                     ->required()
                     ->default(fn (Get $get) => self::getConnectionDefault($get, 'database', 'panel')),
@@ -66,9 +66,9 @@ class DatabaseStep
                     ->label(trans('installer.database.fields.host'))
                     ->placeholder('127.0.0.1')
                     ->hintIcon(TablerIcon::QuestionMark, trans('installer.database.fields.host_help'))
-                    ->required(fn (Get $get) => $get('env_database.DB_CONNECTION') !== 'sqlite')
+                    ->required(fn (Get $get): bool => $get('env_database.DB_CONNECTION') !== 'sqlite')
                     ->default(fn (Get $get) => self::getConnectionDefault($get, 'host', '127.0.0.1'))
-                    ->hidden(fn (Get $get) => $get('env_database.DB_CONNECTION') === 'sqlite'),
+                    ->hidden(fn (Get $get): bool => $get('env_database.DB_CONNECTION') === 'sqlite'),
                 TextInput::make('env_database.DB_PORT')
                     ->label(trans('installer.database.fields.port'))
                     ->placeholder('3306')
@@ -76,26 +76,26 @@ class DatabaseStep
                     ->numeric()
                     ->minValue(1)
                     ->maxValue(65535)
-                    ->required(fn (Get $get) => $get('env_database.DB_CONNECTION') !== 'sqlite')
+                    ->required(fn (Get $get): bool => $get('env_database.DB_CONNECTION') !== 'sqlite')
                     ->default(fn (Get $get) => self::getConnectionDefault(
                         $get,
                         'port',
                         $get('env_database.DB_CONNECTION') === 'pgsql' ? '5432' : '3306',
                     ))
-                    ->hidden(fn (Get $get) => $get('env_database.DB_CONNECTION') === 'sqlite'),
+                    ->hidden(fn (Get $get): bool => $get('env_database.DB_CONNECTION') === 'sqlite'),
                 TextInput::make('env_database.DB_USERNAME')
                     ->label(trans('installer.database.fields.username'))
                     ->placeholder('pelican')
                     ->hintIcon(TablerIcon::QuestionMark, trans('installer.database.fields.username_help'))
-                    ->required(fn (Get $get) => $get('env_database.DB_CONNECTION') !== 'sqlite')
+                    ->required(fn (Get $get): bool => $get('env_database.DB_CONNECTION') !== 'sqlite')
                     ->default(fn (Get $get) => self::getConnectionDefault($get, 'username', 'pelican'))
-                    ->hidden(fn (Get $get) => $get('env_database.DB_CONNECTION') === 'sqlite'),
+                    ->hidden(fn (Get $get): bool => $get('env_database.DB_CONNECTION') === 'sqlite'),
                 TextInput::make('env_database.DB_PASSWORD')
                     ->label(trans('installer.database.fields.password'))
                     ->hintIcon(TablerIcon::QuestionMark, trans('installer.database.fields.password_help'))
                     ->password()
                     ->revealable()
-                    ->hidden(fn (Get $get) => $get('env_database.DB_CONNECTION') === DatabaseDriver::SQLite->value),
+                    ->hidden(fn (Get $get): bool => $get('env_database.DB_CONNECTION') === DatabaseDriver::SQLite->value),
             ])
             ->afterValidation(function (Get $get) use ($installer) {
                 $health = app(InstallationHealthService::class); // @phpstan-ignore myCustomRules.forbiddenGlobalFunctions

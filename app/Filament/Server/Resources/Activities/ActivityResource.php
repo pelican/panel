@@ -62,8 +62,8 @@ class ActivityResource extends Resource
                     ->label(trans('server/activity.event'))
                     ->html()
                     ->description(fn ($state) => $state)
-                    ->icon(fn (ActivityLog $activityLog) => $activityLog->getIcon())
-                    ->formatStateUsing(fn (ActivityLog $activityLog) => $activityLog->getLabel()),
+                    ->icon(fn (ActivityLog $activityLog): BackedEnum => $activityLog->getIcon())
+                    ->formatStateUsing(fn (ActivityLog $activityLog): string => $activityLog->getLabel()),
                 TextColumn::make('user')
                     ->label(trans('server/activity.user'))
                     ->state(function (ActivityLog $activityLog) use ($server, $viewerIsAdmin) {
@@ -93,11 +93,11 @@ class ActivityResource extends Resource
             ->recordActions([
                 ViewAction::make()
                     //->visible(fn (ActivityLog $activityLog) => $activityLog->hasAdditionalMetadata())
-                    ->mutateRecordDataUsing(fn (array $data) => ActivityLog::viewActionData($data))
+                    ->mutateRecordDataUsing(fn (array $data): array => ActivityLog::viewActionData($data))
                     ->schema([
                         TextEntry::make('event')
                             ->label(trans('server/activity.event'))
-                            ->state(fn (ActivityLog $activityLog) => new HtmlString($activityLog->getLabel())),
+                            ->state(fn (ActivityLog $activityLog): HtmlString => new HtmlString($activityLog->getLabel())),
                         TextInput::make('user')
                             ->label(trans('server/activity.user'))
                             ->formatStateUsing(function (ActivityLog $activityLog) use ($server, $viewerIsAdmin) {
@@ -122,7 +122,7 @@ class ActivityResource extends Resource
                                 Action::make('hint_edit')
                                     ->label(trans('filament-actions::edit.single.label'))
                                     ->icon(TablerIcon::Edit)
-                                    ->visible(fn (ActivityLog $activityLog) => $activityLog->actor instanceof User && user()?->can('update', $activityLog->actor))
+                                    ->visible(fn (ActivityLog $activityLog): bool => $activityLog->actor instanceof User && user()?->can('update', $activityLog->actor))
                                     ->url(fn (ActivityLog $activityLog) => EditUser::getUrl(['record' => $activityLog->actor], panel: 'admin'))
                             ),
                         DateTimePicker::make('timestamp')

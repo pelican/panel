@@ -189,7 +189,7 @@ it('posts the new key back to the hub and still redirects to the key list', func
 
     $apiKey = ApiKey::query()->where('memo', 'Pelican Hub')->firstOrFail();
 
-    Http::assertSent(fn (Request $request) => $request->method() === 'POST'
+    Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
         && $request->url() === 'https://hub.example.com/panels/connect/callback'
         && $request['key'] === $apiKey->identifier . $apiKey->token
         && $request['state'] === 'abc123');

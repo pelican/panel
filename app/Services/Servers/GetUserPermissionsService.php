@@ -20,7 +20,7 @@ class GetUserPermissionsService
     {
         // These go to the daemon, which would otherwise let demo visitors use the console and power buttons.
         if (config('panel.demo')) {
-            return array_values(array_filter(SubuserPermission::readOnly(), fn (string $permission) => $user->can($permission, $server)));
+            return array_values(array_filter(SubuserPermission::readOnly(), fn (string $permission): bool => $user->can($permission, $server)));
         }
 
         $isOwner = $user->id === $server->owner_id;

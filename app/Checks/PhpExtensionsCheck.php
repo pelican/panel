@@ -42,7 +42,7 @@ class PhpExtensionsCheck extends Check
     {
         $missing = array_values(array_filter(
             $this->requiredExtensions,
-            fn (string $extension) => !extension_loaded($extension),
+            fn (string $extension): bool => !extension_loaded($extension),
         ));
 
         $databaseExtensions = array_unique(array_map(

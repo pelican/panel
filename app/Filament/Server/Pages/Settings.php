@@ -60,7 +60,7 @@ class Settings extends ServerFormPage
                                             ->columnStart(1)
                                             ->columnSpanFull()
                                             ->label(trans('server/setting.server_info.name'))
-                                            ->disabled(fn (Server $server) => !user()?->can(SubuserPermission::SettingsRename, $server))
+                                            ->disabled(fn (Server $server): bool => !user()?->can(SubuserPermission::SettingsRename, $server))
                                             ->required()
                                             ->live(onBlur: true)
                                             ->afterStateUpdated(fn ($state, Server $server) => $this->updateName($state, $server)),
@@ -69,7 +69,7 @@ class Settings extends ServerFormPage
                                             ->columnSpanFull()
                                             ->label(trans('server/setting.server_info.description'))
                                             ->hidden(!config('panel.editable_server_descriptions'))
-                                            ->disabled(fn (Server $server) => !user()?->can(SubuserPermission::SettingsDescription, $server))
+                                            ->disabled(fn (Server $server): bool => !user()?->can(SubuserPermission::SettingsDescription, $server))
                                             ->autosize()
                                             ->live(onBlur: true)
                                             ->afterStateUpdated(fn ($state, Server $server) => $this->updateDescription($state ?? '', $server)),
@@ -78,7 +78,7 @@ class Settings extends ServerFormPage
                                     ->columnStart(6)
                                     ->schema([
                                         Image::make('', 'icon')
-                                            ->hidden(fn ($record) => !$record->icon && !$record->egg->icon)
+                                            ->hidden(fn ($record): bool => !$record->icon && !$record->egg->icon)
                                             ->url(fn ($record) => $record->icon ?: $record->egg->icon)
                                             ->tooltip(fn ($record) => $record->icon ? '' : trans('server/setting.server_info.icon.tooltip'))
                                             ->imageSize(150)
@@ -169,7 +169,7 @@ class Settings extends ServerFormPage
                             ]),
                         Fieldset::make(trans('server/setting.server_info.sftp.title'))
                             ->columnSpanFull()
-                            ->hidden(fn (Server $server) => !user()?->can(SubuserPermission::FileSftp, $server))
+                            ->hidden(fn (Server $server): bool => !user()?->can(SubuserPermission::FileSftp, $server))
                             ->columns([
                                 'default' => 1,
                                 'sm' => 1,
@@ -183,13 +183,13 @@ class Settings extends ServerFormPage
                                     ->disabled()
                                     ->copyable()
                                     ->hintAction(ConnectSftpAction::make('hint_connect_sftp'))
-                                    ->formatStateUsing(fn (Server $server) => $server->getSftpUrl()),
+                                    ->formatStateUsing(fn (Server $server): string => $server->getSftpUrl()),
                                 TextInput::make('username')
                                     ->label(trans('server/setting.server_info.sftp.username'))
                                     ->columnSpan(1)
                                     ->copyable()
                                     ->disabled()
-                                    ->formatStateUsing(fn (Server $server) => user()?->username . '.' . $server->uuid_short),
+                                    ->formatStateUsing(fn (Server $server): string => user()?->username . '.' . $server->uuid_short),
                                 TextEntry::make('password')
                                     ->label(trans('server/setting.server_info.sftp.password'))
                                     ->columnSpan(1)
@@ -197,13 +197,13 @@ class Settings extends ServerFormPage
                             ]),
                     ]),
                 Section::make(trans('server/setting.reinstall.title'))
-                    ->hidden(fn (Server $server) => !user()?->can(SubuserPermission::SettingsReinstall, $server))
+                    ->hidden(fn (Server $server): bool => !user()?->can(SubuserPermission::SettingsReinstall, $server))
                     ->columnSpanFull()
                     ->footerActions([
                         Action::make('exclude_reinstall')
                             ->label(trans('server/setting.reinstall.action'))
                             ->color('danger')
-                            ->disabled(fn (Server $server) => !user()?->can(SubuserPermission::SettingsReinstall, $server))
+                            ->disabled(fn (Server $server): bool => !user()?->can(SubuserPermission::SettingsReinstall, $server))
                             ->requiresConfirmation()
                             ->modalHeading(trans('server/setting.reinstall.modal'))
                             ->modalDescription(trans('server/setting.reinstall.modal_description'))
@@ -245,7 +245,7 @@ class Settings extends ServerFormPage
                     ]),
                 Section::make(trans('server/setting.notifications.title'))
                     ->columnSpanFull()
-                    ->hidden(fn (Server $server) => !user()?->can(SubuserPermission::BackupRead, $server))
+                    ->hidden(fn (Server $server): bool => !user()?->can(SubuserPermission::BackupRead, $server))
                     ->schema([
                         Toggle::make(ServerUserSettingKey::ManualBackupNotifications->value)
                             ->label(trans('server/setting.notifications.backup_manual.label'))
@@ -318,7 +318,7 @@ class Settings extends ServerFormPage
 
             Notification::make()
                 ->title(trans('server/setting.server_info.notification_name'))
-                ->body(fn () => $original . ' -> ' . $name)
+                ->body(fn (): string => $original . ' -> ' . $name)
                 ->success()
                 ->send();
         } catch (Exception $exception) {
@@ -349,7 +349,7 @@ class Settings extends ServerFormPage
 
             Notification::make()
                 ->title(trans('server/setting.server_info.notification_description'))
-                ->body(fn () => $original . ' -> ' . $description)
+                ->body(fn (): string => $original . ' -> ' . $description)
                 ->success()
                 ->send();
         } catch (Exception $exception) {

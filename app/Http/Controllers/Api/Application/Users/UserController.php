@@ -110,7 +110,7 @@ class UserController extends ApplicationApiController
     public function assignRoles(AssignUserRolesRequest $request, User $user): array
     {
         throw_if(
-            collect($request->input('roles'))->map(fn ($role) => (int) $role)->contains(Role::getRootAdmin()->id),
+            collect($request->input('roles'))->map(fn ($role): int => (int) $role)->contains(Role::getRootAdmin()->id),
             new AccessDeniedHttpException('The root admin role cannot be assigned via the application API.')
         );
 

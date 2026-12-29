@@ -69,7 +69,7 @@ class WebhookSchemaExtensionTest extends IntegrationTestCase
 
         $this->dispatch($webhook);
 
-        Http::assertSent(fn (Request $request) => $request->method() === 'PUT'
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'PUT'
             && str_contains($request->header('Content-Type')[0], 'application/x-www-form-urlencoded'));
     }
 
@@ -106,7 +106,7 @@ class WebhookSchemaExtensionTest extends IntegrationTestCase
 
         $this->dispatch($webhook);
 
-        Http::assertSent(fn (Request $request) => $request->method() === 'POST'
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
             && str_contains($request->header('Content-Type')[0], 'application/json'));
     }
 

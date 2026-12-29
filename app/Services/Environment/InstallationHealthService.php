@@ -135,7 +135,7 @@ class InstallationHealthService
      */
     public function run(iterable $checks): Collection
     {
-        return collect($checks)->map(fn (Check $check) => $this->runCheck($check))->values();
+        return collect($checks)->map(fn (Check $check): Result => $this->runCheck($check))->values();
     }
 
     /**

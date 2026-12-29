@@ -169,7 +169,7 @@ class WebhookControllerTest extends ApplicationApiIntegrationTestCase
         $response->assertStatus(Response::HTTP_ACCEPTED);
         $response->assertJsonPath('dispatched', true);
 
-        Http::assertSent(fn ($request) => $request->url() === $webhook->endpoint);
+        Http::assertSent(fn ($request): bool => $request->url() === $webhook->endpoint);
         $this->assertDatabaseCount(Webhook::class, 1);
     }
 

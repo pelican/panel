@@ -69,7 +69,7 @@ class AdminAcl
         $model = self::ROLE_PERMISSION_MODELS[$resource] ?? $resource;
         $prefixes = array_intersect($prefixes, Role::getPermissionList()[$model] ?? []);
 
-        return !empty($prefixes) && collect($prefixes)->every(fn (string $prefix) => $user->can("$prefix $model"));
+        return !empty($prefixes) && collect($prefixes)->every(fn (string $prefix): bool => $user->can("$prefix $model"));
     }
 
     /**

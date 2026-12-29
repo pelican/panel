@@ -127,7 +127,7 @@ class ScheduleImporterServiceTest extends IntegrationTestCase
         } catch (InvalidFileUploadException) {
         }
 
-        Http::assertNotSent(fn ($request) => str_contains($request->url(), '127.0.0.1'));
+        Http::assertNotSent(fn ($request): bool => str_contains($request->url(), '127.0.0.1'));
         $this->assertSame(0, Schedule::query()->where('server_id', $server->id)->count());
     }
 

@@ -30,7 +30,7 @@ readonly class DeployServerDatabaseService
         // Prefer hosts that have not reached their own limit. If every candidate is full, still pass one on so
         // the management service reports the server's own limit first, and the host's limit otherwise.
         $candidates = $nodeHosts->isEmpty() ? $hosts : $nodeHosts;
-        $availableHosts = $candidates->reject(fn (DatabaseHost $host) => $host->isFull());
+        $availableHosts = $candidates->reject(fn (DatabaseHost $host): bool => $host->isFull());
 
         return $this->managementService->create($server, [
             'database_host_id' => ($availableHosts->isEmpty() ? $candidates : $availableHosts)->random()->id,

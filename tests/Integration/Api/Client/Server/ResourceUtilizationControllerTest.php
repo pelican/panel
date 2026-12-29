@@ -111,7 +111,7 @@ class ResourceUtilizationControllerTest extends ClientApiIntegrationTestCase
         $this->app->instance(DaemonServerRepository::class, $service);
 
         $service->allows('setServer')
-            ->with(\Mockery::on(fn ($value) => $server->uuid === $value->uuid))
+            ->with(\Mockery::on(fn ($value): bool => $server->uuid === $value->uuid))
             ->andReturnSelf();
         $service->expects('getDetails')
             ->times(count($responses))

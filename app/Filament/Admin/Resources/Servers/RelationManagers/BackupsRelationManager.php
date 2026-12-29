@@ -74,16 +74,16 @@ class BackupsRelationManager extends RelationManager
                     ->tooltip(trans('server/backup.actions.download'))
                     ->icon(TablerIcon::Download)
                     ->color('primary')
-                    ->visible(fn (Backup $backup) => $backup->status === BackupStatus::Successful)
+                    ->visible(fn (Backup $backup): bool => $backup->status === BackupStatus::Successful)
                     ->authorize(fn (Backup $backup) => user()?->can('view', $backup))
-                    ->url(fn (Backup $backup, DownloadLinkService $downloadLinkService) => $downloadLinkService->handle($backup, user()), true),
+                    ->url(fn (Backup $backup, DownloadLinkService $downloadLinkService): string => $downloadLinkService->handle($backup, user()), true),
                 // Locking keeps a backup from being deleted, so it is gated like delete.
                 Action::make('toggle_lock')
                     ->hiddenLabel()
                     ->tooltip(fn (Backup $backup) => $backup->is_locked ? trans('server/backup.actions.lock.unlock') : trans('server/backup.actions.lock.lock'))
-                    ->icon(fn (Backup $backup) => $backup->is_locked ? TablerIcon::LockOpen : TablerIcon::Lock)
+                    ->icon(fn (Backup $backup): TablerIcon => $backup->is_locked ? TablerIcon::LockOpen : TablerIcon::Lock)
                     ->color('warning')
-                    ->visible(fn (Backup $backup) => !$this->isReadOnly() && $backup->status === BackupStatus::Successful)
+                    ->visible(fn (Backup $backup): bool => !$this->isReadOnly() && $backup->status === BackupStatus::Successful)
                     ->authorize(fn (Backup $backup) => user()?->can('delete', $backup))
                     ->action(function (Backup $backup) {
                         $event = $backup->is_locked ? 'server:backup.unlock' : 'server:backup.lock';
@@ -98,7 +98,7 @@ class BackupsRelationManager extends RelationManager
                     ->modalHeading(trans('server/backup.actions.restore.title'))
                     ->icon(TablerIcon::FolderUp)
                     ->color('success')
-                    ->visible(fn (Backup $backup) => !$this->isReadOnly() && $backup->status === BackupStatus::Successful)
+                    ->visible(fn (Backup $backup): bool => !$this->isReadOnly() && $backup->status === BackupStatus::Successful)
                     ->authorize(fn () => user()?->can('update', $this->getOwnerRecord()))
                     ->schema([
                         TextEntry::make('stop_info')
@@ -168,9 +168,9 @@ class BackupsRelationManager extends RelationManager
                     ->icon(TablerIcon::Trash)
                     ->color('danger')
                     ->requiresConfirmation()
-                    ->visible(fn (Backup $backup) => !$this->isReadOnly() && $backup->status !== BackupStatus::InProgress)
+                    ->visible(fn (Backup $backup): bool => !$this->isReadOnly() && $backup->status !== BackupStatus::InProgress)
                     ->authorize(fn (Backup $backup) => user()?->can('delete', $backup))
-                    ->disabled(fn (Backup $backup) => $backup->is_locked && $backup->status !== BackupStatus::Failed)
+                    ->disabled(fn (Backup $backup): bool => $backup->is_locked && $backup->status !== BackupStatus::Failed)
                     ->modalHeading(trans('server/backup.actions.delete.title'))
                     ->modalDescription(fn (Backup $backup) => trans('server/backup.actions.delete.description', ['backup' => $backup->name]))
                     ->modalSubmitActionLabel(trans('server/backup.actions.delete.title'))

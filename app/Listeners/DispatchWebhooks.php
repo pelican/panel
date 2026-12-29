@@ -173,7 +173,7 @@ class DispatchWebhooks
         }
 
         if ($activityLogged->model->subjects->isNotEmpty()) {
-            $webhookData['subjects'] = $activityLogged->model->subjects->map(fn ($subject) => [
+            $webhookData['subjects'] = $activityLogged->model->subjects->map(fn ($subject): array => [
                 'id' => $subject->subject_id,
                 'type' => $subject->subject_type,
             ])->toArray();

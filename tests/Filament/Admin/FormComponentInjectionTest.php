@@ -19,7 +19,7 @@ use function Pest\Livewire\livewire;
 function resetCustomFormComponents(string ...$classes): void
 {
     foreach ($classes as $class) {
-        (fn () => static::$customFormComponents = [])->bindTo(null, $class)();
+        (fn (): array => static::$customFormComponents = [])->bindTo(null, $class)();
     }
 }
 

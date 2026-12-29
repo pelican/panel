@@ -110,7 +110,7 @@ class RoleResource extends Resource
                     DeleteBulkAction::make('exclude_bulk_delete'),
                 ]),
             ])
-            ->checkIfRecordIsSelectableUsing(fn (Role $role) => !$role->isRootAdmin() && $role->users_count <= 0 && user()?->can('delete', $role));
+            ->checkIfRecordIsSelectableUsing(fn (Role $role): bool => !$role->isRootAdmin() && $role->users_count <= 0 && user()?->can('delete', $role));
     }
 
     /**
@@ -140,8 +140,8 @@ class RoleResource extends Resource
                     ->required()
                     ->unique()
                     // The stored role decides what is locked, the form state is set by the client.
-                    ->notIn([Role::ROOT_ADMIN], fn (?Role $record) => !$record?->isRootAdmin())
-                    ->disabled(fn (?Role $record) => $record?->isRootAdmin() ?? false),
+                    ->notIn([Role::ROOT_ADMIN], fn (?Role $record): bool => !$record?->isRootAdmin())
+                    ->disabled(fn (?Role $record): bool => $record?->isRootAdmin() ?? false),
                 TextInput::make('guard_name')
                     ->default(Role::DEFAULT_GUARD_NAME)
                     ->nullable()
@@ -149,11 +149,11 @@ class RoleResource extends Resource
                 Fieldset::make(trans('admin/role.permissions'))
                     ->columns(3)
                     ->schema($permissionSections)
-                    ->hidden(fn (?Role $record) => $record?->isRootAdmin() ?? false),
+                    ->hidden(fn (?Role $record): bool => $record?->isRootAdmin() ?? false),
                 TextEntry::make('permissions')
                     ->label(trans('admin/role.permissions'))
                     ->state(trans('admin/role.root_admin', ['role' => Role::ROOT_ADMIN]))
-                    ->visible(fn (?Role $record) => $record?->isRootAdmin() ?? false),
+                    ->visible(fn (?Role $record): bool => $record?->isRootAdmin() ?? false),
                 Select::make('nodes')
                     ->label(trans('admin/role.nodes'))
                     ->multiple()
@@ -161,11 +161,11 @@ class RoleResource extends Resource
                     ->relationship('nodes', 'name', fn (Builder $query, string $operation) => $query->select(['nodes.id', 'nodes.name'])
                         ->when($operation !== 'view', fn (Builder $query) => $query->whereIn('nodes.id', user()?->accessibleNodes()->pluck('id'))))
                     // Without nodes the role would reach every node
-                    ->required(fn () => user()?->isNodeRestricted() ?? false)
+                    ->required(fn (): bool => user()?->isNodeRestricted() ?? false)
                     ->searchable(['name', 'fqdn'])
                     ->preload()
                     ->hint(fn (?Role $record) => $record?->restricted_to_nodes && $record->nodes()->doesntExist() ? trans('admin/role.nodes_deleted_hint') : trans('admin/role.nodes_hint'))
-                    ->hidden(fn (?Role $record) => $record?->isRootAdmin() ?? false),
+                    ->hidden(fn (?Role $record): bool => $record?->isRootAdmin() ?? false),
             ]);
     }
 
@@ -185,7 +185,7 @@ class RoleResource extends Resource
             ->icon(Role::getModelIcon($model))
             ->headerActions([
                 Action::make('count')
-                    ->label(fn (Get $get) => count($get(strtolower($model) . '_list')))
+                    ->label(fn (Get $get): int => count($get(strtolower($model) . '_list')))
                     ->badge(),
             ])
             ->schema([
@@ -193,7 +193,7 @@ class RoleResource extends Resource
                     ->hiddenLabel()
                     ->options($options)
                     // Also rejected by validation, nobody can give a role more than they have themselves
-                    ->disableOptionWhen(fn (string $value) => !user()?->isRootAdmin() && !user()?->getAllPermissions()->contains('name', $value))
+                    ->disableOptionWhen(fn (string $value): bool => !user()?->isRootAdmin() && !user()?->getAllPermissions()->contains('name', $value))
                     ->columns()
                     ->gridDirection('row')
                     ->bulkToggleable()
@@ -217,7 +217,7 @@ class RoleResource extends Resource
                             }
                         }
                     )
-                    ->dehydrated(fn ($state) => !blank($state)),
+                    ->dehydrated(fn ($state): bool => !blank($state)),
             ]);
     }
 

@@ -22,8 +22,8 @@ it('never polls any console widget', function (string $widget) {
 
 it('does not listen for stats over livewire', function () {
     $listeners = collect((new ReflectionClass(ServerConsole::class))->getMethods())
-        ->flatMap(fn (ReflectionMethod $method) => $method->getAttributes(On::class))
-        ->flatMap(fn (ReflectionAttribute $attribute) => $attribute->getArguments())
+        ->flatMap(fn (ReflectionMethod $method): array => $method->getAttributes(On::class))
+        ->flatMap(fn (ReflectionAttribute $attribute): array => $attribute->getArguments())
         ->all();
 
     expect($listeners)->not->toContain('store-stats');

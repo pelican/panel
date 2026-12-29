@@ -44,7 +44,7 @@ function massActionServer(Node $node, string $name, int $port): Server
 /** @param array<string, string> $states */
 function fakeNodeStates(array $states): void
 {
-    Http::fake(['*/api/servers' => Http::response(collect($states)->map(fn ($state, $uuid) => [
+    Http::fake(['*/api/servers' => Http::response(collect($states)->map(fn ($state, $uuid): array => [
         'state' => $state,
         'configuration' => ['uuid' => $uuid],
     ])->values()->all())]);
@@ -216,7 +216,7 @@ it('only lets a signal reach servers in a state it applies to', function (string
         ->call('submit');
 
     Bus::assertDispatchedTimes(SendServerPowerAction::class, 1);
-    Bus::assertDispatched(SendServerPowerAction::class, fn ($job) => $job->server->is($eligible) && $job->signal === $signal);
+    Bus::assertDispatched(SendServerPowerAction::class, fn ($job): bool => $job->server->is($eligible) && $job->signal === $signal);
 })->with([
     ['start', 'offline'],
     ['stop', 'running'],
@@ -386,7 +386,7 @@ it('tells the admin when a batch could not be cancelled yet', function () {
         'status' => ServerTransferBatchItemStatus::Transferring,
         'server_transfer_id' => ServerTransfer::factory()->for($server)->create(['old_node' => $this->node->id, 'new_node' => $target->id])->id,
     ]);
-    Http::fake(['*/transfer' => fn () => throw new ConnectionException('timed out', 0, new NetworkTimeoutException('timed out', new Request('DELETE', 'http://node')))]);
+    Http::fake(['*/transfer' => fn (): never => throw new ConnectionException('timed out', 0, new NetworkTimeoutException('timed out', new Request('DELETE', 'http://node')))]);
 
     livewire(ServerTransferBatchesRelationManager::class, ['ownerRecord' => $this->node, 'pageClass' => EditNode::class])
         ->callAction(TestAction::make('cancel')->table($batch))

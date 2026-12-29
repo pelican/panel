@@ -247,7 +247,7 @@ class DaemonFileRepository extends DaemonRepository
             'foreground' => $params['foreground'] ?? null,
         ];
 
-        return $this->getHttpClient()->post("/api/servers/{$this->server->uuid}/files/pull", array_filter($attributes, fn ($value) => !is_null($value)));
+        return $this->getHttpClient()->post("/api/servers/{$this->server->uuid}/files/pull", array_filter($attributes, fn ($value): bool => !is_null($value)));
     }
 
     /**

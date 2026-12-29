@@ -46,7 +46,7 @@ class EscapeDatabaseGrantPatternsMigrationTest extends IntegrationTestCase
         $this->assertSame('FLUSH PRIVILEGES', $statements[2]);
         $this->assertCount(3, $statements);
 
-        Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context) => $context['database_id'] === $first->id);
+        Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context): bool => $context['database_id'] === $first->id);
     }
 
     /**
@@ -65,7 +65,7 @@ class EscapeDatabaseGrantPatternsMigrationTest extends IntegrationTestCase
                 throw $this->queryException($query, 2013, 'Lost connection to MySQL server during query');
             }
         });
-        $this->swapConnections(fn () => $connection);
+        $this->swapConnections(fn (): Connection => $connection);
 
         Log::spy();
 
@@ -76,7 +76,7 @@ class EscapeDatabaseGrantPatternsMigrationTest extends IntegrationTestCase
         $this->assertStringStartsWith('REVOKE ', $statements[1]);
         $this->assertCount(2, $statements);
 
-        Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context) => $context['database_id'] === $database->id);
+        Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context): bool => $context['database_id'] === $database->id);
     }
 
     /**
@@ -91,7 +91,7 @@ class EscapeDatabaseGrantPatternsMigrationTest extends IntegrationTestCase
 
         $statements = [];
         $connection = $this->recordingConnection($statements, partialRevokes: [(object) ['Variable_name' => 'partial_revokes', 'Value' => 'ON']]);
-        $this->swapConnections(fn () => $connection);
+        $this->swapConnections(fn (): Connection => $connection);
 
         $this->runMigration();
 
@@ -112,7 +112,7 @@ class EscapeDatabaseGrantPatternsMigrationTest extends IntegrationTestCase
 
         $statements = [];
         $connection = $this->recordingConnection($statements);
-        $this->swapConnections(fn () => $connection);
+        $this->swapConnections(fn (): Connection => $connection);
 
         Log::spy();
 
@@ -120,7 +120,7 @@ class EscapeDatabaseGrantPatternsMigrationTest extends IntegrationTestCase
 
         $this->assertCount(0, $statements);
 
-        Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context) => $context['database_id'] === $database->id && str_contains($message, 'too long'));
+        Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context): bool => $context['database_id'] === $database->id && str_contains($message, 'too long'));
     }
 
     /**

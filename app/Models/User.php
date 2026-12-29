@@ -269,7 +269,7 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
     public function language(): Attribute
     {
         return Attribute::make(
-            get: fn (?string $value) => $value && App::call(fn (LanguageService $service) => $service->isLanguageAvailable($value)) ? $value : config('app.locale', 'en'),
+            get: fn (?string $value) => $value && App::call(fn (LanguageService $service): bool => $service->isLanguageAvailable($value)) ? $value : config('app.locale', 'en'),
         );
     }
 
@@ -502,7 +502,7 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
 
         $contextKey = "users.$this->id.servers.$server->id.$permission";
 
-        return Context::remember($contextKey, fn () => $this->hasPermission($server, $permission));
+        return Context::remember($contextKey, fn (): bool => $this->hasPermission($server, $permission));
     }
 
     /**
@@ -528,7 +528,7 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
     {
         $rootAdmins = User::all()->filter(fn ($user) => $user->isRootAdmin());
 
-        return once(fn () => $rootAdmins->count() === 1 && $rootAdmins->first()->is($this));
+        return once(fn (): bool => $rootAdmins->count() === 1 && $rootAdmins->first()->is($this));
     }
 
     public function isRootAdmin(): bool
@@ -561,7 +561,7 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
 
     public function getFilamentAvatarUrl(): ?string
     {
-        return App::call(fn (AvatarService $service) => $service->getAvatarUrl($this));
+        return App::call(fn (AvatarService $service): ?string => $service->getAvatarUrl($this));
     }
 
     /**
@@ -596,7 +596,7 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
         }
 
         // The root admin role has no permissions of its own, it skips the checks
-        if ($roles->contains(fn (Role $role) => $role->isRootAdmin())) {
+        if ($roles->contains(fn (Role $role): bool => $role->isRootAdmin())) {
             return false;
         }
 

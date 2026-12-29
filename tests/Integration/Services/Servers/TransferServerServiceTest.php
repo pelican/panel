@@ -113,7 +113,7 @@ class TransferServerServiceTest extends IntegrationTestCase
     /** @return array{Server, Node, Allocation} */
     private function transferThatFailsWith(TransferException $cause): array
     {
-        Http::fake(['*/transfer' => fn () => throw new ConnectionException($cause->getMessage(), 0, $cause)]);
+        Http::fake(['*/transfer' => fn (): never => throw new ConnectionException($cause->getMessage(), 0, $cause)]);
 
         $target = Node::factory()->create();
 

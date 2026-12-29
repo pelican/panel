@@ -92,9 +92,9 @@ class GSLTokenSchema implements FeatureSchemaInterface
                             }
                         },
                     ])
-                    ->hintIcon(TablerIcon::Code, fn () => implode('|', $serverVariable->variable->rules))
+                    ->hintIcon(TablerIcon::Code, fn (): string => implode('|', $serverVariable->variable->rules))
                     ->label(fn () => $serverVariable->variable->name)
-                    ->prefix(fn () => '{{' . $serverVariable->variable->env_variable . '}}')
+                    ->prefix(fn (): string => '{{' . $serverVariable->variable->env_variable . '}}')
                     ->helperText(fn () => empty($serverVariable->variable->description) ? '—' : $serverVariable->variable->description),
             ])
             ->action(function (Action $action, array $data, DaemonServerRepository $serverRepository) use ($serverVariable) {

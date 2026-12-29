@@ -93,7 +93,7 @@ class BrowsePlugins extends Page implements HasTable
                 ->tooltip(trans('admin/plugin.hub.open_hub'))
                 ->icon(TablerIcon::ExternalLink)
                 ->color('gray')
-                ->url(fn (PluginHubService $hub) => $hub->hubUrl(), true),
+                ->url(fn (PluginHubService $hub): string => $hub->hubUrl(), true),
         ];
     }
 
@@ -111,7 +111,7 @@ class BrowsePlugins extends Page implements HasTable
                     return $this->installedRecords($hub, $search, $filters, $sort, $ascending, $page, $recordsPerPage);
                 }
 
-                $fetch = fn (int $page) => $hub->search(
+                $fetch = fn (int $page): ?LengthAwarePaginator => $hub->search(
                     $search,
                     $sort,
                     $filters['category']['value'] ?? null,
@@ -130,7 +130,7 @@ class BrowsePlugins extends Page implements HasTable
 
                 // Key records by slug so actions resolve the right plugin.
                 return new LengthAwarePaginator(
-                    $results->getCollection()->map(fn (array $plugin) => [...$plugin, '__key' => $plugin['slug']]),
+                    $results->getCollection()->map(fn (array $plugin): array => [...$plugin, '__key' => $plugin['slug']]),
                     $results->total(),
                     $results->perPage(),
                     $results->currentPage(),
@@ -150,14 +150,14 @@ class BrowsePlugins extends Page implements HasTable
                 TextColumn::make('description')
                     ->label(trans('admin/plugin.hub.description'))
                     // Hub descriptions are markdown; show them as plain text in the table.
-                    ->state(fn (array $record) => $this->plainText($record['description'] ?? null))
+                    ->state(fn (array $record): ?string => $this->plainText($record['description'] ?? null))
                     ->limit(100)
                     ->wrap(),
                 TextColumn::make('latest_version')
                     ->label(trans('admin/plugin.version'))
                     ->badge()
-                    ->color(fn (array $record) => $this->installState($record) === 'update' ? 'warning' : 'gray')
-                    ->tooltip(fn (array $record) => filled($record['last_version_at'] ?? null)
+                    ->color(fn (array $record): string => $this->installState($record) === 'update' ? 'warning' : 'gray')
+                    ->tooltip(fn (array $record): ?string => filled($record['last_version_at'] ?? null)
                         ? trans('admin/plugin.hub.updated') . ': ' . Carbon::parse($record['last_version_at'])->diffForHumans()
                         : null)
                     ->description(fn (array $record) => match ($this->installState($record)) {
@@ -175,23 +175,23 @@ class BrowsePlugins extends Page implements HasTable
                     ->label(trans('admin/plugin.hub.rating'))
                     ->icon(TablerIcon::Star)
                     ->sortable()
-                    ->formatStateUsing(fn ($state) => is_numeric($state) ? round((float) $state) . '%' : null)
+                    ->formatStateUsing(fn ($state): ?string => is_numeric($state) ? round((float) $state) . '%' : null)
                     ->placeholder('-')
                     ->visibleFrom('md'),
             ])
             ->filters([
                 SelectFilter::make('sort')
                     ->label(trans('admin/plugin.hub.sort'))
-                    ->options(collect(PluginHubService::SORTS)->mapWithKeys(fn ($sort) => [$sort => trans("admin/plugin.hub.sort_options.$sort")])->all())
+                    ->options(collect(PluginHubService::SORTS)->mapWithKeys(fn ($sort): array => [$sort => trans("admin/plugin.hub.sort_options.$sort")])->all())
                     ->default('popular')
                     ->selectablePlaceholder(false),
                 SelectFilter::make('category')
                     ->label(trans('admin/plugin.category'))
-                    ->options(fn () => $hub->categories()),
+                    ->options(fn (): array => $hub->categories()),
                 SelectFilter::make('tags')
                     ->label(trans('admin/plugin.hub.tags'))
                     ->multiple()
-                    ->options(fn () => $hub->tags()),
+                    ->options(fn (): array => $hub->tags()),
                 Filter::make('installed')
                     ->label(trans('admin/plugin.hub.installed'))
                     ->toggle(),
@@ -208,8 +208,8 @@ class BrowsePlugins extends Page implements HasTable
                     ->modalDescription(fn (array $record) => trans('admin/plugin.hub.by_author', ['author' => $record['author_name'] ?? '?']))
                     ->modalSubmitAction(false)
                     ->modalCancelActionLabel(trans('filament::components/modal.actions.close.label'))
-                    ->extraModalFooterActions(fn (array $record) => $this->linkActions($hub->find($record['slug']) ?? $record))
-                    ->schema(fn (array $record) => $this->detailSchema($hub->find($record['slug']) ?? $record)),
+                    ->extraModalFooterActions(fn (array $record): array => $this->linkActions($hub->find($record['slug']) ?? $record))
+                    ->schema(fn (array $record): array => $this->detailSchema($hub->find($record['slug']) ?? $record)),
                 Action::make('install')
                     ->hiddenLabel()
                     ->tooltip(fn (array $record) => match ($this->installState($record)) {
@@ -218,14 +218,14 @@ class BrowsePlugins extends Page implements HasTable
                         default => trans('admin/plugin.install'),
                     })
                     ->icon(TablerIcon::Download)
-                    ->color(fn (array $record) => $this->installState($record) === 'installed' ? 'gray' : 'success')
-                    ->authorize(fn (array $record) => $this->canInstall($record['slug']))
+                    ->color(fn (array $record): string => $this->installState($record) === 'installed' ? 'gray' : 'success')
+                    ->authorize(fn (array $record): bool => $this->canInstall($record['slug']))
                     ->requiresConfirmation()
                     ->modalHeading(fn (array $record) => trans('admin/plugin.hub.install_heading', ['name' => $record['title'] ?? $record['slug']]))
                     ->modalDescription(trans('admin/plugin.hub.install_description'))
                     ->action(fn (array $record, PluginService $pluginService) => $this->installFromHub($record['slug'], $hub, $pluginService)),
             ])
-            ->emptyStateIcon(fn () => $this->hubUnreachable ? TablerIcon::CloudOff : TablerIcon::Packages)
+            ->emptyStateIcon(fn (): TablerIcon => $this->hubUnreachable ? TablerIcon::CloudOff : TablerIcon::Packages)
             ->emptyStateHeading(fn () => $this->hubUnreachable ? trans('admin/plugin.hub.unreachable') : trans('admin/plugin.hub.no_results'))
             ->emptyStateDescription(fn () => $this->hubUnreachable ? trans('admin/plugin.hub.unreachable_description', ['url' => $hub->hubUrl()]) : '');
     }
@@ -316,20 +316,20 @@ class BrowsePlugins extends Page implements HasTable
         }
 
         $plugins = collect($plugins)
-            ->filter(fn (array $plugin) => $hub->isFree($plugin))
-            ->filter(fn (array $plugin) => blank($search)
+            ->filter(fn (array $plugin): bool => $hub->isFree($plugin))
+            ->filter(fn (array $plugin): bool => blank($search)
                 || Str::contains(($plugin['title'] ?? '') . ' ' . ($plugin['description'] ?? '') . ' ' . $plugin['slug'], trim($search), true))
-            ->filter(fn (array $plugin) => blank($category) || in_array($category, $slugsOf($plugin['categories'] ?? null), true))
-            ->filter(fn (array $plugin) => empty($tags) || array_diff($tags, $slugsOf($plugin['tags'] ?? null)) === []);
+            ->filter(fn (array $plugin): bool => blank($category) || in_array($category, $slugsOf($plugin['categories'] ?? null), true))
+            ->filter(fn (array $plugin): bool => empty($tags) || array_diff($tags, $slugsOf($plugin['tags'] ?? null)) === []);
 
         $plugins = match ($sort) {
-            'name' => $plugins->sortBy(fn (array $plugin) => mb_strtolower($plugin['title'] ?? $plugin['slug'])),
-            'rating' => $plugins->sortByDesc(fn (array $plugin) => (float) ($plugin['review_percentage'] ?? 0)),
-            'updated', 'newest' => $plugins->sortByDesc(fn (array $plugin) => (string) ($plugin['last_version_at'] ?? '')),
-            default => $plugins->sortByDesc(fn (array $plugin) => (int) ($plugin['downloads_count'] ?? 0)),
+            'name' => $plugins->sortBy(fn (array $plugin): string => mb_strtolower($plugin['title'] ?? $plugin['slug'])),
+            'rating' => $plugins->sortByDesc(fn (array $plugin): float => (float) ($plugin['review_percentage'] ?? 0)),
+            'updated', 'newest' => $plugins->sortByDesc(fn (array $plugin): string => (string) ($plugin['last_version_at'] ?? '')),
+            default => $plugins->sortByDesc(fn (array $plugin): int => (int) ($plugin['downloads_count'] ?? 0)),
         };
 
-        $plugins = ($ascending ? $plugins->reverse() : $plugins)->values()->map(fn (array $plugin) => [...$plugin, '__key' => $plugin['slug']]);
+        $plugins = ($ascending ? $plugins->reverse() : $plugins)->values()->map(fn (array $plugin): array => [...$plugin, '__key' => $plugin['slug']]);
 
         return new LengthAwarePaginator($plugins->forPage($page, $recordsPerPage)->values(), $plugins->count(), $recordsPerPage, $page);
     }
@@ -360,11 +360,11 @@ class BrowsePlugins extends Page implements HasTable
                 return null;
             }
 
-            $plugins->push(...$results->getCollection()->map(fn (array $plugin, int $index) => [($descPage - 1) * $perPage + $index, $plugin]));
+            $plugins->push(...$results->getCollection()->map(fn (array $plugin, int $index): array => [($descPage - 1) * $perPage + $index, $plugin]));
         }
 
         $plugins = $plugins
-            ->filter(fn (array $entry) => $entry[0] >= $start && $entry[0] < $end)
+            ->filter(fn (array $entry): bool => $entry[0] >= $start && $entry[0] < $end)
             ->map(fn (array $entry) => $entry[1])
             ->reverse()
             ->values();
@@ -418,7 +418,7 @@ class BrowsePlugins extends Page implements HasTable
      */
     private function detailSchema(array $plugin): array
     {
-        $screenshots = collect($plugin['screenshots'] ?? [])->filter(fn ($url) => is_string($url) && str_starts_with($url, 'https://'))->values()->all();
+        $screenshots = collect($plugin['screenshots'] ?? [])->filter(fn ($url): bool => is_string($url) && str_starts_with($url, 'https://'))->values()->all();
 
         return [
             TextEntry::make('description')

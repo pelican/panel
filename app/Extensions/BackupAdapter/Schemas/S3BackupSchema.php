@@ -38,7 +38,7 @@ final class S3BackupSchema extends BackupAdapterSchema
 
         // Some providers (e.g. Hetzner) only accept query string auth, so sign every request like a presigned url.
         if (Arr::pull($config, 'use_presigned_requests')) {
-            $config['signature_provider'] = fn (string $version, string $service, string $region) => new class($service, $region) extends S3SignatureV4
+            $config['signature_provider'] = fn (string $version, string $service, string $region): object => new class($service, $region) extends S3SignatureV4
             {
                 /** @param ?string $signingService */
                 public function signRequest(RequestInterface $request, CredentialsInterface $credentials, $signingService = null): RequestInterface

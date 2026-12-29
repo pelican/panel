@@ -73,7 +73,7 @@ final readonly class RestoreSource
             'backup_host_id' => $this->backupHostId,
             'key' => $this->key,
             'url' => $this->url,
-        ], fn ($value) => $value !== null);
+        ], fn ($value): bool => $value !== null);
     }
 
     public function getBackup(): ?Backup

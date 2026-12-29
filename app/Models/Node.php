@@ -406,7 +406,7 @@ class Node extends Model implements Validatable
                 'int' => (int) $value,
                 'float' => (float) $value,
                 'string' => (string) $value,
-                'list' => array_values(array_filter(Arr::wrap($value), fn ($item) => $item !== null && $item !== '')),
+                'list' => array_values(array_filter(Arr::wrap($value), fn ($item): bool => $item !== null && $item !== '')),
             };
 
             if ($value === []) {
@@ -434,7 +434,7 @@ class Node extends Model implements Validatable
             $value = Arr::get($config ?? [], $path);
 
             if ($type === 'list' && $value !== null) {
-                $value = array_values(array_filter(Arr::wrap($value), fn ($item) => $item !== null && $item !== ''));
+                $value = array_values(array_filter(Arr::wrap($value), fn ($item): bool => $item !== null && $item !== ''));
             }
 
             if (self::isEmptyDaemonConfigValue($value)) {
@@ -698,7 +698,7 @@ class Node extends Model implements Validatable
                 }
             }
 
-            $ips = $ips->filter(fn (string $ip) => is_ip($ip));
+            $ips = $ips->filter(fn (string $ip): bool => is_ip($ip));
 
             // TODO: remove later
             $ips->push('0.0.0.0');

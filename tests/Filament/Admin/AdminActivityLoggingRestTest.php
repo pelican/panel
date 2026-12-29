@@ -105,7 +105,7 @@ it('logs both the rename and the permission change on a role', function () {
         ->assertHasNoFormErrors();
 
     // The observer logs the attribute diff and the page logs the permissions diff.
-    $changes = collect(Event::dispatched(ActivityLogged::class, fn (ActivityLogged $e) => $e->is('audit:role.update')))
+    $changes = collect(Event::dispatched(ActivityLogged::class, fn (ActivityLogged $e): bool => $e->is('audit:role.update')))
         ->map(fn (array $args) => $args[0]->model->properties['changes']);
 
     expect($changes->pluck('name.new')->filter()->all())->toBe(['New Name'])

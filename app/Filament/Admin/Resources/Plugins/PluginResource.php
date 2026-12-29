@@ -68,8 +68,8 @@ class PluginResource extends Resource
                 TextColumn::make('name')
                     ->label(trans('admin/plugin.name'))
                     ->description(fn (Plugin $plugin) => (strlen($plugin->description) > 80) ? substr($plugin->description, 0, 80).'...' : $plugin->description)
-                    ->icon(fn (Plugin $plugin) => $plugin->isUpdateAvailable() ? TablerIcon::VersionsOff : TablerIcon::Versions)
-                    ->iconColor(fn (Plugin $plugin) => $plugin->isUpdateAvailable() ? 'danger' : 'success')
+                    ->icon(fn (Plugin $plugin): TablerIcon => $plugin->isUpdateAvailable() ? TablerIcon::VersionsOff : TablerIcon::Versions)
+                    ->iconColor(fn (Plugin $plugin): string => $plugin->isUpdateAvailable() ? 'danger' : 'success')
                     ->tooltip(fn (Plugin $plugin) => $plugin->isUpdateAvailable() ? trans('admin/plugin.update_available') : null)
                     ->sortable()
                     ->searchable(),
@@ -83,7 +83,7 @@ class PluginResource extends Resource
                     ->label(trans('admin/plugin.category'))
                     ->badge()
                     ->sortable()
-                    ->visible(fn ($livewire) => $livewire->activeTab === 'all'),
+                    ->visible(fn ($livewire): bool => $livewire->activeTab === 'all'),
                 TextColumn::make('status')
                     ->label(trans('admin/plugin.status'))
                     ->badge()
@@ -96,9 +96,9 @@ class PluginResource extends Resource
                     ->label(trans('filament-actions::view.single.label'))
                     ->hiddenLabel()
                     ->tooltip(trans('filament-actions::view.single.label'))
-                    ->icon(fn (Plugin $plugin) => $plugin->getReadme() ? TablerIcon::Eye : TablerIcon::EyeShare)
+                    ->icon(fn (Plugin $plugin): TablerIcon => $plugin->getReadme() ? TablerIcon::Eye : TablerIcon::EyeShare)
                     ->color('gray')
-                    ->visible(fn (Plugin $plugin) => $plugin->getReadme() || $plugin->url)
+                    ->visible(fn (Plugin $plugin): bool => $plugin->getReadme() || $plugin->url)
                     ->url(fn (Plugin $plugin) => !$plugin->getReadme() ? $plugin->url : null, true)
                     ->slideOver(true)
                     ->modalHeading(trans('admin/plugin.readme'))
@@ -108,11 +108,11 @@ class PluginResource extends Resource
                         ->url($plugin->url, true)
                     )
                     ->modalCancelActionLabel(trans('filament::components/modal.actions.close.label'))
-                    ->schema(fn (Plugin $plugin) => $plugin->getReadme() ? [
+                    ->schema(fn (Plugin $plugin): ?array => $plugin->getReadme() ? [
                         TextEntry::make('readme')
                             ->hiddenLabel()
                             ->markdown()
-                            ->state(fn (Plugin $plugin) => $plugin->getReadme()),
+                            ->state(fn (Plugin $plugin): ?string => $plugin->getReadme()),
                     ] : null),
                 Action::make('settings')
                     ->label(trans('admin/plugin.settings'))
@@ -121,9 +121,9 @@ class PluginResource extends Resource
                     ->authorize(fn (Plugin $plugin) => user()?->can('update', $plugin))
                     ->icon(TablerIcon::Settings)
                     ->color('primary')
-                    ->visible(fn (Plugin $plugin) => $plugin->status === PluginStatus::Enabled && $plugin->hasSettings())
-                    ->schema(fn (Plugin $plugin) => $plugin->getSettingsForm())
-                    ->fillForm(fn (Plugin $plugin) => $plugin->getSettingsFormData())
+                    ->visible(fn (Plugin $plugin): bool => $plugin->status === PluginStatus::Enabled && $plugin->hasSettings())
+                    ->schema(fn (Plugin $plugin): array => $plugin->getSettingsForm())
+                    ->fillForm(fn (Plugin $plugin): array => $plugin->getSettingsFormData())
                     ->action(fn (array $data, Plugin $plugin) => $plugin->saveSettings($data))
                     ->slideOver(),
                 ActionGroup::make([
@@ -132,7 +132,7 @@ class PluginResource extends Resource
                         ->authorize(fn (Plugin $plugin) => user()?->can('update', $plugin))
                         ->icon(TablerIcon::Terminal)
                         ->color('success')
-                        ->hidden(fn (Plugin $plugin) => $plugin->status !== PluginStatus::NotInstalled)
+                        ->hidden(fn (Plugin $plugin): bool => $plugin->status !== PluginStatus::NotInstalled)
                         ->action(function (Plugin $plugin) {
                             try {
                                 InstallPlugin::dispatch(user(), $plugin->id);
@@ -155,7 +155,7 @@ class PluginResource extends Resource
                         ->authorize(fn (Plugin $plugin) => user()?->can('update', $plugin))
                         ->icon(TablerIcon::Download)
                         ->color('success')
-                        ->visible(fn (Plugin $plugin) => $plugin->isUpdateAvailable())
+                        ->visible(fn (Plugin $plugin): bool => $plugin->isUpdateAvailable())
                         ->action(function (Plugin $plugin) {
                             try {
                                 UpdatePlugin::dispatch(user(), $plugin->id);
@@ -178,12 +178,12 @@ class PluginResource extends Resource
                         ->authorize(fn (Plugin $plugin) => user()?->can('update', $plugin))
                         ->icon(TablerIcon::Check)
                         ->color('success')
-                        ->visible(fn (Plugin $plugin) => $plugin->canEnable())
-                        ->requiresConfirmation(fn (Plugin $plugin, PluginService $pluginService) => $plugin->isTheme() && !$plugin->isSwitchableTheme() && $pluginService->hasAnyThemeEnabled())
-                        ->modalHidden(fn (Plugin $plugin, PluginService $pluginService, ThemeService $themeService) => $plugin->isSwitchableTheme() ? !(user()?->can('update settings') && $themeService->environmentIsWritable()) : !($plugin->isTheme() && $pluginService->hasAnyThemeEnabled()))
+                        ->visible(fn (Plugin $plugin): bool => $plugin->canEnable())
+                        ->requiresConfirmation(fn (Plugin $plugin, PluginService $pluginService): bool => $plugin->isTheme() && !$plugin->isSwitchableTheme() && $pluginService->hasAnyThemeEnabled())
+                        ->modalHidden(fn (Plugin $plugin, PluginService $pluginService, ThemeService $themeService): bool => $plugin->isSwitchableTheme() ? !(user()?->can('update settings') && $themeService->environmentIsWritable()) : !($plugin->isTheme() && $pluginService->hasAnyThemeEnabled()))
                         ->modalHeading(fn (Plugin $plugin) => $plugin->isSwitchableTheme() ? trans('admin/plugin.default_theme_modal.heading') : trans('admin/plugin.enable_theme_modal.heading'))
                         ->modalDescription(fn (Plugin $plugin) => $plugin->isSwitchableTheme() ? trans('admin/plugin.default_theme_modal.description') : trans('admin/plugin.enable_theme_modal.description'))
-                        ->schema(fn (Plugin $plugin, ThemeService $themeService) => $plugin->isSwitchableTheme() && user()?->can('update settings') && $themeService->environmentIsWritable() ? static::defaultThemeSchema() : null)
+                        ->schema(fn (Plugin $plugin, ThemeService $themeService): ?array => $plugin->isSwitchableTheme() && user()?->can('update settings') && $themeService->environmentIsWritable() ? static::defaultThemeSchema() : null)
                         ->action(function (Plugin $plugin, array $data, $livewire, PluginService $pluginService, ThemeService $themeService) {
                             $pluginService->enablePlugin($plugin);
 
@@ -200,15 +200,15 @@ class PluginResource extends Resource
                         }),
                     Action::make('exclude_set_default_theme')
                         ->label(trans('admin/plugin.set_default_theme'))
-                        ->authorize(fn (Plugin $plugin) => user()?->can('update', $plugin) && user()->can('update settings'))
+                        ->authorize(fn (Plugin $plugin): bool => user()?->can('update', $plugin) && user()->can('update settings'))
                         ->icon(TablerIcon::Palette)
-                        ->visible(fn (Plugin $plugin, ThemeService $themeService) => $plugin->isSwitchableTheme() && $plugin->status === PluginStatus::Enabled && $themeService->getDefaultThemeId() !== $plugin->id && $themeService->environmentIsWritable())
+                        ->visible(fn (Plugin $plugin, ThemeService $themeService): bool => $plugin->isSwitchableTheme() && $plugin->status === PluginStatus::Enabled && $themeService->getDefaultThemeId() !== $plugin->id && $themeService->environmentIsWritable())
                         ->modalHeading(trans('admin/plugin.default_theme_modal.heading'))
                         ->schema([
                             Toggle::make('force_theme')
                                 ->label(trans('admin/plugin.default_theme_modal.force_theme'))
                                 ->helperText(trans('admin/plugin.default_theme_modal.force_theme_help'))
-                                ->default(fn (ThemeService $themeService) => $themeService->isForced()),
+                                ->default(fn (ThemeService $themeService): bool => $themeService->isForced()),
                         ])
                         ->action(function (Plugin $plugin, array $data, $livewire, ThemeService $themeService) {
                             $themeService->setDefaultTheme($plugin->id, (bool) ($data['force_theme'] ?? false));
@@ -226,7 +226,7 @@ class PluginResource extends Resource
                         ->authorize(fn (Plugin $plugin) => user()?->can('update', $plugin))
                         ->icon(TablerIcon::X)
                         ->color('warning')
-                        ->visible(fn (Plugin $plugin) => $plugin->canDisable())
+                        ->visible(fn (Plugin $plugin): bool => $plugin->canDisable())
                         ->action(function (Plugin $plugin, $livewire, PluginService $pluginService) {
                             $pluginService->disablePlugin($plugin);
 
@@ -243,7 +243,7 @@ class PluginResource extends Resource
                         ->icon(TablerIcon::Trash)
                         ->color('danger')
                         ->requiresConfirmation()
-                        ->visible(fn (Plugin $plugin) => $plugin->status === PluginStatus::NotInstalled || $plugin->status === PluginStatus::Errored)
+                        ->visible(fn (Plugin $plugin): bool => $plugin->status === PluginStatus::NotInstalled || $plugin->status === PluginStatus::Errored)
                         ->action(function (Plugin $plugin, $livewire, PluginService $pluginService) {
                             $pluginService->deletePlugin($plugin);
 
@@ -260,7 +260,7 @@ class PluginResource extends Resource
                         ->icon(TablerIcon::Terminal)
                         ->color('danger')
                         ->requiresConfirmation()
-                        ->hidden(fn (Plugin $plugin) => $plugin->status === PluginStatus::NotInstalled || $plugin->status === PluginStatus::Errored)
+                        ->hidden(fn (Plugin $plugin): bool => $plugin->status === PluginStatus::NotInstalled || $plugin->status === PluginStatus::Errored)
                         ->action(function (Plugin $plugin) {
                             try {
                                 UninstallPlugin::dispatch(user(), $plugin->id);
@@ -395,8 +395,8 @@ class PluginResource extends Resource
             Toggle::make('force_theme')
                 ->label(trans('admin/plugin.default_theme_modal.force_theme'))
                 ->helperText(trans('admin/plugin.default_theme_modal.force_theme_help'))
-                ->visible(fn (Get $get) => (bool) $get('set_as_default'))
-                ->default(fn (ThemeService $themeService) => $themeService->isForced()),
+                ->visible(fn (Get $get): bool => (bool) $get('set_as_default'))
+                ->default(fn (ThemeService $themeService): bool => $themeService->isForced()),
         ];
     }
 }

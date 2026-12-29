@@ -97,7 +97,7 @@ it('lets a subuser with file.create unarchive files', function () {
         ->assertActionVisible(TestAction::make('fm_unarchive')->table($archive))
         ->callAction(TestAction::make('fm_unarchive')->table($archive));
 
-    Http::assertSent(fn (Request $request) => str($request->url())->endsWith("/api/servers/$server->uuid/files/decompress")
+    Http::assertSent(fn (Request $request): bool => str($request->url())->endsWith("/api/servers/$server->uuid/files/decompress")
         && $request['file'] === 'world.zip');
 });
 

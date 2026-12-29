@@ -191,7 +191,7 @@ class PluginService
         $newPackages = array_merge($newPackages ?? [], $this->pluginComposerPackages());
 
         $oldPackages = collect($oldPackages)
-            ->filter(fn ($version, $package) => !array_key_exists($package, $newPackages))
+            ->filter(fn ($version, $package): bool => !array_key_exists($package, $newPackages))
             ->keys()
             ->unique()
             ->toArray();
@@ -202,7 +202,7 @@ class PluginService
         }
 
         $newPackages = collect($newPackages)
-            ->map(fn ($version, $package) => "$package:$version")
+            ->map(fn ($version, $package): string => "$package:$version")
             ->flatten()
             ->unique()
             ->toArray();
@@ -622,7 +622,7 @@ class PluginService
 
     public function hasExclusiveThemeEnabled(): bool
     {
-        return Plugin::themes()->get()->contains(fn (Plugin $plugin) => !$plugin->isSwitchableTheme());
+        return Plugin::themes()->get()->contains(fn (Plugin $plugin): bool => !$plugin->isSwitchableTheme());
     }
 
     /** @return string[] */
@@ -636,7 +636,7 @@ class PluginService
                 continue;
             }
 
-            $languages = array_merge($languages, collect(File::directories(plugin_path($plugin->id, 'lang')))->map(fn ($path) => basename($path))->toArray());
+            $languages = array_merge($languages, collect(File::directories(plugin_path($plugin->id, 'lang')))->map(fn ($path): string => basename($path))->toArray());
         }
 
         return array_unique($languages);

@@ -25,7 +25,7 @@ class ProgressBarColumn extends Column
         $this->warningColor = FilamentColor::getColor('warning');
         $this->color = FilamentColor::getColor('primary');
 
-        $this->helperLabel = fn ($state) => $state !== null ? (string) $state : '0';
+        $this->helperLabel = fn ($state): string => $state !== null ? (string) $state : '0';
     }
 
     public function maxValue(int|float|Closure $value): static

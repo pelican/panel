@@ -18,7 +18,7 @@ class ApiKeyStoreFixtureTest extends FixtureTestCase
 
         // The identifier and the meta.secret_token both come from Str::random, so pin
         // the generator to a fixed character before the request is made.
-        Str::createRandomStringsUsing(fn ($length) => str_repeat('k', $length));
+        Str::createRandomStringsUsing(fn ($length): string => str_repeat('k', $length));
     }
 
     protected function tearDown(): void

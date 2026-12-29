@@ -32,7 +32,7 @@ it('reports installer requirements with Spatie health results', function () {
     $results = app(InstallationHealthService::class)->systemRequirements();
 
     expect($results)->toHaveCount(3)
-        ->and($results->every(fn (Result $result) => isset($result->check)))->toBeTrue();
+        ->and($results->every(fn (Result $result): bool => isset($result->check)))->toBeTrue();
 });
 
 it('fails the PHP check below the supported version', function () {
@@ -132,7 +132,7 @@ describe('p:environment:setup', function () {
         $this->app->useEnvironmentPath($this->environmentPath);
 
         foreach (['config:clear', 'storage:link', 'filament:optimize'] as $name) {
-            Artisan::registerCommand(new ClosureCommand($name, fn () => 0));
+            Artisan::registerCommand(new ClosureCommand($name, fn (): int => 0));
         }
     });
 

@@ -79,7 +79,7 @@ class CreateNode extends CreateRecord
                         ->live(debounce: 1500)
                         ->rules(Node::getRulesForField('fqdn'))
                         ->label(fn ($state) => is_ip($state) ? trans('admin/node.ip_address') : trans('admin/node.domain'))
-                        ->placeholder(fn ($state) => is_ip($state) ? '192.168.1.1' : 'node.example.com')
+                        ->placeholder(fn ($state): string => is_ip($state) ? '192.168.1.1' : 'node.example.com')
                         ->helperText(fn () => request()->isSecure() ? trans('admin/node.fqdn_ssl') : null)
                         ->validationMessages([
                             'prohibited' => trans('admin/node.dns_error'),
@@ -173,7 +173,7 @@ class CreateNode extends CreateRecord
                         ->default(8080)
                         ->required()
                         ->integer()
-                        ->visible(fn (Get $get) => $get('connection') === 'https_proxy'),
+                        ->visible(fn (Get $get): bool => $get('connection') === 'https_proxy'),
                     TextInput::make('name')
                         ->label(trans('admin/node.display_name'))
                         ->columnSpan([
@@ -196,7 +196,7 @@ class CreateNode extends CreateRecord
 
                             return null;
                         })
-                        ->disableOptionWhen(fn (string $value) => $value === 'http' && request()->isSecure())
+                        ->disableOptionWhen(fn (string $value): bool => $value === 'http' && request()->isSecure())
                         ->options([
                             'http' => 'HTTP',
                             'https' => 'HTTPS (SSL)',
@@ -212,7 +212,7 @@ class CreateNode extends CreateRecord
                             'https' => TablerIcon::Lock,
                             'https_proxy' => TablerIcon::ShieldLock,
                         ])
-                        ->default(fn () => request()->isSecure() ? 'https' : 'http')
+                        ->default(fn (): string => request()->isSecure() ? 'https' : 'http')
                         ->live()
                         ->dehydrated(false)
                         ->afterStateUpdated(function ($state, Set $set) {
@@ -223,7 +223,7 @@ class CreateNode extends CreateRecord
                             $set('daemon_listen', 8080);
                         }),
                     Hidden::make('scheme')
-                        ->default(fn () => request()->isSecure() ? 'https' : 'http'),
+                        ->default(fn (): string => request()->isSecure() ? 'https' : 'http'),
                     Hidden::make('behind_proxy')
                         ->default(false),
                 ]),
@@ -305,7 +305,7 @@ class CreateNode extends CreateRecord
                                 ->label(trans('admin/node.memory'))->inlineLabel()->inline()
                                 ->afterStateUpdated(fn (Set $set) => $set('memory', 0))
                                 ->afterStateUpdated(fn (Set $set) => $set('memory_overallocate', 0))
-                                ->formatStateUsing(fn (Get $get) => $get('memory') == 0)
+                                ->formatStateUsing(fn (Get $get): bool => $get('memory') == 0)
                                 ->live()
                                 ->required()
                                 ->options([
@@ -350,7 +350,7 @@ class CreateNode extends CreateRecord
                                 ->required()
                                 ->afterStateUpdated(fn (Set $set) => $set('disk', 0))
                                 ->afterStateUpdated(fn (Set $set) => $set('disk_overallocate', 0))
-                                ->formatStateUsing(fn (Get $get) => $get('disk') == 0)
+                                ->formatStateUsing(fn (Get $get): bool => $get('disk') == 0)
                                 ->options([
                                     true => trans('admin/node.unlimited'),
                                     false => trans('admin/node.limited'),
@@ -393,7 +393,7 @@ class CreateNode extends CreateRecord
                                 ->required()
                                 ->afterStateUpdated(fn (Set $set) => $set('cpu', 0))
                                 ->afterStateUpdated(fn (Set $set) => $set('cpu_overallocate', 0))
-                                ->formatStateUsing(fn (Get $get) => $get('cpu') == 0)
+                                ->formatStateUsing(fn (Get $get): bool => $get('cpu') == 0)
                                 ->options([
                                     true => trans('admin/node.unlimited'),
                                     false => trans('admin/node.limited'),

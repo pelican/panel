@@ -54,7 +54,7 @@ class StoreEndpointsFixtureTest extends FixtureTestCase
     {
         // The creating hook regenerates the uuid (mocked factory) and both daemon
         // tokens (pinned Str::random); only the uuid surfaces in the response.
-        Str::createRandomStringsUsing(fn ($length) => str_repeat('a', $length));
+        Str::createRandomStringsUsing(fn ($length): string => str_repeat('a', $length));
 
         $response = $this->postJson('/api/application/nodes', [
             'name' => 'fixture-stored-node',
@@ -196,7 +196,7 @@ class StoreEndpointsFixtureTest extends FixtureTestCase
     public function test_store_server_database(): void
     {
         $this->fakeHostConnection();
-        Str::createRandomStringsUsing(fn ($length) => str_repeat('a', $length));
+        Str::createRandomStringsUsing(fn ($length): string => str_repeat('a', $length));
         self::$pinRandomInt = true;
 
         $response = $this->postJson('/api/application/servers/100/databases', [
@@ -212,7 +212,7 @@ class StoreEndpointsFixtureTest extends FixtureTestCase
     {
         // The generated password only surfaces through the password include.
         $this->fakeHostConnection();
-        Str::createRandomStringsUsing(fn ($length) => str_repeat('a', $length));
+        Str::createRandomStringsUsing(fn ($length): string => str_repeat('a', $length));
         self::$pinRandomInt = true;
 
         $response = $this->postJson('/api/application/servers/100/databases?include=password', [
@@ -233,7 +233,7 @@ class StoreEndpointsFixtureTest extends FixtureTestCase
         $connection = \Mockery::mock(Connection::class);
         $connection->shouldReceive('statement')->andReturn(true);
         $connection->shouldReceive('select')->andReturn([]);
-        $connection->shouldReceive('escape')->andReturnUsing(fn (string $value) => "'" . addcslashes($value, "'\\") . "'");
+        $connection->shouldReceive('escape')->andReturnUsing(fn (string $value): string => "'" . addcslashes($value, "'\\") . "'");
         $connection->shouldReceive('getPdo')->andReturn(\Mockery::mock(\PDO::class));
 
         // A proxy mock forwards everything except build() to the real manager.

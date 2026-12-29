@@ -51,7 +51,7 @@ abstract class TestCase extends BaseTestCase
         $this->withoutVite();
 
         // Tests must not depend on DNS, every host name is a public one unless a test says otherwise.
-        $this->app->bind(OutboundUrlGuard::class, fn () => new class extends OutboundUrlGuard
+        $this->app->bind(OutboundUrlGuard::class, fn (): object => new class extends OutboundUrlGuard
         {
             protected function lookup(string $host): array
             {

@@ -57,8 +57,8 @@ class BackupsRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('server.name')
                     ->label(trans('admin/backup.server'))
-                    ->state(fn (Backup $backup) => $backup->serverDisplayName())
-                    ->color(fn (Backup $backup) => $backup->isOrphaned() ? 'gray' : null)
+                    ->state(fn (Backup $backup): string => $backup->serverDisplayName())
+                    ->color(fn (Backup $backup): ?string => $backup->isOrphaned() ? 'gray' : null)
                     ->url(fn (Backup $backup) => $backup->server && user()?->can('update', $backup->server) ? EditServer::getUrl(['record' => $backup->server]) : null),
                 TextColumn::make('name')
                     ->label(trans('server/backup.actions.create.name'))
@@ -77,7 +77,7 @@ class BackupsRelationManager extends RelationManager
                     ->badge(),
                 IconColumn::make('has_config')
                     ->label(trans('admin/backup.has_config'))
-                    ->state(fn (Backup $backup) => $backup->pelican_config !== null)
+                    ->state(fn (Backup $backup): bool => $backup->pelican_config !== null)
                     ->boolean()
                     ->visibleFrom('xl'),
             ])
@@ -101,9 +101,9 @@ class BackupsRelationManager extends RelationManager
                     ->tooltip(trans('server/backup.actions.download'))
                     ->icon(TablerIcon::Download)
                     ->color('primary')
-                    ->visible(fn (Backup $backup) => $backup->status === BackupStatus::Successful)
+                    ->visible(fn (Backup $backup): bool => $backup->status === BackupStatus::Successful)
                     ->authorize(fn (Backup $backup) => user()?->can('view', $backup))
-                    ->url(fn (Backup $backup, DownloadLinkService $downloadLinkService) => $downloadLinkService->handle($backup, user()), true),
+                    ->url(fn (Backup $backup, DownloadLinkService $downloadLinkService): string => $downloadLinkService->handle($backup, user()), true),
                 // Backups of servers that still exist are locked and deleted from the
                 // server's page, like on the Backups page.
                 Action::make('unlock')
@@ -111,7 +111,7 @@ class BackupsRelationManager extends RelationManager
                     ->tooltip(trans('server/backup.actions.lock.unlock'))
                     ->icon(TablerIcon::LockOpen)
                     ->color('warning')
-                    ->visible(fn (Backup $backup) => !$this->isReadOnly() && $backup->isOrphaned() && $backup->is_locked)
+                    ->visible(fn (Backup $backup): bool => !$this->isReadOnly() && $backup->isOrphaned() && $backup->is_locked)
                     ->authorize(fn (Backup $backup) => user()?->can('delete', $backup))
                     ->requiresConfirmation()
                     ->action(function (Backup $backup) {
@@ -121,7 +121,7 @@ class BackupsRelationManager extends RelationManager
                     }),
                 DeleteAction::make()
                     ->hiddenLabel()
-                    ->visible(fn (Backup $backup) => !$this->isReadOnly() && $backup->isOrphaned())
+                    ->visible(fn (Backup $backup): bool => !$this->isReadOnly() && $backup->isOrphaned())
                     ->authorize(fn (Backup $backup) => user()?->can('delete', $backup))
                     ->using(function (Backup $backup, DeleteBackupService $deleteBackupService) {
                         try {

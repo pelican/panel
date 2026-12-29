@@ -61,4 +61,4 @@ it('upgrades a Pterodactyl 1.11.4 database, even when a migration has to run aga
         ->and(DB::table('backups')->whereNull('backup_host_id')->exists())->toBeFalse()
         ->and(json_decode(DB::table('activity_logs')->find(1)->properties, true))->not->toHaveKey('password')
         ->and(decrypt(DB::table('nodes')->where('id', 1)->value('daemon_token'), false))->toBe(str_repeat('d', 64));
-})->skip(fn () => !in_array(DB::getDriverName(), ['mysql', 'mariadb']), 'Pterodactyl databases are MySQL or MariaDB');
+})->skip(fn (): bool => !in_array(DB::getDriverName(), ['mysql', 'mariadb']), 'Pterodactyl databases are MySQL or MariaDB');

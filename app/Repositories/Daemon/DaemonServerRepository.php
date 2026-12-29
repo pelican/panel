@@ -100,8 +100,8 @@ class DaemonServerRepository extends DaemonRepository
         }
 
         return collect($servers)
-            ->filter(fn ($server) => isset($server['configuration']['uuid']))
-            ->mapWithKeys(fn (array $server) => [$server['configuration']['uuid'] => [
+            ->filter(fn ($server): bool => isset($server['configuration']['uuid']))
+            ->mapWithKeys(fn (array $server): array => [$server['configuration']['uuid'] => [
                 'state' => ContainerStatus::tryFrom($server['state'] ?? '') ?? ContainerStatus::Missing,
                 'utilization' => $server['utilization'] ?? [],
             ]])

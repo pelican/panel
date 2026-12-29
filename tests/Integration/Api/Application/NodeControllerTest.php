@@ -64,7 +64,7 @@ class NodeControllerTest extends ApplicationApiIntegrationTestCase
         // The creation response omits attributes that are null, so compare without them.
         $response->assertJson([
             'object' => 'node',
-            'attributes' => array_filter($this->getExpectedData(NodeData::class, $node), fn ($value) => $value !== null),
+            'attributes' => array_filter($this->getExpectedData(NodeData::class, $node), fn ($value): bool => $value !== null),
             'meta' => ['resource' => route('api.application.nodes.view', $node->id)],
         ]);
     }
@@ -111,7 +111,7 @@ class NodeControllerTest extends ApplicationApiIntegrationTestCase
                 'daemon_config' => $daemonConfig,
             ]))
                 ->assertStatus(Response::HTTP_UNPROCESSABLE_ENTITY)
-                ->assertJsonPath('errors.0.meta.source_field', fn ($field) => str_starts_with($field, 'daemon_config.'));
+                ->assertJsonPath('errors.0.meta.source_field', fn ($field): bool => str_starts_with($field, 'daemon_config.'));
         }
 
         $this->patchJson('/api/application/nodes/' . $node->id, array_merge($this->storePayload, [

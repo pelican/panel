@@ -56,14 +56,14 @@ class Startup extends ServerFormPage
                 TextInput::make('custom_startup')
                     ->label(trans('server/startup.command'))
                     ->readOnly()
-                    ->visible(fn (Server $server) => !in_array($server->startup, $server->egg->startup_commands))
-                    ->formatStateUsing(fn () => 'Custom Startup')
+                    ->visible(fn (Server $server): bool => !in_array($server->startup, $server->egg->startup_commands))
+                    ->formatStateUsing(fn (): string => 'Custom Startup')
                     ->hintAction(PreviewStartupAction::make()),
                 Select::make('startup_select')
                     ->label(trans('server/startup.command'))
                     ->live()
-                    ->visible(fn (Server $server) => in_array($server->startup, $server->egg->startup_commands))
-                    ->disabled(fn (Server $server) => !user()?->can(SubuserPermission::StartupUpdate, $server))
+                    ->visible(fn (Server $server): bool => in_array($server->startup, $server->egg->startup_commands))
+                    ->disabled(fn (Server $server): bool => !user()?->can(SubuserPermission::StartupUpdate, $server))
                     ->formatStateUsing(fn (Server $server) => $server->startup)
                     ->afterStateUpdated(function ($state, Server $server, Set $set) {
                         abort_unless(user()?->can(SubuserPermission::StartupUpdate, $server), 403);
@@ -87,19 +87,19 @@ class Startup extends ServerFormPage
                             ->success()
                             ->send();
                     })
-                    ->options(fn (Server $server) => array_flip($server->egg->startup_commands))
+                    ->options(fn (Server $server): array => array_flip($server->egg->startup_commands))
                     ->selectablePlaceholder(false)
                     ->hintAction(PreviewStartupAction::make()),
                 TextInput::make('custom_image')
                     ->label(trans('server/startup.docker_image'))
                     ->readOnly()
-                    ->visible(fn (Server $server) => !in_array($server->image, $server->egg->docker_images))
+                    ->visible(fn (Server $server): bool => !in_array($server->image, $server->egg->docker_images))
                     ->formatStateUsing(fn (Server $server) => $server->image),
                 Select::make('image')
                     ->label(trans('server/startup.docker_image'))
                     ->live()
-                    ->visible(fn (Server $server) => in_array($server->image, $server->egg->docker_images))
-                    ->disabled(fn (Server $server) => !user()?->can(SubuserPermission::StartupDockerImage, $server))
+                    ->visible(fn (Server $server): bool => in_array($server->image, $server->egg->docker_images))
+                    ->disabled(fn (Server $server): bool => !user()?->can(SubuserPermission::StartupDockerImage, $server))
                     ->afterStateUpdated(function ($state, Server $server) {
                         abort_unless(user()?->can(SubuserPermission::StartupDockerImage, $server), 403);
                         abort_unless(in_array($state, $server->egg->docker_images, true), 422);
@@ -135,7 +135,7 @@ class Startup extends ServerFormPage
                             ->hiddenLabel()
                             ->relationship('serverVariables', fn (Builder $query) => $query->with('variable')->where('egg_variables.user_viewable', true)->orderByPowerJoins('variable.sort'))
                             ->grid()
-                            ->disabled(fn (Server $server) => !user()?->can(SubuserPermission::StartupUpdate, $server))
+                            ->disabled(fn (Server $server): bool => !user()?->can(SubuserPermission::StartupUpdate, $server))
                             ->reorderable(false)->addable(false)->deletable(false)
                             ->schema([
                                 StartupVariable::make('variable_value')
@@ -240,7 +240,7 @@ class Startup extends ServerFormPage
 
             Notification::make()
                 ->title(trans('server/startup.update', ['variable' => $serverVariable->variable->name]))
-                ->body(fn () => $original . ' -> ' . $new)
+                ->body(fn (): string => $original . ' -> ' . $new)
                 ->success()
                 ->send();
 

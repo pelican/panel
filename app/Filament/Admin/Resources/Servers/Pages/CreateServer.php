@@ -201,7 +201,7 @@ class CreateServer extends CreateRecord
         // Filling the form reloads the variables from the (not yet existing) server and
         // does not wrap simple repeater items, so both repeaters are set afterwards in
         // the shape their items have.
-        $this->data['allocation_additional'] = $this->repeaterItems(array_map(fn (int $id) => ['extra_allocations' => $id], $allocations['allocation_additional']));
+        $this->data['allocation_additional'] = $this->repeaterItems(array_map(fn (int $id): array => ['extra_allocations' => $id], $allocations['allocation_additional']));
         $this->setRestoredServerVariables($state['server_variables'] ?? []);
     }
 
@@ -213,7 +213,7 @@ class CreateServer extends CreateRecord
         $this->data['server_variables'] = $this->repeaterItems(array_map(
             // Set this way the field's state casts do not run, and a toggle would show "0"
             // as on. Toggles hold 0 or 1, like StartupVariable's boolean cast makes them.
-            fn (array $variable) => StartupVariable::typeForRules($variable['rules'] ?? []) === StartupVariableType::Toggle
+            fn (array $variable): array => StartupVariable::typeForRules($variable['rules'] ?? []) === StartupVariableType::Toggle
                 ? [...$variable, 'variable_value' => (int) boolval($variable['variable_value'])]
                 : $variable,
             $variables,
@@ -300,7 +300,7 @@ class CreateServer extends CreateRecord
      */
     private function repeaterItems(array $items): array
     {
-        return collect($items)->mapWithKeys(fn (array $item) => [(string) Str::uuid() => $item])->all();
+        return collect($items)->mapWithKeys(fn (array $item): array => [(string) Str::uuid() => $item])->all();
     }
 
     /**
@@ -314,7 +314,7 @@ class CreateServer extends CreateRecord
 
         $allocations = $this->configImporter->matchAllocations($this->restoreConfig, $node);
         $set('allocation_id', $allocations['allocation_id']);
-        $set('allocation_additional', $this->repeaterItems(array_map(fn (int $id) => ['extra_allocations' => $id], $allocations['allocation_additional'])));
+        $set('allocation_additional', $this->repeaterItems(array_map(fn (int $id): array => ['extra_allocations' => $id], $allocations['allocation_additional'])));
         $this->restoreMissingAllocations = $allocations['missing'];
     }
 
@@ -327,14 +327,14 @@ class CreateServer extends CreateRecord
         return Section::make(trans('admin/backup.restore.banner_title'))
             ->icon(TablerIcon::Restore)
             ->iconColor('primary')
-            ->visible(fn () => $this->restoreSource !== null)
+            ->visible(fn (): bool => $this->restoreSource !== null)
             ->description(fn () => $this->restoreSource ? trans('admin/backup.restore.banner_body', ['source' => RestoreSource::fromArray($this->restoreSource)->label()]) : null)
             ->columnSpanFull()
             ->schema([
                 TextEntry::make('restore_missing_allocations')
                     ->label(trans('admin/backup.restore.missing_allocations'))
-                    ->state(fn () => implode(', ', $this->restoreMissingAllocations))
-                    ->visible(fn () => !empty($this->restoreMissingAllocations))
+                    ->state(fn (): string => implode(', ', $this->restoreMissingAllocations))
+                    ->visible(fn (): bool => !empty($this->restoreMissingAllocations))
                     ->helperText(trans('admin/backup.restore.missing_allocations_help')),
                 // A labeled button right below the addresses it creates.
                 Actions::make([
@@ -346,7 +346,7 @@ class CreateServer extends CreateRecord
                         ->authorize(fn () => user()?->can('create', Allocation::class))
                         // The node comes from the form state, so it is looked up among the nodes the
                         // admin can access, like the node select offers.
-                        ->visible(fn (Get $get) => !empty($this->restoreMissingAllocations) && ($node = user()?->accessibleNodes()->find($get('node_id'))) &&
+                        ->visible(fn (Get $get): bool => !empty($this->restoreMissingAllocations) && ($node = user()?->accessibleNodes()->find($get('node_id'))) &&
                             !empty($this->configImporter->creatableAllocations($this->restoreMissingAllocations, $node)))
                         ->action(function (Get $get, Set $set, AssignmentService $assignmentService) {
                             $node = user()?->accessibleNodes()->findOrFail($get('node_id'));
@@ -365,14 +365,14 @@ class CreateServer extends CreateRecord
                 // Only shown while the backup's egg is selected, another egg has other variables.
                 TextEntry::make('restore_defaulted_variables')
                     ->label(trans('admin/backup.restore.defaulted_variables'))
-                    ->state(fn () => collect($this->restoreDefaultedVariables)->map(fn (array $variable) => "{$variable['name']} ({$variable['env_variable']})")->implode(', '))
-                    ->visible(fn (Get $get) => !empty($this->restoreDefaultedVariables) && (int) $get('egg_id') === $this->restoreEggId)
+                    ->state(fn () => collect($this->restoreDefaultedVariables)->map(fn (array $variable): string => "{$variable['name']} ({$variable['env_variable']})")->implode(', '))
+                    ->visible(fn (Get $get): bool => !empty($this->restoreDefaultedVariables) && (int) $get('egg_id') === $this->restoreEggId)
                     ->helperText(trans('admin/backup.restore.defaulted_variables_help')),
                 TextEntry::make('restore_required_variables')
                     ->label(trans('admin/backup.restore.required_variables'))
-                    ->state(fn () => collect($this->restoreDefaultedVariables)->where('required_empty', true)->map(fn (array $variable) => "{$variable['name']} ({$variable['env_variable']})")->implode(', '))
+                    ->state(fn () => collect($this->restoreDefaultedVariables)->where('required_empty', true)->map(fn (array $variable): string => "{$variable['name']} ({$variable['env_variable']})")->implode(', '))
                     ->color('danger')
-                    ->visible(fn (Get $get) => collect($this->restoreDefaultedVariables)->contains('required_empty', true) && (int) $get('egg_id') === $this->restoreEggId)
+                    ->visible(fn (Get $get): bool => collect($this->restoreDefaultedVariables)->contains('required_empty', true) && (int) $get('egg_id') === $this->restoreEggId)
                     ->helperText(trans('admin/backup.restore.required_variables_help')),
             ]);
     }
@@ -509,7 +509,7 @@ class CreateServer extends CreateRecord
                         ])
                         ->relationship('user', 'username')
                         ->searchable(['username', 'email'])
-                        ->getOptionLabelFromRecordUsing(fn (User $user) => "$user->username ($user->email)")
+                        ->getOptionLabelFromRecordUsing(fn (User $user): string => "$user->username ($user->email)")
                         ->createOptionAction(fn (Action $action) => $action->authorize(fn () => user()?->can('create', User::class)))
                         ->createOptionForm([
                             TextInput::make('username')
@@ -548,7 +548,7 @@ class CreateServer extends CreateRecord
                             'sm' => 2,
                             'md' => 2,
                         ])
-                        ->disabled(fn (Get $get) => $get('node_id') === null)
+                        ->disabled(fn (Get $get): bool => $get('node_id') === null)
                         ->searchable(['ip', 'port', 'ip_alias'])
                         ->afterStateUpdated(function (Set $set) {
                             $set('allocation_additional', null);
@@ -583,7 +583,7 @@ class CreateServer extends CreateRecord
                                     ->options(fn (Get $get) => collect(user()?->accessibleNodes()->find($getPage('node_id'))?->ipAddresses())
                                         ->when($get('allocation_ip'), fn ($ips, $current) => $ips->push($current))
                                         ->unique()
-                                        ->mapWithKeys(fn (string $ip) => [$ip => $ip]))
+                                        ->mapWithKeys(fn (string $ip): array => [$ip => $ip]))
                                     ->label(trans('admin/server.ip_address'))->inlineLabel()
                                     ->helperText(trans('admin/server.ip_address_helper'))
                                     ->afterStateUpdated(fn (Set $set) => $set('allocation_ports', []))
@@ -623,7 +623,7 @@ class CreateServer extends CreateRecord
                                     ->label(trans('admin/server.port'))->inlineLabel()
                                     ->placeholder('27015, 27017-27019')
                                     ->live()
-                                    ->disabled(fn (Get $get) => empty($get('allocation_ip')))
+                                    ->disabled(fn (Get $get): bool => empty($get('allocation_ip')))
                                     ->afterStateUpdated(fn ($state, Set $set, Get $get) => $set('allocation_ports',
                                         CreateServer::retrieveValidPorts(user()?->accessibleNodes()->findOrFail($getPage('node_id')), $state, $get('allocation_ip')))
                                     )
@@ -646,7 +646,7 @@ class CreateServer extends CreateRecord
                             'md' => 2,
                         ])
                         ->addActionLabel('Add Allocation')
-                        ->disabled(fn (Get $get) => $get('allocation_id') === null)
+                        ->disabled(fn (Get $get): bool => $get('allocation_id') === null)
                         // ->addable() TODO disable when all allocations are taken
                         // ->addable() TODO disable until first additional allocation is selected
                         ->simple(
@@ -657,7 +657,7 @@ class CreateServer extends CreateRecord
                                 ->prefixIcon(TablerIcon::Network)
                                 ->label(trans('admin/server.additional_allocations'))
                                 ->columnSpan(2)
-                                ->disabled(fn (Get $get) => $get('../../allocation_id') === null || $get('../../node_id') === null)
+                                ->disabled(fn (Get $get): bool => $get('../../allocation_id') === null || $get('../../node_id') === null)
                                 ->searchable(['ip', 'port', 'ip_alias'])
                                 ->getOptionLabelFromRecordUsing(fn (Allocation $allocation) => $allocation->address)
                                 ->placeholder(trans('admin/server.select_additional'))
@@ -745,7 +745,7 @@ class CreateServer extends CreateRecord
                     ToggleButtons::make('skip_scripts')
                         ->label(trans('admin/server.install_script'))
                         ->default(false)
-                        ->disabled(fn () => $this->restoreSource !== null)
+                        ->disabled(fn (): bool => $this->restoreSource !== null)
                         ->dehydrated()
                         ->columnSpan([
                             'default' => 1,
@@ -794,7 +794,7 @@ class CreateServer extends CreateRecord
 
                     Select::make('select_startup')
                         ->label(trans('admin/server.startup_cmd'))
-                        ->hidden(fn (Get $get) => $get('egg_id') === null)
+                        ->hidden(fn (Get $get): bool => $get('egg_id') === null)
                         ->required()
                         ->live()
                         ->options(function (Get $get) {
@@ -812,7 +812,7 @@ class CreateServer extends CreateRecord
 
                     Textarea::make('startup')
                         ->hiddenLabel()
-                        ->hidden(fn (Get $get) => $get('egg_id') === null)
+                        ->hidden(fn (Get $get): bool => $get('egg_id') === null)
                         ->required()
                         ->live()
                         ->autosize()
@@ -835,14 +835,14 @@ class CreateServer extends CreateRecord
                         ->key('variables', isInheritable: false)
                         ->icon(TablerIcon::Eggs)
                         ->iconColor('primary')
-                        ->hidden(fn (Get $get) => $get('egg_id') === null)
+                        ->hidden(fn (Get $get): bool => $get('egg_id') === null)
                         ->collapsible()
                         ->columnSpanFull()
                         ->schema([
                             TextEntry::make(trans('admin/server.select_egg'))
                                 ->hidden(fn (Get $get) => $get('egg_id')),
                             TextEntry::make(trans('admin/server.no_variables'))
-                                ->hidden(fn (Get $get) => !$get('egg_id') ||
+                                ->hidden(fn (Get $get): bool => !$get('egg_id') ||
                                     Egg::query()->find($get('egg_id'))?->variables()?->count()
                                 ),
                             Repeater::make('server_variables')
@@ -855,7 +855,7 @@ class CreateServer extends CreateRecord
                                 ->addable(false)
                                 ->deletable(false)
                                 ->default([])
-                                ->hidden(fn ($state) => empty($state))
+                                ->hidden(fn ($state): bool => empty($state))
                                 ->schema([
                                     StartupVariable::make('variable_value')
                                         ->fromForm()
@@ -1021,7 +1021,7 @@ class CreateServer extends CreateRecord
 
                                     TagsInput::make('threads')
                                         ->dehydratedWhenHidden()
-                                        ->hidden(fn (Get $get) => !$get('cpu_pinning'))
+                                        ->hidden(fn (Get $get): bool => !$get('cpu_pinning'))
                                         ->label(trans('admin/server.threads'))->inlineLabel()
                                         ->required(fn (Get $get) => $get('cpu_pinning'))
                                         ->columnSpan(2)
@@ -1064,7 +1064,7 @@ class CreateServer extends CreateRecord
 
                                     TextInput::make('swap')
                                         ->dehydratedWhenHidden()
-                                        ->hidden(fn (Get $get) => match ($get('swap_support')) {
+                                        ->hidden(fn (Get $get): bool => match ($get('swap_support')) {
                                             'disabled', 'unlimited' => true,
                                             default => false,
                                         })
@@ -1141,7 +1141,7 @@ class CreateServer extends CreateRecord
                             'lg' => 4,
                         ])
                         ->columnSpan(6)
-                        ->schema(fn (Get $get) => [
+                        ->schema(fn (Get $get): array => [
                             Select::make('select_image')
                                 ->label(trans('admin/server.image_name'))
                                 ->required()

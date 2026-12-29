@@ -37,11 +37,11 @@ class ListBackups extends ListRecords
                     Toggle::make(ServerUserSettingKey::ManualBackupNotifications->value)
                         ->label(trans('server/backup.notifications.toggle_manual'))
                         ->helperText(trans('server/backup.notifications.helper_manual'))
-                        ->default(fn () => (bool) user()?->getServerSetting($server, ServerUserSettingKey::ManualBackupNotifications)),
+                        ->default(fn (): bool => (bool) user()?->getServerSetting($server, ServerUserSettingKey::ManualBackupNotifications)),
                     Toggle::make(ServerUserSettingKey::ScheduledBackupNotifications->value)
                         ->label(trans('server/backup.notifications.toggle_scheduled'))
                         ->helperText(trans('server/backup.notifications.helper_scheduled'))
-                        ->default(fn () => (bool) user()?->getServerSetting($server, ServerUserSettingKey::ScheduledBackupNotifications)),
+                        ->default(fn (): bool => (bool) user()?->getServerSetting($server, ServerUserSettingKey::ScheduledBackupNotifications)),
                 ])
                 ->action(function (array $data) use ($server) {
                     foreach (ServerUserSettingKey::cases() as $key) {

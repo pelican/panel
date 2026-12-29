@@ -47,7 +47,7 @@ trait AssertsActivityLogged
 
         // Filter rather than assert inside the closure, so a test that logged
         // several events matches the one carrying all the expected subjects.
-        Event::assertDispatched(ActivityLogged::class, fn (ActivityLogged $e) => $e->is($event) && $this->activitySubjectsMatch($e, $subjects));
+        Event::assertDispatched(ActivityLogged::class, fn (ActivityLogged $e): bool => $e->is($event) && $this->activitySubjectsMatch($e, $subjects));
     }
 
     private function activitySubjectsMatch(ActivityLogged $e, array $subjects): bool
@@ -96,6 +96,6 @@ trait AssertsActivityLogged
      */
     public function assertActivityActor(string $event, ?Model $actor = null): void
     {
-        Event::assertDispatched(ActivityLogged::class, fn (ActivityLogged $e) => $e->is($event) && $this->activityActorMatches($e, $actor));
+        Event::assertDispatched(ActivityLogged::class, fn (ActivityLogged $e): bool => $e->is($event) && $this->activityActorMatches($e, $actor));
     }
 }

@@ -729,7 +729,7 @@ class Server extends Model implements HasAvatar, Validatable
 
         if (!is_null($directory)) {
             $directory = explode('/', trim($directory, '/'));
-            $directory = array_map(fn (string $part) => rawurlencode($part), $directory);
+            $directory = array_map(fn (string $part): string => rawurlencode($part), $directory);
             $directory = '/' . implode('/', $directory);
 
             // SFTP clients only treat a URL path as a directory when it ends with a

@@ -17,7 +17,7 @@ class CanaryWidget extends FormWidget
 
     public static function canView(): bool
     {
-        return App::call(fn (SoftwareVersionService $service) => $service->currentComparableVersion()) === null;
+        return App::call(fn (SoftwareVersionService $service): ?string => $service->currentComparableVersion()) === null;
     }
 
     /**

@@ -232,13 +232,13 @@ class EggImporterService
 
         // Reserved env var name handling
         [$forbidden, $allowed] = collect($parsed['variables'])
-            ->map(fn ($variable) => array_merge(
+            ->map(fn ($variable): array => array_merge(
                 $variable,
                 ['env_variable' => strtoupper($variable['env_variable'])]
             ))
-            ->partition(fn ($variable) => in_array($variable['env_variable'], EggVariable::RESERVED_ENV_NAMES));
+            ->partition(fn ($variable): bool => in_array($variable['env_variable'], EggVariable::RESERVED_ENV_NAMES));
 
-        $updatedVariables = $forbidden->map(fn ($variable) => array_merge(
+        $updatedVariables = $forbidden->map(fn ($variable): array => array_merge(
             $variable,
             ['env_variable' => 'SERVER_' . $variable['env_variable']]
         ));
@@ -247,7 +247,7 @@ class EggImporterService
             $parsed['variables'] = $allowed->merge($updatedVariables)->all();
 
             foreach ($parsed['startup_commands'] ?? [] as $name => $startup) {
-                $pattern = '/\b(' . collect($forbidden)->map(fn ($variable) => preg_quote($variable['env_variable']))->join('|') . ')\b/';
+                $pattern = '/\b(' . collect($forbidden)->map(fn ($variable): string => preg_quote($variable['env_variable']))->join('|') . ')\b/';
                 $parsed['startup_commands'][$name] = preg_replace($pattern, 'SERVER_$1', $startup) ?? $startup;
             }
         }
@@ -276,7 +276,7 @@ class EggImporterService
             'tags' => Arr::get($parsed, 'tags', []),
             'features' => Arr::get($parsed, 'features'),
             'docker_images' => Arr::get($parsed, 'docker_images'),
-            'file_denylist' => Collection::make(Arr::get($parsed, 'file_denylist'))->filter(fn ($value) => !empty($value)),
+            'file_denylist' => Collection::make(Arr::get($parsed, 'file_denylist'))->filter(fn ($value): bool => !empty($value)),
             'update_url' => Arr::get($parsed, 'meta.update_url'),
             'config_files' => json_encode(json_decode(Arr::get($parsed, 'config.files')), JSON_PRETTY_PRINT),
             'config_startup' => json_encode(json_decode(Arr::get($parsed, 'config.startup')), JSON_PRETTY_PRINT),

@@ -29,8 +29,8 @@ class ThemeService
         return Plugin::query()
             ->themes()
             ->get()
-            ->filter(fn (Plugin $plugin) => $plugin->isSwitchableTheme())
-            ->mapWithKeys(fn (Plugin $plugin) => [$plugin->id => $plugin->name])
+            ->filter(fn (Plugin $plugin): bool => $plugin->isSwitchableTheme())
+            ->mapWithKeys(fn (Plugin $plugin): array => [$plugin->id => $plugin->name])
             ->all();
     }
 

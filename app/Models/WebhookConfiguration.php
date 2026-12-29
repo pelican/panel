@@ -150,7 +150,7 @@ class WebhookConfiguration extends Model
         return collect(static::discoverCustomEvents())
             ->merge(static::allModelEvents())
             ->unique()
-            ->filter(fn ($event) => !in_array($event, static::$eventBlacklist))
+            ->filter(fn ($event): bool => !in_array($event, static::$eventBlacklist))
             ->all();
     }
 
@@ -323,7 +323,7 @@ class WebhookConfiguration extends Model
         $serverEvents = collect(static::discoverCustomEvents())
             ->merge(static::allModelEvents())
             ->unique()
-            ->filter(fn ($event) => str($event)->contains(Server::class) && !str($event)->contains('Subuser'))
+            ->filter(fn ($event): bool => str($event)->contains(Server::class) && !str($event)->contains('Subuser'))
             ->values()
             ->all();
 

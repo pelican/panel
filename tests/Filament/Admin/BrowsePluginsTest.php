@@ -90,7 +90,7 @@ function fakeHub(array $detail, ?string $zip = null, ?string $sha256 = null, arr
             'channel' => 'stable',
             'sha256' => $sha256 ?? hash('sha256', $zip),
             ...$release,
-        ], fn ($value) => $value !== null)]),
+        ], fn ($value): bool => $value !== null)]),
         HUB . "/plugins/$slug/download/*" => Http::response($zip),
     ]);
 }
@@ -195,7 +195,7 @@ it('installs a free plugin from the hub', function () {
         ->assertNotified(trans('admin/plugin.notifications.install_started'));
 
     expect(File::exists(plugin_path('hub-free-plugin', 'plugin.json')))->toBeTrue();
-    Queue::assertPushed(InstallPlugin::class, fn (InstallPlugin $job) => $job->pluginId === 'hub-free-plugin' && !$job->reinstall);
+    Queue::assertPushed(InstallPlugin::class, fn (InstallPlugin $job): bool => $job->pluginId === 'hub-free-plugin' && !$job->reinstall);
 });
 
 it('refuses to install a plugin that is not free', function () {
@@ -210,7 +210,7 @@ it('refuses to install a plugin that is not free', function () {
 
     expect(File::exists(plugin_path('hub-free-plugin')))->toBeFalse();
     Queue::assertNothingPushed();
-    Http::assertNotSent(fn ($request) => str_contains($request->url(), '/download/'));
+    Http::assertNotSent(fn ($request): bool => str_contains($request->url(), '/download/'));
 });
 
 it('refuses a download that does not match the hub checksum', function () {
@@ -225,7 +225,7 @@ it('refuses a download that does not match the hub checksum', function () {
 
     expect(File::exists(plugin_path('hub-free-plugin')))->toBeFalse();
     Queue::assertNothingPushed();
-    Http::assertSent(fn ($request) => str_contains($request->url(), '/download/'));
+    Http::assertSent(fn ($request): bool => str_contains($request->url(), '/download/'));
 });
 
 it('refuses a release it cannot verify', function (array $release) {
@@ -240,7 +240,7 @@ it('refuses a release it cannot verify', function (array $release) {
 
     expect(File::exists(plugin_path('hub-free-plugin')))->toBeFalse();
     Queue::assertNothingPushed();
-    Http::assertNotSent(fn ($request) => str_contains($request->url(), '/download/'));
+    Http::assertNotSent(fn ($request): bool => str_contains($request->url(), '/download/'));
 })->with([
     'missing checksum' => [['sha256' => null]],
     'empty checksum' => [['sha256' => '']],
@@ -302,7 +302,7 @@ it('only lets admins who can update a plugin replace it', function () {
 
     expect(File::get(plugin_path('hub-free-plugin', 'plugin.json')))->toBe($manifest);
     Queue::assertNothingPushed();
-    Http::assertNotSent(fn ($request) => str_contains($request->url(), '/download/'));
+    Http::assertNotSent(fn ($request): bool => str_contains($request->url(), '/download/'));
 });
 
 it('does not let admins who cannot update plugins replace an unreadable plugin folder', function () {
@@ -326,7 +326,7 @@ it('does not let admins who cannot update plugins replace an unreadable plugin f
 
     expect(File::get(plugin_path('hub-free-plugin', 'plugin.json')))->toBe('{not json');
     Queue::assertNothingPushed();
-    Http::assertNotSent(fn ($request) => str_contains($request->url(), '/download/'));
+    Http::assertNotSent(fn ($request): bool => str_contains($request->url(), '/download/'));
 });
 
 it('does not report an outage for installed plugins the hub does not list', function () {
@@ -384,7 +384,7 @@ function fakeHubListing(int $count): void
             };
 
             $data = $data
-                ->map(fn (int $i) => [...hubPlugin("hub-plugin-$i"), 'title' => $i < 0 ? 'Unsorted Plugin' : sprintf('Listed Plugin %02d', $i)])
+                ->map(fn (int $i): array => [...hubPlugin("hub-plugin-$i"), 'title' => $i < 0 ? 'Unsorted Plugin' : sprintf('Listed Plugin %02d', $i)])
                 ->forPage($page, $perPage)
                 ->values();
 

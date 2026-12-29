@@ -67,7 +67,7 @@ abstract class OAuthSchema implements OAuthSchemaInterface
                 ->offIcon(TablerIcon::X)
                 ->onColor('success')
                 ->offColor('danger')
-                ->formatStateUsing(fn ($state) => (bool) $state)
+                ->formatStateUsing(fn ($state): bool => (bool) $state)
                 ->afterStateUpdated(fn ($state, Set $set) => $set("OAUTH_{$id}_SHOULD_CREATE_MISSING_USERS", (bool) $state))
                 ->default(config("extensions.OAUTH_{$id}_SHOULD_CREATE_MISSING_USERS")),
             Toggle::make("OAUTH_{$id}_SHOULD_LINK_MISSING_USERS")
@@ -78,7 +78,7 @@ abstract class OAuthSchema implements OAuthSchemaInterface
                 ->offIcon(TablerIcon::X)
                 ->onColor('success')
                 ->offColor('danger')
-                ->formatStateUsing(fn ($state) => (bool) $state)
+                ->formatStateUsing(fn ($state): bool => (bool) $state)
                 ->afterStateUpdated(fn ($state, Set $set) => $set("OAUTH_{$id}_SHOULD_LINK_MISSING_USERS", (bool) $state))
                 ->default(config("extensions.OAUTH_{$id}_SHOULD_LINK_MISSING_USERS")),
         ];

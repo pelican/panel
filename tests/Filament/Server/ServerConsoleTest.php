@@ -95,7 +95,7 @@ it('encodes the server name for javascript in the console prompt', function (str
     Filament::setTenant($server);
 
     $script = collect(livewire(ServerConsole::class, ['server' => $server, 'user' => $user])->effects['scripts'] ?? [])
-        ->first(fn (string $script) => str_contains($script, 'const TERMINAL_PRELUDE'));
+        ->first(fn (string $script): bool => str_contains($script, 'const TERMINAL_PRELUDE'));
 
     expect($script)->toContain("@' + " . Js::from($name) . " + ' ~");
 })->with([
@@ -113,7 +113,7 @@ it('clears a restored terminal before opening a new one', function () {
     Filament::setTenant($server);
 
     $script = collect(livewire(ServerConsole::class, ['server' => $server, 'user' => $user])->effects['scripts'] ?? [])
-        ->first(fn (string $script) => str_contains($script, 'terminal.open('));
+        ->first(fn (string $script): bool => str_contains($script, 'terminal.open('));
 
     expect($script)->toMatch('/terminalElement\.replaceChildren\(\);\s*terminal\.open\(terminalElement\);/');
 });

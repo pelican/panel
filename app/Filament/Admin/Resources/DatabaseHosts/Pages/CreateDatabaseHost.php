@@ -107,14 +107,14 @@ class CreateDatabaseHost extends CreateRecord
                                 ->columnSpanFull(),
                             TextInput::make('create_user')
                                 ->label(trans('admin/databasehost.setup.command_create_user'))
-                                ->default(fn (Get $get) => "CREATE USER '{$get('username')}'@'{$get('panel_ip')}' IDENTIFIED BY '{$get('password')}';")
+                                ->default(fn (Get $get): string => "CREATE USER '{$get('username')}'@'{$get('panel_ip')}' IDENTIFIED BY '{$get('password')}';")
                                 ->disabled()
                                 ->dehydrated(false)
                                 ->copyable()
                                 ->columnSpanFull(),
                             TextInput::make('assign_permissions')
                                 ->label(trans('admin/databasehost.setup.command_assign_permissions'))
-                                ->default(fn (Get $get) => "GRANT ALL PRIVILEGES ON *.* TO '{$get('username')}'@'{$get('panel_ip')}' WITH GRANT OPTION;")
+                                ->default(fn (Get $get): string => "GRANT ALL PRIVILEGES ON *.* TO '{$get('username')}'@'{$get('panel_ip')}' WITH GRANT OPTION;")
                                 ->disabled()
                                 ->dehydrated(false)
                                 ->copyable()
@@ -171,7 +171,7 @@ class CreateDatabaseHost extends CreateRecord
                         ->helperText(trans('admin/databasehost.linked_nodes_help'))
                         ->label(trans('admin/databasehost.linked_nodes'))
                         // Without nodes a host serves every node, which a node-restricted admin may not set up.
-                        ->required(fn () => user()?->isNodeRestricted() ?? false)
+                        ->required(fn (): bool => user()?->isNodeRestricted() ?? false)
                         // Selecting only non-json fields to prevent Postgres from choking on DISTINCT JSON columns
                         ->relationship('nodes', 'name', fn (Builder $query) => $query->select(['nodes.id', 'nodes.name'])->whereIn('nodes.id', user()?->accessibleNodes()->pluck('id'))),
                 ]),

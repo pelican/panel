@@ -60,7 +60,7 @@ class RevokeSftpAccessJobTest extends IntegrationTestCase
         $server = Server::factory()->make(['uuid' => 'server-1234'])->setRelation('node', $node);
 
         $mock = $this->mock(DaemonServerRepository::class, function ($mock) {
-            $mock->expects('setServer')->with(\Mockery::on(fn (Server $server) => $server->uuid === 'server-1234'))->andReturnSelf();
+            $mock->expects('setServer')->with(\Mockery::on(fn (Server $server): bool => $server->uuid === 'server-1234'))->andReturnSelf();
             $mock->expects('deauthorize')->with('user-1')->andReturnUndefined();
         });
 

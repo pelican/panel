@@ -36,6 +36,6 @@ class SteamDiskSpaceSchema implements FeatureSchemaInterface
             ->modalHeading(trans('server/feature.steam_disk_space.heading'))
             ->modalDescription(new HtmlString(user()?->isAdmin() ? trans('server/feature.steam_disk_space.description_admin') : trans('server/feature.steam_disk_space.description_user')))
             ->modalCancelActionLabel(trans('server/feature.close'))
-            ->action(fn () => null);
+            ->action(fn (): null => null);
     }
 }

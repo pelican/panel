@@ -23,6 +23,6 @@ it('stores the selected backup uuids on the transfer and forwards them to wings'
 
     expect(ServerTransfer::query()->sole()->backup_uuids)->toBe($selected);
 
-    Http::assertSent(fn (Request $request) => str_ends_with($request->url(), "/api/servers/{$server->uuid}/transfer")
+    Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), "/api/servers/{$server->uuid}/transfer")
         && $request['backups'] === $selected);
 });

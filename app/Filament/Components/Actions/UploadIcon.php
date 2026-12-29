@@ -75,11 +75,11 @@ class UploadIcon extends Action
                                 }),
                             TextEntry::make('icon_url_error')
                                 ->hiddenLabel()
-                                ->visible(fn (Get $get) => $get('icon_url_error') !== null)
+                                ->visible(fn (Get $get): bool => $get('icon_url_error') !== null)
                                 ->afterStateHydrated(fn (Get $get) => $get('icon_url_error')),
                             Image::make(fn (Get $get) => $get('icon_url'), '')
                                 ->imageSize(150)
-                                ->visible(fn (Get $get) => $get('icon_url') && !$get('icon_url_error'))
+                                ->visible(fn (Get $get): bool => $get('icon_url') && !$get('icon_url_error'))
                                 ->alignCenter(),
                         ]),
                     Tab::make(trans('admin/egg.import.file'))
@@ -95,7 +95,7 @@ class UploadIcon extends Action
                                 ->alignCenter()
                                 ->imageEditor()
                                 ->image()
-                                ->acceptedFileTypes(fn () => $this->getIconFormats())
+                                ->acceptedFileTypes(fn (): array => $this->getIconFormats())
                                 ->saveUploadedFileUsing(fn (TemporaryUploadedFile $file, $record) => $record->writeIcon($file->getClientOriginalExtension(), $file->getContent())),
                         ]),
                 ]),

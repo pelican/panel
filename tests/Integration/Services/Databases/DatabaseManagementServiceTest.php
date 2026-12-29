@@ -473,7 +473,7 @@ class DatabaseManagementServiceTest extends IntegrationTestCase
     {
         $connection = \Mockery::mock(Connection::class);
         // Quotes like PDO::quote() under the default SQL mode.
-        $connection->shouldReceive('escape')->andReturnUsing(fn (string $value) => "'" . addcslashes($value, "'\\") . "'");
+        $connection->shouldReceive('escape')->andReturnUsing(fn (string $value): string => "'" . addcslashes($value, "'\\") . "'");
 
         $manager = \Mockery::mock(app('db'));
         $manager->shouldReceive('build')->andReturn($connection);
@@ -509,7 +509,7 @@ class DatabaseManagementServiceTest extends IntegrationTestCase
      */
     private function findGrant(\ArrayObject $statements): string
     {
-        $grants = array_values(array_filter($statements->getArrayCopy(), fn (string $query) => str_starts_with($query, 'GRANT ')));
+        $grants = array_values(array_filter($statements->getArrayCopy(), fn (string $query): bool => str_starts_with($query, 'GRANT ')));
         $this->assertCount(1, $grants);
 
         return $grants[0];

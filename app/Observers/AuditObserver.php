@@ -132,7 +132,7 @@ class AuditObserver
      */
     public static function sensitiveAttributes(Model $record): array
     {
-        $encrypted = array_keys(array_filter($record->getCasts(), fn ($cast) => is_string($cast) && str_starts_with($cast, 'encrypted')));
+        $encrypted = array_keys(array_filter($record->getCasts(), fn ($cast): bool => is_string($cast) && str_starts_with($cast, 'encrypted')));
 
         return array_merge($record->getHidden(), $encrypted);
     }

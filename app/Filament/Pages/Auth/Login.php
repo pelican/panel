@@ -162,7 +162,7 @@ class Login extends BaseLogin
                 ->color('gray')
                 ->alpineClickHandler('window.authenticateWithPasskey()')
                 ->extraAttributes(['type' => 'button']),
-        ])->fullWidth()->hidden(fn () => !$this->request->isSecure());
+        ])->fullWidth()->hidden(fn (): bool => !$this->request->isSecure());
     }
 
     protected function throwFailureValidationException(): never

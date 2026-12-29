@@ -86,7 +86,7 @@ it('starts linking from the profile page', function () {
     $user = User::factory()->create();
 
     $provider = Mockery::mock(Provider::class);
-    $provider->shouldReceive('redirectUrl')->once()->with(Mockery::on(fn (string $url) => $url === url('/auth/oauth/callback/steam?link=' . session('oauth_link.nonce'))));
+    $provider->shouldReceive('redirectUrl')->once()->with(Mockery::on(fn (string $url): bool => $url === url('/auth/oauth/callback/steam?link=' . session('oauth_link.nonce'))));
     $provider->shouldReceive('redirect')->andReturn(new RedirectResponse('https://steamcommunity.com/openid/login'));
     Socialite::shouldReceive('with')->with('steam')->andReturn($provider);
 

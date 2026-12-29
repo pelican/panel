@@ -646,9 +646,9 @@ class PluginServiceTest extends IntegrationTestCase
         $this->service->downloadPluginFromUrl('https://example.test/test-hub-b.zip');
         $this->service->downloadPluginFromUrl('http://pelican.dev/test-hub-c.zip');
 
-        Http::assertSent(fn ($request) => str_starts_with($request->url(), 'https://pelican.dev/') && $request->header('X-Panel-Api-Key') === ['pnl_secret']);
-        Http::assertSent(fn ($request) => str_starts_with($request->url(), 'https://example.test/') && !$request->hasHeader('X-Panel-Api-Key'));
-        Http::assertSent(fn ($request) => str_starts_with($request->url(), 'http://pelican.dev/') && !$request->hasHeader('X-Panel-Api-Key'));
+        Http::assertSent(fn ($request): bool => str_starts_with($request->url(), 'https://pelican.dev/') && $request->header('X-Panel-Api-Key') === ['pnl_secret']);
+        Http::assertSent(fn ($request): bool => str_starts_with($request->url(), 'https://example.test/') && !$request->hasHeader('X-Panel-Api-Key'));
+        Http::assertSent(fn ($request): bool => str_starts_with($request->url(), 'http://pelican.dev/') && !$request->hasHeader('X-Panel-Api-Key'));
     }
 
     public function test_hub_key_matches_scheme_case_insensitively_and_requires_the_hub_port(): void
@@ -689,7 +689,7 @@ class PluginServiceTest extends IntegrationTestCase
             // The redirect body is not a zip; all that matters is where the key went.
         }
 
-        Http::assertNotSent(fn ($request) => str_contains($request->url(), 'attacker.example'));
+        Http::assertNotSent(fn ($request): bool => str_contains($request->url(), 'attacker.example'));
     }
 
     public function test_no_hub_key_is_sent_when_none_is_configured(): void
@@ -706,7 +706,7 @@ class PluginServiceTest extends IntegrationTestCase
 
         $this->service->downloadPluginFromUrl('https://pelican.dev/plugins/test-hub-plugin/download/1/test-hub-plugin.zip');
 
-        Http::assertSent(fn ($request) => !$request->hasHeader('X-Panel-Api-Key'));
+        Http::assertSent(fn ($request): bool => !$request->hasHeader('X-Panel-Api-Key'));
     }
 
     public function test_a_fatal_error_in_a_plugin_marks_it_crashed_and_notifies_root_admins(): void

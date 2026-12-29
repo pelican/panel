@@ -42,6 +42,6 @@ class PIDLimitSchema implements FeatureSchemaInterface
             ->modalHeading(fn () => user()?->isAdmin() ? trans('server/feature.pid_limit.heading_admin') : trans('server/feature.pid_limit.heading_user'))
             ->modalDescription(new HtmlString(user()?->isAdmin() ? trans('server/feature.pid_limit.description_admin') : trans('server/feature.pid_limit.description_user')))
             ->modalCancelActionLabel(trans('server/feature.close'))
-            ->action(fn () => null);
+            ->action(fn (): null => null);
     }
 }

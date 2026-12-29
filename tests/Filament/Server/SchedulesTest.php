@@ -116,7 +116,7 @@ it('reads every day of week the same way the cron parser runs it', function () {
 
     foreach ($values as $dayOfWeek) {
         $runs = (new CronExpression("0 9 * * $dayOfWeek"))->getMultipleRunDates(14, new DateTime('2026-12-07 00:00', new DateTimeZone('UTC')));
-        $parserDays = collect($runs)->map(fn (DateTime $run) => $run->format('w'))->unique()->sort()->values()->all();
+        $parserDays = collect($runs)->map(fn (DateTime $run): string => $run->format('w'))->unique()->sort()->values()->all();
 
         $state = ScheduleFrequency::fromCron('0', '9', '*', '*', $dayOfWeek);
 

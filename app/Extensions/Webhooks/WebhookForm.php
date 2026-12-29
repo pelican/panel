@@ -23,9 +23,9 @@ class WebhookForm
             ->live()
             ->inline()
             ->required()
-            ->options(fn (?string $state) => self::withUnavailableType($state, WebhookTypes::getOptions(), fn (string $type) => trans('admin/webhook.unavailable_type_option', ['type' => $type])))
-            ->icons(fn (?string $state) => self::withUnavailableType($state, WebhookTypes::getIcons(), fn () => TablerIcon::PuzzleOff))
-            ->colors(fn (?string $state) => self::withUnavailableType($state, WebhookTypes::getColors(), fn () => 'gray'))
+            ->options(fn (?string $state): array => self::withUnavailableType($state, WebhookTypes::getOptions(), fn (string $type) => trans('admin/webhook.unavailable_type_option', ['type' => $type])))
+            ->icons(fn (?string $state): array => self::withUnavailableType($state, WebhookTypes::getIcons(), fn (): TablerIcon => TablerIcon::PuzzleOff))
+            ->colors(fn (?string $state): array => self::withUnavailableType($state, WebhookTypes::getColors(), fn (): string => 'gray'))
             ->default(WebhookTypeService::Default);
     }
 

@@ -50,6 +50,6 @@ class AvatarService
     /** @return array<string, string> */
     public function getMappings(): array
     {
-        return collect($this->schemas)->mapWithKeys(fn ($schema) => [$schema->getId() => $schema->getName()])->all();
+        return collect($this->schemas)->mapWithKeys(fn ($schema): array => [$schema->getId() => $schema->getName()])->all();
     }
 }

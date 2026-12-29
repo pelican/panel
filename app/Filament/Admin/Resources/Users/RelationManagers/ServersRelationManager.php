@@ -46,7 +46,7 @@ class ServersRelationManager extends RelationManager
             ->headerActions([
                 Action::make('exclude_toggle_suspend')
                     ->authorize(fn () => user()?->can('update server'))
-                    ->hidden(fn () => $manageableServers()
+                    ->hidden(fn (): bool => $manageableServers()
                         ->where(fn (Builder $query) => $query->whereNot('status', ServerState::Suspended)->orWhereNull('status'))
                         ->count() === 0
                     )
@@ -54,12 +54,12 @@ class ServersRelationManager extends RelationManager
                     ->label(trans('admin/server.suspend_all'))
                     ->color('warning')
                     ->action(function (SuspensionService $suspensionService) use ($manageableServers) {
-                        $manageableServers()->get()->filter(fn ($server) => !$server->isSuspended())
+                        $manageableServers()->get()->filter(fn ($server): bool => !$server->isSuspended())
                             ->each(fn ($server) => $suspensionService->handle($server, SuspendAction::Suspend));
                     }),
                 Action::make('exclude_toggle_unsuspend')
                     ->authorize(fn () => user()?->can('update server'))
-                    ->hidden(fn () => $manageableServers()->where('status', ServerState::Suspended)->count() === 0)
+                    ->hidden(fn (): bool => $manageableServers()->where('status', ServerState::Suspended)->count() === 0)
                     ->label(trans('admin/server.unsuspend_all'))
                     ->color('primary')
                     ->action(function (SuspensionService $suspensionService) use ($manageableServers) {
@@ -85,7 +85,7 @@ class ServersRelationManager extends RelationManager
                     ->label(trans('admin/user.access'))
                     ->badge()
                     ->state(fn (Server $server) => $server->owner_id === $user->id ? trans('admin/server.owner') : trans('admin/user.subuser'))
-                    ->color(fn (Server $server) => $server->owner_id === $user->id ? 'primary' : 'gray')
+                    ->color(fn (Server $server): string => $server->owner_id === $user->id ? 'primary' : 'gray')
                     ->tooltip(fn (Server $server) => $server->owner_id === $user->id ? null : trans_choice('admin/user.subuser_access', count($server->subusers->firstWhere('user_id', $user->id)->permissions ?? []), [
                         'owner' => $server->user->username,
                     ])),
@@ -101,10 +101,10 @@ class ServersRelationManager extends RelationManager
                     ->sortable(),
                 SelectColumn::make('allocation_id')
                     ->label(trans('admin/server.primary_allocation'))
-                    ->hidden(fn () => !user()?->can('update server')) // TODO: update to policy check (fn (Server $server) --> $server is empty)
-                    ->disabled(fn (Server $server) => $server->allocations->count() <= 1 || !user()?->can('update', $server))
-                    ->options(fn (Server $server) => $server->allocations->mapWithKeys(fn ($allocation) => [$allocation->id => $allocation->address]))
-                    ->selectablePlaceholder(fn (Server $server) => $server->allocations->count() <= 1)
+                    ->hidden(fn (): bool => !user()?->can('update server')) // TODO: update to policy check (fn (Server $server) --> $server is empty)
+                    ->disabled(fn (Server $server): bool => $server->allocations->count() <= 1 || !user()?->can('update', $server))
+                    ->options(fn (Server $server) => $server->allocations->mapWithKeys(fn ($allocation): array => [$allocation->id => $allocation->address]))
+                    ->selectablePlaceholder(fn (Server $server): bool => $server->allocations->count() <= 1)
                     ->placeholder(trans('admin/server.none'))
                     ->sortable(),
                 TextColumn::make('allocation_id_readonly')

@@ -149,7 +149,7 @@ class Subuser extends Model implements Validatable
     public static function allPermissionKeys(): array
     {
         return collect(static::allPermissionData())
-            ->map(fn ($data) => array_map(fn ($permission) => $data['name'] . '.' . $permission, $data['permissions']))
+            ->map(fn ($data): array => array_map(fn ($permission): string => $data['name'] . '.' . $permission, $data['permissions']))
             ->flatten()
             ->unique()
             ->toArray();

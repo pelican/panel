@@ -28,7 +28,7 @@ class OAuthService
     public function getEnabled(): array
     {
         return collect($this->schemas)
-            ->filter(fn (OAuthSchemaInterface $schema) => $schema->isEnabled())
+            ->filter(fn (OAuthSchemaInterface $schema): bool => $schema->isEnabled())
             ->all();
     }
 

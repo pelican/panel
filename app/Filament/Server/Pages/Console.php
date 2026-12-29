@@ -198,7 +198,7 @@ class Console extends Page
                     ->color('primary')
                     ->icon(TablerIcon::PlayerPlayFilled)
                     ->authorize(fn (Server $server) => user()?->can(SubuserPermission::ControlStart, $server))
-                    ->disabled(fn (Server $server) => $server->isInConflictState() || !$this->status->isStartable())
+                    ->disabled(fn (Server $server): bool => $server->isInConflictState() || !$this->status->isStartable())
                     ->action(fn (Server $server) => $this->dispatch('setServerState', uuid: $server->uuid, state: 'start'))
                     ->size(Size::ExtraLarge),
                 Action::make('restart')
@@ -206,7 +206,7 @@ class Console extends Page
                     ->color('gray')
                     ->icon(TablerIcon::Reload)
                     ->authorize(fn (Server $server) => user()?->can(SubuserPermission::ControlRestart, $server))
-                    ->disabled(fn (Server $server) => $server->isInConflictState() || !$this->status->isRestartable())
+                    ->disabled(fn (Server $server): bool => $server->isInConflictState() || !$this->status->isRestartable())
                     ->action(fn (Server $server) => $this->dispatch('setServerState', uuid: $server->uuid, state: 'restart'))
                     ->size(Size::ExtraLarge),
                 Action::make('stop')
@@ -214,8 +214,8 @@ class Console extends Page
                     ->color('danger')
                     ->icon(TablerIcon::PlayerStopFilled)
                     ->authorize(fn (Server $server) => user()?->can(SubuserPermission::ControlStop, $server))
-                    ->visible(fn () => !$this->status->isKillable())
-                    ->disabled(fn (Server $server) => $server->isInConflictState() || !$this->status->isStoppable())
+                    ->visible(fn (): bool => !$this->status->isKillable())
+                    ->disabled(fn (Server $server): bool => $server->isInConflictState() || !$this->status->isStoppable())
                     ->action(fn (Server $server) => $this->dispatch('setServerState', uuid: $server->uuid, state: 'stop'))
                     ->size(Size::ExtraLarge),
                 Action::make('kill')
@@ -226,7 +226,7 @@ class Console extends Page
                     ->requiresConfirmation()
                     ->authorize(fn (Server $server) => user()?->can(SubuserPermission::ControlStop, $server))
                     ->visible(fn () => $this->status->isKillable())
-                    ->disabled(fn (Server $server) => $server->isInConflictState() || !$this->status->isKillable())
+                    ->disabled(fn (Server $server): bool => $server->isInConflictState() || !$this->status->isKillable())
                     ->action(fn (Server $server) => $this->dispatch('setServerState', uuid: $server->uuid, state: 'kill'))
                     ->size(Size::ExtraLarge),
             ])

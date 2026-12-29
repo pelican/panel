@@ -82,7 +82,7 @@ class BackupHostResource extends Resource
                     ->badge(),
                 TextColumn::make('backups_count')
                     // Only the backups of the user's nodes, a global host also holds other nodes' backups.
-                    ->counts(['backups' => fn (BackupQueryBuilder $query) => $query->accessibleBy(user())])
+                    ->counts(['backups' => fn (BackupQueryBuilder $query): BackupQueryBuilder => $query->accessibleBy(user())])
                     ->label(trans('admin/backuphost.backups')),
                 TextColumn::make('nodes.name')
                     ->badge()
@@ -114,7 +114,7 @@ class BackupHostResource extends Resource
                     ->required()
                     ->selectablePlaceholder(false)
                     ->searchable()
-                    ->options(fn (BackupAdapterService $service) => $service->getMappings())
+                    ->options(fn (BackupAdapterService $service): array => $service->getMappings())
                     ->live(onBlur: true)
                     // The configuration fields only exist once a schema is picked, give them their default state
                     // so fields like toggles have a state to bind to.
@@ -125,13 +125,13 @@ class BackupHostResource extends Resource
                     ->searchable()
                     ->preload()
                     // Without nodes a host serves every node, which a node-restricted admin may not set up.
-                    ->required(fn () => user()?->isNodeRestricted() ?? false)
+                    ->required(fn (): bool => user()?->isNodeRestricted() ?? false)
                     // Selecting only non-json fields to prevent Postgres from choking on DISTINCT JSON columns
                     ->relationship('nodes', 'name', fn (Builder $query) => $query->select(['nodes.id', 'nodes.name'])->whereIn('nodes.id', user()?->accessibleNodes()->pluck('id'))),
                 Section::make(trans('admin/backuphost.configuration'))
                     ->key('configuration')
                     // The configuration holds the host's credentials, only those who may change the host see it.
-                    ->hidden(fn (?BackupHost $record) => $record && !user()?->can('update', $record))
+                    ->hidden(fn (?BackupHost $record): bool => $record && !user()?->can('update', $record))
                     ->columnSpanFull()
                     ->columns()
                     ->schema(function (?BackupHost $backupHost, Get $get, BackupAdapterService $service) {

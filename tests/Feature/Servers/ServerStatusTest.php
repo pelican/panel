@@ -23,7 +23,7 @@ it('returns the state the daemon reports', function () {
 
 it('asks an unreachable node only once for all of its servers', function () {
     $node = Node::factory()->create();
-    $servers = collect(range(1, 3))->map(fn () => createServerModel(['node_id' => $node->id]));
+    $servers = collect(range(1, 3))->map(fn (): Server => createServerModel(['node_id' => $node->id]));
     Http::fake(['*' => Http::failedConnection()]);
 
     foreach ($servers as $server) {
@@ -64,7 +64,7 @@ it('asks the node again once its backoff ends', function () {
 
 it('applies the backoff to resource lookups too', function () {
     $node = Node::factory()->create();
-    $servers = collect(range(1, 3))->map(fn () => createServerModel(['node_id' => $node->id]));
+    $servers = collect(range(1, 3))->map(fn (): Server => createServerModel(['node_id' => $node->id]));
     Http::fake(['*' => Http::failedConnection()]);
 
     foreach ($servers as $server) {
@@ -101,7 +101,7 @@ it('does not mark a node unreachable when it only lacks the server', function ()
  */
 function wingsServerList(iterable $servers, string $state = 'running'): array
 {
-    return collect($servers)->map(fn (Server $server) => [
+    return collect($servers)->map(fn (Server $server): array => [
         'configuration' => ['uuid' => $server->uuid],
         'state' => $state,
         'utilization' => ['memory_bytes' => $server->id],
@@ -113,7 +113,7 @@ function serversOnOneNode(int $count): Collection
 {
     $node = Node::factory()->create();
 
-    return collect(range(1, $count))->map(fn () => createServerModel(['node_id' => $node->id]));
+    return collect(range(1, $count))->map(fn (): Server => createServerModel(['node_id' => $node->id]));
 }
 
 it('preloads the servers of each node with one request', function () {

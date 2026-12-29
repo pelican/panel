@@ -43,9 +43,9 @@ class CreateServerFromBackupAction extends Action
 
         $this->authorize(fn () => user()?->can(RolePermissionModels::Server->create()));
 
-        $this->visible(fn (?Backup $record = null) => !$record || $record->is_successful);
+        $this->visible(fn (?Backup $record = null): bool => !$record || $record->is_successful);
 
-        $this->schema(fn (?Backup $record = null) => $record ? [] : [
+        $this->schema(fn (?Backup $record = null): array => $record ? [] : [
             ToggleButtons::make('type')
                 ->label(trans('admin/backup.restore.source'))
                 ->inline()
@@ -59,35 +59,35 @@ class CreateServerFromBackupAction extends Action
                 ]),
             Select::make('backup_id')
                 ->label(trans('admin/backup.restore.backup'))
-                ->visible(fn (Get $get) => $get('type') === RestoreSource::TYPE_BACKUP)
-                ->required(fn (Get $get) => $get('type') === RestoreSource::TYPE_BACKUP)
+                ->visible(fn (Get $get): bool => $get('type') === RestoreSource::TYPE_BACKUP)
+                ->required(fn (Get $get): bool => $get('type') === RestoreSource::TYPE_BACKUP)
                 ->searchable()
-                ->getSearchResultsUsing(fn (?string $search) => $this->backupOptions($search))
-                ->options(fn () => $this->backupOptions(null))
+                ->getSearchResultsUsing(fn (?string $search): array => $this->backupOptions($search))
+                ->options(fn (): array => $this->backupOptions(null))
                 // Search can find backups older than the ones listed by default.
-                ->getOptionLabelUsing(fn ($value) => ($backup = Backup::query()->restorable()->accessibleBy(user())->with('server')->find($value)) ? $this->backupLabel($backup) : null),
+                ->getOptionLabelUsing(fn ($value): ?string => ($backup = Backup::query()->restorable()->accessibleBy(user())->with('server')->find($value)) ? $this->backupLabel($backup) : null),
             Select::make('backup_host_id')
                 ->label(trans('admin/backup.restore.backup_host'))
-                ->visible(fn (Get $get) => $get('type') === RestoreSource::TYPE_S3)
-                ->required(fn (Get $get) => $get('type') === RestoreSource::TYPE_S3)
+                ->visible(fn (Get $get): bool => $get('type') === RestoreSource::TYPE_S3)
+                ->required(fn (Get $get): bool => $get('type') === RestoreSource::TYPE_S3)
                 ->options(fn () => BackupHost::query()->where('schema', 's3')->accessibleBy(user())->pluck('name', 'id')),
             TextInput::make('key')
                 ->label(trans('admin/backup.restore.key'))
                 ->helperText(trans('admin/backup.restore.key_help'))
                 ->placeholder('2f1a…/9c3e….tar.gz')
-                ->visible(fn (Get $get) => $get('type') === RestoreSource::TYPE_S3)
-                ->required(fn (Get $get) => $get('type') === RestoreSource::TYPE_S3)
+                ->visible(fn (Get $get): bool => $get('type') === RestoreSource::TYPE_S3)
+                ->required(fn (Get $get): bool => $get('type') === RestoreSource::TYPE_S3)
                 ->endsWith(['.tar.gz']),
             TextInput::make('url')
                 ->label(trans('admin/backup.restore.url'))
                 ->helperText(trans('admin/backup.restore.url_help'))
-                ->visible(fn (Get $get) => $get('type') === RestoreSource::TYPE_URL)
-                ->required(fn (Get $get) => $get('type') === RestoreSource::TYPE_URL)
+                ->visible(fn (Get $get): bool => $get('type') === RestoreSource::TYPE_URL)
+                ->required(fn (Get $get): bool => $get('type') === RestoreSource::TYPE_URL)
                 ->url()
                 ->startsWith(['http://', 'https://'])
                 // The Panel reads the configuration from the link and the node downloads it,
                 // so it may not point at either one's own network.
-                ->rule(fn (BackupConfigResolver $resolver) => function (string $attribute, mixed $value, Closure $fail) use ($resolver) {
+                ->rule(fn (BackupConfigResolver $resolver): Closure => function (string $attribute, mixed $value, Closure $fail) use ($resolver) {
                     if (is_string($value) && !$resolver->isPublicUrl($value)) {
                         $fail(trans('admin/backup.restore.url_not_public'));
                     }
@@ -135,7 +135,7 @@ class CreateServerFromBackupAction extends Action
             ->latest()
             ->limit(50)
             ->get()
-            ->mapWithKeys(fn (Backup $backup) => [$backup->id => $this->backupLabel($backup)])
+            ->mapWithKeys(fn (Backup $backup): array => [$backup->id => $this->backupLabel($backup)])
             ->all();
     }
 

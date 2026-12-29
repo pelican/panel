@@ -145,7 +145,7 @@ class EggChangerServiceTest extends IntegrationTestCase
     {
         return $this->server->mounts()
             ->pluck('mounts.id')
-            ->map(fn ($id) => (int) $id)
+            ->map(fn ($id): int => (int) $id)
             ->sort()
             ->values()
             ->all();

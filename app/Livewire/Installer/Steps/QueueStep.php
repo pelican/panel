@@ -35,29 +35,29 @@ class QueueStep
                     ->required()
                     ->inline()
                     ->options(self::QUEUE_DRIVERS)
-                    ->disableOptionWhen(fn ($value, Get $get) => $value === 'redis' && $get('env_cache.CACHE_STORE') !== 'redis')
+                    ->disableOptionWhen(fn ($value, Get $get): bool => $value === 'redis' && $get('env_cache.CACHE_STORE') !== 'redis')
                     ->default(config('queue.default')),
                 Toggle::make('done')
                     ->label(trans('installer.queue.fields.done'))
-                    ->accepted(fn () => !is_running_in_docker())
+                    ->accepted(fn (): bool => !is_running_in_docker())
                     ->inline(false)
                     ->validationMessages([
                         'accepted' => trans('installer.queue.fields.done_validation'),
                     ])
-                    ->hidden(fn () => is_running_in_docker()),
+                    ->hidden(fn (): bool => is_running_in_docker()),
                 TextInput::make('crontab')
                     ->label(new HtmlString(trans('installer.queue.fields.crontab')))
                     ->disabled()
                     ->hintCopy()
                     ->default('(sudo crontab -l -u www-data 2>/dev/null; echo "* * * * * php ' . base_path() . '/artisan schedule:run >> /dev/null 2>&1") | sudo crontab -u www-data -')
-                    ->hidden(fn () => is_running_in_docker())
+                    ->hidden(fn (): bool => is_running_in_docker())
                     ->columnSpanFull(),
                 TextInput::make('queueService')
                     ->label(new HtmlString(trans('installer.queue.fields.service')))
                     ->disabled()
                     ->hintCopy()
                     ->default('sudo php ' . base_path() . '/artisan p:environment:queue-service')
-                    ->hidden(fn () => is_running_in_docker())
+                    ->hidden(fn (): bool => is_running_in_docker())
                     ->columnSpanFull(),
             ])
             ->afterValidation(fn () => $installer->writeToEnv('env_queue'));

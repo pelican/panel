@@ -107,7 +107,7 @@ it('creates folders through the daemon and logs the activity', function () {
         ->call('createFolder', $server->uuid, 'new-folder', '/base')
         ->assertSuccessful();
 
-    Http::assertSent(fn ($request) => str_contains($request->url(), "/api/servers/{$server->uuid}/files/create-directory")
+    Http::assertSent(fn ($request): bool => str_contains($request->url(), "/api/servers/{$server->uuid}/files/create-directory")
         && $request['name'] === 'new-folder'
         && $request['path'] === '/base');
 

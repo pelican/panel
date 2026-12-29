@@ -32,9 +32,9 @@ it('asks an unreachable node only once while rendering the server list', functio
     livewire(ListServers::class)->assertSuccessful();
 
     // One request for all three servers instead of one per server.
-    $serverRequests = Http::recorded(fn ($request) => str_ends_with($request->url(), '/api/servers'));
+    $serverRequests = Http::recorded(fn ($request): bool => str_ends_with($request->url(), '/api/servers'));
     expect($serverRequests)->toHaveCount(1);
-    expect(Http::recorded(fn ($request) => preg_match('#/api/servers/[^/]+$#', $request->url())))->toHaveCount(0);
+    expect(Http::recorded(fn ($request): int|false => preg_match('#/api/servers/[^/]+$#', $request->url())))->toHaveCount(0);
 });
 
 it('renders the grid without waiting on the daemon', function () {
@@ -47,7 +47,7 @@ it('renders the grid without waiting on the daemon', function () {
     // Each card loads its own usage afterwards, the placeholders shown until then must not.
     livewire(ListServers::class)->assertSuccessful();
 
-    Http::assertNotSent(fn ($request) => str_contains($request->url(), '/api/servers'));
+    Http::assertNotSent(fn ($request): bool => str_contains($request->url(), '/api/servers'));
 });
 
 it('loads the grid cards with one daemon request per node', function () {
@@ -70,10 +70,10 @@ it('loads the grid cards with one daemon request per node', function () {
     Model::preventLazyLoading(false);
     livewire(ListServers::class)->assertSuccessful();
 
-    $askedAbout = Http::recorded(fn ($request) => preg_match('#/api/servers/[^/]+$#', $request->url()))
-        ->map(fn ($pair) => basename($pair[0]->url()))->unique()->values()->all();
+    $askedAbout = Http::recorded(fn ($request): int|false => preg_match('#/api/servers/[^/]+$#', $request->url()))
+        ->map(fn ($pair): string => basename($pair[0]->url()))->unique()->values()->all();
 
-    expect(Http::recorded(fn ($request) => str_ends_with($request->url(), '/api/servers')))->toHaveCount(2)
+    expect(Http::recorded(fn ($request): bool => str_ends_with($request->url(), '/api/servers')))->toHaveCount(2)
         ->and($askedAbout)->toBe([$lone->uuid]);
 });
 
@@ -234,7 +234,7 @@ it('does not show a server card for a server the user has no access to', functio
 
 function powerRequest(string $uuid, string $action): Closure
 {
-    return fn ($request) => str_ends_with($request->url(), "/api/servers/$uuid/power") && $request['action'] === $action;
+    return fn ($request): bool => str_ends_with($request->url(), "/api/servers/$uuid/power") && $request['action'] === $action;
 }
 
 it('forbids power actions on a server the user has no access to', function () {
@@ -277,7 +277,7 @@ it('rejects unknown power actions', function () {
         ->call('powerAction', $server->id, 'explode')
         ->assertStatus(422);
 
-    Http::assertNotSent(fn ($request) => str_ends_with($request->url(), "/api/servers/{$server->uuid}/power"));
+    Http::assertNotSent(fn ($request): bool => str_ends_with($request->url(), "/api/servers/{$server->uuid}/power"));
 });
 
 it('sends power actions for a server the user owns', function () {

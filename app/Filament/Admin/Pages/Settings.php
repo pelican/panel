@@ -124,15 +124,15 @@ class Settings extends Page implements HasSchemas
         return [
             Callout::make(trans('admin/setting.env_read_only'))
                 ->warning()
-                ->visible(fn () => !$this->environmentIsWritable()),
+                ->visible(fn (): bool => !$this->environmentIsWritable()),
             Tabs::make('Tabs')
                 ->columns()
                 ->persistTabInQueryString()
-                ->disabled(fn () => !user()?->can('update settings') || !$this->environmentIsWritable())
+                ->disabled(fn (): bool => !user()?->can('update settings') || !$this->environmentIsWritable())
                 // Fields set by the real process environment can't be changed here, .env would never win.
                 ->tabs(Field::configureUsing(
                     fn (Field $field) => $field
-                        ->disabled(fn () => ProcessEnv::has($field->getName()))
+                        ->disabled(fn (): bool => ProcessEnv::has($field->getName()))
                         ->hint(fn () => ProcessEnv::has($field->getName()) ? trans('admin/setting.env_locked', ['key' => $field->getName()]) : null),
                     fn () => $this->getTabs(),
                 )),
@@ -257,7 +257,7 @@ class Settings extends Page implements HasSchemas
                 ->hintIcon(TablerIcon::QuestionMark, trans('admin/setting.general.default_theme_help'))
                 ->options($this->themeService->getThemeOptions())
                 ->selectablePlaceholder(false)
-                ->visible(fn () => $this->themeService->getThemes() !== [])
+                ->visible(fn (): bool => $this->themeService->getThemes() !== [])
                 ->default(config('panel.filament.default-theme')),
             Toggle::make('FILAMENT_FORCE_THEME')
                 ->label(trans('admin/setting.general.force_theme'))
@@ -268,7 +268,7 @@ class Settings extends Page implements HasSchemas
                 ->onColor('success')
                 ->offColor('danger')
                 ->stateCast(new BooleanStateCast(false))
-                ->visible(fn () => $this->themeService->getThemes() !== [])
+                ->visible(fn (): bool => $this->themeService->getThemes() !== [])
                 ->default(config('panel.filament.force-theme')),
             ToggleButtons::make('APP_2FA_REQUIRED')
                 ->label(trans('admin/setting.general.2fa_requirement'))
@@ -346,7 +346,7 @@ class Settings extends Page implements HasSchemas
             $formFields[] = Section::make($schema->getName())
                 ->columns(5)
                 ->icon($schema->getIcon() ?? TablerIcon::Shield)
-                ->collapsed(fn () => !$schema->isEnabled())
+                ->collapsed(fn (): bool => !$schema->isEnabled())
                 ->collapsible()
                 ->schema([
                     Hidden::make("CAPTCHA_{$id}_ENABLED")
@@ -355,13 +355,13 @@ class Settings extends Page implements HasSchemas
                     Actions::make([
                         Action::make("disable_captcha_$id")
                             ->visible(fn (Get $get) => $get("CAPTCHA_{$id}_ENABLED"))
-                            ->disabled(fn () => !user()?->can('update settings') || ProcessEnv::has("CAPTCHA_{$id}_ENABLED"))
+                            ->disabled(fn (): bool => !user()?->can('update settings') || ProcessEnv::has("CAPTCHA_{$id}_ENABLED"))
                             ->label(trans('admin/setting.captcha.disable'))
                             ->color('danger')
                             ->action(fn (Set $set) => $set("CAPTCHA_{$id}_ENABLED", false)),
                         Action::make("enable_captcha_$id")
-                            ->visible(fn (Get $get) => !$get("CAPTCHA_{$id}_ENABLED"))
-                            ->disabled(fn () => !user()?->can('update settings') || ProcessEnv::has("CAPTCHA_{$id}_ENABLED"))
+                            ->visible(fn (Get $get): bool => !$get("CAPTCHA_{$id}_ENABLED"))
+                            ->disabled(fn (): bool => !user()?->can('update settings') || ProcessEnv::has("CAPTCHA_{$id}_ENABLED"))
                             ->label(trans('admin/setting.captcha.enable'))
                             ->color('success')
                             ->action(fn (Set $set) => $set("CAPTCHA_{$id}_ENABLED", true)),
@@ -403,7 +403,7 @@ class Settings extends Page implements HasSchemas
                     Action::make('hint_test')
                         ->label(trans('admin/setting.mail.test_mail'))
                         ->icon(TablerIcon::Send)
-                        ->hidden(fn (Get $get) => $get('MAIL_MAILER') === 'log')
+                        ->hidden(fn (Get $get): bool => $get('MAIL_MAILER') === 'log')
                         ->authorize(fn () => user()?->can('update settings'))
                         ->action(function (Get $get) {
                             // Store original mail configuration
@@ -473,7 +473,7 @@ class Settings extends Page implements HasSchemas
             Section::make(trans('admin/setting.mail.smtp.smtp_title'))
                 ->columns()
                 ->columnSpanFull()
-                ->visible(fn (Get $get) => $get('MAIL_MAILER') === 'smtp')
+                ->visible(fn (Get $get): bool => $get('MAIL_MAILER') === 'smtp')
                 ->schema([
                     TextInput::make('MAIL_HOST')
                         ->label(trans('admin/setting.mail.smtp.host'))
@@ -512,7 +512,7 @@ class Settings extends Page implements HasSchemas
             Section::make(trans('admin/setting.mail.mailgun.mailgun_title'))
                 ->columns()
                 ->columnSpanFull()
-                ->visible(fn (Get $get) => $get('MAIL_MAILER') === 'mailgun')
+                ->visible(fn (Get $get): bool => $get('MAIL_MAILER') === 'mailgun')
                 ->schema([
                     TextInput::make('MAILGUN_DOMAIN')
                         ->label(trans('admin/setting.mail.mailgun.domain'))
@@ -585,7 +585,7 @@ class Settings extends Page implements HasSchemas
             $formFields[] = Section::make($schema->getName())
                 ->columns(5)
                 ->icon($icon ?? TablerIcon::BrandOauth)
-                ->collapsed(fn () => !$schema->isEnabled())
+                ->collapsed(fn (): bool => !$schema->isEnabled())
                 ->collapsible()
                 ->schema([
                     Hidden::make($key)
@@ -594,13 +594,13 @@ class Settings extends Page implements HasSchemas
                     Actions::make([
                         Action::make('disable_oauth_' . $schema->getId())
                             ->visible(fn (Get $get) => $get($key))
-                            ->disabled(fn () => !user()?->can('update settings') || ProcessEnv::has($key))
+                            ->disabled(fn (): bool => !user()?->can('update settings') || ProcessEnv::has($key))
                             ->label(trans('admin/setting.oauth.disable'))
                             ->color('danger')
                             ->action(fn (Set $set) => $set($key, false)),
                         Action::make('enable_oauth_'  . $schema->getId())
-                            ->visible(fn (Get $get) => !$get($key))
-                            ->disabled(fn () => !user()?->can('update settings') || ProcessEnv::has($key))
+                            ->visible(fn (Get $get): bool => !$get($key))
+                            ->disabled(fn (): bool => !user()?->can('update settings') || ProcessEnv::has($key))
                             ->label(trans('admin/setting.oauth.enable'))
                             ->color('success')
                             ->steps($schema->getSetupSteps())
@@ -1032,7 +1032,7 @@ class Settings extends Page implements HasSchemas
 
             $this->writeToEnvironment($data);
 
-            $asText = fn ($value) => match (true) {
+            $asText = fn ($value): string => match (true) {
                 is_array($value) => implode(',', array_filter($value)),
                 is_bool($value) => $value ? 'true' : 'false',
                 $value instanceof BackedEnum => (string) $value->value,

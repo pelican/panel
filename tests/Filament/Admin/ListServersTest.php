@@ -81,6 +81,6 @@ it('asks the daemon about a whole page of servers with one request', function ()
 
     $requests = Http::recorded();
 
-    expect($requests->filter(fn ($pair) => preg_match('#/api/servers/[^/]+$#', $pair[0]->url())))->toHaveCount(0)
-        ->and($requests->filter(fn ($pair) => str_ends_with($pair[0]->url(), '/api/servers')))->toHaveCount(1);
+    expect($requests->filter(fn ($pair): int|false => preg_match('#/api/servers/[^/]+$#', $pair[0]->url())))->toHaveCount(0)
+        ->and($requests->filter(fn ($pair): bool => str_ends_with($pair[0]->url(), '/api/servers')))->toHaveCount(1);
 });

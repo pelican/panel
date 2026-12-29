@@ -26,11 +26,11 @@ class DaemonServerRepositoryTest extends IntegrationTestCase
 
         app(DaemonServerRepository::class)->setServer($server)->cancelTransfer();
 
-        Http::assertSent(fn ($request) => $request->method() === 'DELETE'
+        Http::assertSent(fn ($request): bool => $request->method() === 'DELETE'
             && str_contains($request->url(), 'old.example.com')
             && str_ends_with($request->url(), '/api/servers/server-1234/transfer'));
 
-        Http::assertSent(fn ($request) => $request->method() === 'DELETE'
+        Http::assertSent(fn ($request): bool => $request->method() === 'DELETE'
             && str_contains($request->url(), 'new.example.com')
             && str_ends_with($request->url(), '/api/transfers/server-1234'));
     }

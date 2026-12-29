@@ -269,7 +269,7 @@ class PanelResponseTypeInfer implements MethodReturnTypeExtension
 
             if ($inferred instanceof KeyedArrayType) {
                 // only string-keyed shapes count as useful, integer keys are inference noise
-                $keyed = array_values(array_filter($inferred->items, fn (ArrayItemType_ $item) => is_string($item->key)));
+                $keyed = array_values(array_filter($inferred->items, fn (ArrayItemType_ $item): bool => is_string($item->key)));
 
                 if ($keyed !== []) {
                     return $this->attributesCache[$dataClass] = new KeyedArrayType($keyed);
@@ -313,7 +313,7 @@ class PanelResponseTypeInfer implements MethodReturnTypeExtension
         if ($reflectionType instanceof ReflectionNamedType) {
             $named = [$reflectionType];
         } elseif ($reflectionType instanceof ReflectionUnionType) {
-            $named = array_filter($reflectionType->getTypes(), fn ($t) => $t instanceof ReflectionNamedType);
+            $named = array_filter($reflectionType->getTypes(), fn ($t): bool => $t instanceof ReflectionNamedType);
         }
 
         $isOptional = false;

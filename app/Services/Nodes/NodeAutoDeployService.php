@@ -79,6 +79,6 @@ class NodeAutoDeployService
         return $user->apiKeys(ApiKey::TYPE_APPLICATION)
             ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
             ->get()
-            ->first(fn (ApiKey $key) => empty($key->allowed_ips) && array_filter($key->permissions) === [Node::RESOURCE_NAME => AdminAcl::READ]);
+            ->first(fn (ApiKey $key): bool => empty($key->allowed_ips) && array_filter($key->permissions) === [Node::RESOURCE_NAME => AdminAcl::READ]);
     }
 }

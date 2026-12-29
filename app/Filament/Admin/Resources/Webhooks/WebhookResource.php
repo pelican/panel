@@ -90,7 +90,7 @@ class WebhookResource extends Resource
             ->groups([
                 'server.name',
             ])
-            ->groupingSettingsHidden(fn ($livewire) => !$isServerTab($livewire))
+            ->groupingSettingsHidden(fn ($livewire): bool => !$isServerTab($livewire))
             ->columns([
                 TextColumn::make('name')
                     ->label(trans('admin/webhook.name')),
@@ -122,7 +122,7 @@ class WebhookResource extends Resource
                     ->tooltip(trans('filament-actions::replicate.single.label'))
                     ->modal(false)
                     ->excludeAttributes(['created_at', 'updated_at'])
-                    ->beforeReplicaSaved(fn (WebhookConfiguration $replica) => $replica->name .= ' Copy ' . now()->format('Y-m-d H:i:s'))
+                    ->beforeReplicaSaved(fn (WebhookConfiguration $replica): string => $replica->name .= ' Copy ' . now()->format('Y-m-d H:i:s'))
                     ->successRedirectUrl(fn (WebhookConfiguration $replica) => EditWebhookConfiguration::getUrl(['record' => $replica])),
             ])
             ->toolbarActions([
@@ -169,7 +169,7 @@ class WebhookResource extends Resource
                                     ->schema([
                                         WebhookForm::typeSelector(),
                                         Hidden::make('scope')
-                                            ->formatStateUsing(fn (Get $get) => $get('server_id') ? WebhookScope::Server : WebhookScope::Global),
+                                            ->formatStateUsing(fn (Get $get): WebhookScope => $get('server_id') ? WebhookScope::Server : WebhookScope::Global),
                                         TextInput::make('endpoint')
                                             ->label(trans('admin/webhook.endpoint'))
                                             ->required()
@@ -180,7 +180,7 @@ class WebhookResource extends Resource
                             ]),
                         Tab::make(trans('admin/webhook.payload'))
                             ->icon(TablerIcon::FileCode)
-                            ->schema(fn (Get $get) => [
+                            ->schema(fn (Get $get): array => [
                                 WebhookForm::payloadSection($get('type'), self::resolveScope($get('scope'))),
                             ]),
                         Tab::make(trans('admin/webhook.events'))
@@ -190,7 +190,7 @@ class WebhookResource extends Resource
                                     ->schema([
                                         CheckboxList::make('events')
                                             ->live()
-                                            ->options(fn (Get $get) => WebhookConfiguration::filamentCheckboxList(self::resolveScope($get('scope'))))
+                                            ->options(fn (Get $get): array => WebhookConfiguration::filamentCheckboxList(self::resolveScope($get('scope'))))
                                             ->searchable()
                                             ->bulkToggleable()
                                             ->columns(3)

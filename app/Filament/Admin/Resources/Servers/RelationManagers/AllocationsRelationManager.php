@@ -71,11 +71,11 @@ class AllocationsRelationManager extends RelationManager
                     ->placeholder(trans('admin/server.no_notes'))
                     ->disabled(fn () => $this->isReadOnly()),
                 IconColumn::make('primary')
-                    ->icon(fn ($state) => match ($state) {
+                    ->icon(fn ($state): TablerIcon => match ($state) {
                         true => TablerIcon::StarFilled,
                         default => TablerIcon::Star,
                     })
-                    ->color(fn ($state) => match ($state) {
+                    ->color(fn ($state): string => match ($state) {
                         true => 'warning',
                         default => 'gray',
                     })
@@ -87,7 +87,7 @@ class AllocationsRelationManager extends RelationManager
 
                         $this->getOwnerRecord()->update(['allocation_id' => $allocation->id]) && $this->deselectAllTableRecords();
                     })
-                    ->default(fn (Allocation $allocation) => $allocation->id === $this->getOwnerRecord()->allocation_id)
+                    ->default(fn (Allocation $allocation): bool => $allocation->id === $this->getOwnerRecord()->allocation_id)
                     ->label(trans('admin/server.primary')),
                 IconColumn::make('is_locked')
                     ->label(trans('admin/server.locked'))
@@ -104,24 +104,24 @@ class AllocationsRelationManager extends RelationManager
                     ->hiddenLabel()
                     ->tooltip(trans('admin/server.make_primary'))
                     ->icon(TablerIcon::Star)
-                    ->action(fn (Allocation $allocation) => $this->getOwnerRecord()->update(['allocation_id' => $allocation->id]) && $this->deselectAllTableRecords())
-                    ->hidden(fn (Allocation $allocation) => $this->isReadOnly() || $allocation->id === $this->getOwnerRecord()->allocation_id),
+                    ->action(fn (Allocation $allocation): bool => $this->getOwnerRecord()->update(['allocation_id' => $allocation->id]) && $this->deselectAllTableRecords())
+                    ->hidden(fn (Allocation $allocation): bool => $this->isReadOnly() || $allocation->id === $this->getOwnerRecord()->allocation_id),
                 Action::make('lock')
                     ->authorize(fn (Allocation $allocation) => user()?->can('update', $allocation))
                     ->label(trans('admin/server.lock'))
                     ->hiddenLabel()
                     ->tooltip(trans('admin/server.lock'))
                     ->icon(TablerIcon::Lock)
-                    ->action(fn (Allocation $allocation) => $allocation->update(['is_locked' => true]) && $this->deselectAllTableRecords())
-                    ->hidden(fn (Allocation $allocation) => $this->isReadOnly() || $allocation->is_locked),
+                    ->action(fn (Allocation $allocation): bool => $allocation->update(['is_locked' => true]) && $this->deselectAllTableRecords())
+                    ->hidden(fn (Allocation $allocation): bool => $this->isReadOnly() || $allocation->is_locked),
                 Action::make('unlock')
                     ->authorize(fn (Allocation $allocation) => user()?->can('update', $allocation))
                     ->label(trans('admin/server.unlock'))
                     ->hiddenLabel()
                     ->tooltip(trans('admin/server.unlock'))
                     ->icon(TablerIcon::LockOpen)
-                    ->action(fn (Allocation $allocation) => $allocation->update(['is_locked' => false]) && $this->deselectAllTableRecords())
-                    ->visible(fn (Allocation $allocation) => !$this->isReadOnly() && $allocation->is_locked),
+                    ->action(fn (Allocation $allocation): bool => $allocation->update(['is_locked' => false]) && $this->deselectAllTableRecords())
+                    ->visible(fn (Allocation $allocation): bool => !$this->isReadOnly() && $allocation->is_locked),
                 DissociateAction::make()
                     ->authorize(fn (Allocation $allocation) => user()?->can('update', $allocation))
                     ->tooltip(trans('admin/server.remove_allocation'))
@@ -145,12 +145,12 @@ class AllocationsRelationManager extends RelationManager
                     ->tooltip(trans('admin/server.create_allocation'))
                     ->icon(TablerIcon::WorldPlus)
                     ->createAnother(false)
-                    ->schema(fn () => [
+                    ->schema(fn (): array => [
                         Select::make('allocation_ip')
                             ->options(fn (Get $get) => collect($this->getOwnerRecord()->node->ipAddresses())
                                 ->when($get('allocation_ip'), fn ($ips, $current) => $ips->push($current))
                                 ->unique()
-                                ->mapWithKeys(fn (string $ip) => [$ip => $ip]))
+                                ->mapWithKeys(fn (string $ip): array => [$ip => $ip]))
                             ->label(trans('admin/server.ip_address'))
                             ->inlineLabel()
                             ->ip()
@@ -187,14 +187,14 @@ class AllocationsRelationManager extends RelationManager
                             ->label(trans('admin/server.ports'))
                             ->inlineLabel()
                             ->live()
-                            ->disabled(fn (Get $get) => empty($get('allocation_ip')))
+                            ->disabled(fn (Get $get): bool => empty($get('allocation_ip')))
                             ->afterStateUpdated(fn ($state, Set $set, Get $get) => $set('allocation_ports', CreateServer::retrieveValidPorts($this->getOwnerRecord()->node, $state, $get('allocation_ip'))))
                             ->splitKeys(['Tab', ' ', ','])
                             ->required(),
                         Hidden::make('is_locked')
                             ->default(true),
                     ])
-                    ->action(fn (array $data, AssignmentService $service) => $service->handle($this->getOwnerRecord()->node, $data, $this->getOwnerRecord())),
+                    ->action(fn (array $data, AssignmentService $service): array => $service->handle($this->getOwnerRecord()->node, $data, $this->getOwnerRecord())),
                 AssociateAction::make()
                     ->hidden(fn () => $this->isReadOnly())
                     ->multiple()

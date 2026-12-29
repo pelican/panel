@@ -18,7 +18,7 @@ class CreateBackupTest extends ClientApiIntegrationTestCase
 
         $this->mock(DaemonBackupRepository::class)
             ->expects('setServer->create')
-            ->withArgs(fn ($backup) => $backup instanceof Backup && $backup->server_id === $server->id);
+            ->withArgs(fn ($backup): bool => $backup instanceof Backup && $backup->server_id === $server->id);
 
         $this->actingAs($user)->postJson($this->link($server, '/backups'), [
             'name' => 'Regression backup',

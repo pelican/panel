@@ -122,7 +122,7 @@ it('throttles file pulls', function () {
     $pull()->assertNotNotified(throttledNotificationTitle());
     $pull()->assertNotified(throttledNotificationTitle());
 
-    expect(Http::recorded(fn ($request) => str_ends_with($request->url(), '/files/pull')))->toHaveCount(1);
+    expect(Http::recorded(fn ($request): bool => str_ends_with($request->url(), '/files/pull')))->toHaveCount(1);
 });
 
 it('throttles schedule creation', function () {
@@ -197,5 +197,5 @@ it('throttles backup restores', function () {
 
     $restore()->assertNotified(throttledNotificationTitle());
 
-    expect(Http::recorded(fn ($request) => str_ends_with($request->url(), '/restore')))->toHaveCount(1);
+    expect(Http::recorded(fn ($request): bool => str_ends_with($request->url(), '/restore')))->toHaveCount(1);
 });

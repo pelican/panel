@@ -82,7 +82,7 @@ class EditServer extends EditRecord
                 ->modalHeading(trans('filament-actions::delete.single.modal.heading', ['label' => $this->getRecordTitle()]))
                 ->modalSubmitActionLabel(trans('filament-actions::delete.single.label'))
                 ->requiresConfirmation()
-                ->schema(fn (Server $server) => $server->backups()->restorable()->exists() ? [
+                ->schema(fn (Server $server): array => $server->backups()->restorable()->exists() ? [
                     Checkbox::make('keep_backups')
                         ->label(trans('admin/server.keep_backups'))
                         ->helperText(trans('admin/server.keep_backups_help')),
@@ -113,7 +113,7 @@ class EditServer extends EditRecord
                 ->modalHeading(trans('filament-actions::force-delete.single.modal.heading', ['label' => $this->getRecordTitle()]))
                 ->modalSubmitActionLabel(trans('filament-actions::force-delete.single.label'))
                 ->requiresConfirmation()
-                ->schema(fn (Server $server) => $server->backups()->restorable()->exists() ? [
+                ->schema(fn (Server $server): array => $server->backups()->restorable()->exists() ? [
                     Checkbox::make('keep_backups')
                         ->label(trans('admin/server.keep_backups'))
                         ->helperText(trans('admin/server.keep_backups_help')),

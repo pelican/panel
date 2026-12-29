@@ -33,7 +33,7 @@ final class PowerActionSchema extends TaskSchema
             return $this->canSendSignal($schedule->server, $user, $payload);
         }
 
-        return collect(['start', 'stop', 'restart'])->contains(fn (string $signal) => $this->canSendSignal($schedule->server, $user, $signal));
+        return collect(['start', 'stop', 'restart'])->contains(fn (string $signal): bool => $this->canSendSignal($schedule->server, $user, $signal));
     }
 
     private function canSendSignal(Server $server, ?User $user, string $signal): bool

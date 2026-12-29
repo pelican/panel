@@ -25,7 +25,7 @@ class PreviewStartupAction extends Action
             $previewing = !$get('previewing');
 
             $set('previewing', $previewing);
-            $set('startup', !$previewing ? $server->startup : fn (Server $server, StartupCommandService $service) => $service->handle($server, $server->startup));
+            $set('startup', !$previewing ? $server->startup : fn (Server $server, StartupCommandService $service): string => $service->handle($server, $server->startup));
         });
     }
 }

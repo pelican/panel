@@ -9,6 +9,7 @@ use App\Models\File;
 use App\Models\Server;
 use App\Traits\Filament\CanCustomizeHeaderActions;
 use App\Traits\Filament\CanCustomizeHeaderWidgets;
+use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Tables\Columns\TextColumn;
@@ -53,7 +54,7 @@ class SearchFiles extends ListRecords
                     ->label(trans('server/file.name'))
                     ->searchable()
                     ->sortable()
-                    ->icon(fn (File $file) => $file->getIcon()),
+                    ->icon(fn (File $file): BackedEnum => $file->getIcon()),
                 BytesColumn::make('size')
                     ->label(trans('server/file.size'))
                     ->visibleFrom('md')

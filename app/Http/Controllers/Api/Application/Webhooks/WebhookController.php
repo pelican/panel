@@ -136,7 +136,7 @@ class WebhookController extends ApplicationApiController
     {
         return [
             'data' => collect(WebhookTypes::getAll())
-                ->map(fn (WebhookSchemaInterface $schema) => [
+                ->map(fn (WebhookSchemaInterface $schema): array => [
                     'id' => $schema->getId(),
                     'label' => $schema->getLabel(),
                     'has_preview' => $schema->getPreviewComponent() !== null,
@@ -160,7 +160,7 @@ class WebhookController extends ApplicationApiController
 
         return [
             'data' => collect(WebhookConfiguration::filamentCheckboxList($scope))
-                ->map(fn (string $label, string $event) => [
+                ->map(fn (string $label, string $event): array => [
                     'event' => $event,
                     'label' => $label,
                 ])

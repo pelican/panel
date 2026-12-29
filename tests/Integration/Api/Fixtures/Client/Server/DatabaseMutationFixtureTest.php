@@ -22,7 +22,7 @@ class DatabaseMutationFixtureTest extends FixtureTestCase
 
         // The generated username and password come from Str::random plus the shared
         // random_int shim on the base class; pin both so the snapshots are stable.
-        Str::createRandomStringsUsing(fn ($length) => str_repeat('k', $length));
+        Str::createRandomStringsUsing(fn ($length): string => str_repeat('k', $length));
         self::$pinRandomInt = true;
 
         // DatabaseHost::buildConnection reaches the external host through DB::build,
@@ -32,7 +32,7 @@ class DatabaseMutationFixtureTest extends FixtureTestCase
         $connection = \Mockery::mock(Connection::class);
         $connection->allows('statement')->andReturnTrue();
         $connection->allows('select')->andReturns([]);
-        $connection->allows('escape')->andReturnUsing(fn (string $value) => "'" . addcslashes($value, "'\\") . "'");
+        $connection->allows('escape')->andReturnUsing(fn (string $value): string => "'" . addcslashes($value, "'\\") . "'");
 
         $manager = \Mockery::mock(DB::getFacadeRoot());
         $manager->allows('build')->andReturns($connection);

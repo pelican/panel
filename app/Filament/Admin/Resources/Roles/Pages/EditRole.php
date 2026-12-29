@@ -77,7 +77,7 @@ class EditRole extends EditRecord
         return [
             DeleteAction::make()
                 ->tooltip(fn (Role $role) => $role->isRootAdmin() ? trans('admin/role.root_admin_delete') : ($role->users_count >= 1 ? trans('admin/role.in_use') : trans('filament-actions::delete.single.label')))
-                ->disabled(fn (Role $role) => $role->isRootAdmin() || $role->users_count >= 1),
+                ->disabled(fn (Role $role): bool => $role->isRootAdmin() || $role->users_count >= 1),
             Action::make('save')
                 ->hiddenLabel()
                 ->action('save')

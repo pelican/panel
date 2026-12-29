@@ -61,7 +61,7 @@ class TasksRelationManager extends RelationManager
                 ->label(trans('server/schedule.tasks.actions.title'))
                 ->required()
                 ->live()
-                ->disableOptionWhen(fn (string $value) => !$tasks[$value]->canCreate($schedule, user()))
+                ->disableOptionWhen(fn (string $value): bool => !$tasks[$value]->canCreate($schedule, user()))
                 ->options($taskService->getMappings())
                 ->selectablePlaceholder(false)
                 ->default(array_key_first($tasks))
@@ -69,7 +69,7 @@ class TasksRelationManager extends RelationManager
             Group::make(fn (Get $get) => array_key_exists($get('action'), $tasks) ? $tasks[$get('action')]->getPayloadForm() : []),
             TextInput::make('time_offset')
                 ->label(trans('server/schedule.tasks.time_offset'))
-                ->hidden(fn (Get $get, ?Task $task) => config('queue.default') === 'sync' || $schedule->tasks->isEmpty() || $task?->isFirst())
+                ->hidden(fn (Get $get, ?Task $task): bool => config('queue.default') === 'sync' || $schedule->tasks->isEmpty() || $task?->isFirst())
                 ->default(0)
                 ->numeric()
                 ->minValue(0)
@@ -121,15 +121,15 @@ class TasksRelationManager extends RelationManager
                 TextColumn::make('payload')
                     ->label(trans('server/schedule.tasks.payload'))
                     ->state(fn (Task $task) => $task->getSchema()?->formatPayload($task->payload) ?? $task->payload)
-                    ->tooltip(fn (Task $task) => $task->getSchema()?->getPayloadLabel())
+                    ->tooltip(fn (Task $task): ?string => $task->getSchema()?->getPayloadLabel())
                     ->placeholder(trans('server/schedule.tasks.no_payload'))
                     ->badge(),
                 TextColumn::make('time_offset')
                     ->label(trans('server/schedule.tasks.time_offset'))
-                    ->hidden(fn () => config('queue.default') === 'sync')
+                    ->hidden(fn (): bool => config('queue.default') === 'sync')
                     ->state(fn (Task $task) => $task->id === once(fn () => $schedule->firstTask()?->id) ? null : $task->time_offset)
 
-                    ->suffix(fn ($state) => ' ' . trans_choice('server/schedule.tasks.seconds', $state))
+                    ->suffix(fn ($state): string => ' ' . trans_choice('server/schedule.tasks.seconds', $state))
                     ->placeholder(trans('server/schedule.tasks.first_task')),
                 IconColumn::make('continue_on_failure')
                     ->label(trans('server/schedule.tasks.continue_on_failure'))
@@ -173,7 +173,7 @@ class TasksRelationManager extends RelationManager
                 CreateAction::make()
                     ->createAnother(false)
                     ->label(fn () => $schedule->tasks()->count() >= config('panel.client_features.schedules.per_schedule_task_limit', 10) ? trans('server/schedule.tasks.limit') : trans('server/schedule.tasks.create'))
-                    ->disabled(fn () => $schedule->tasks()->count() >= config('panel.client_features.schedules.per_schedule_task_limit', 10))
+                    ->disabled(fn (): bool => $schedule->tasks()->count() >= config('panel.client_features.schedules.per_schedule_task_limit', 10))
                     ->schema($this->getTaskForm($schedule))
                     ->action(function ($data, CreateAction $action) use ($schedule) {
                         $this->authorizeTask($action, $schedule, $data);

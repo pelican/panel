@@ -84,7 +84,7 @@ class ServerTransferBatchService
      */
     public function localBackups(Server $server): EloquentCollection
     {
-        return $server->loadMissing('backups.backupHost')->backups->filter(fn (Backup $backup) => $this->backupService->get($backup->backupHost->schema) instanceof WingsBackupSchema);
+        return $server->loadMissing('backups.backupHost')->backups->filter(fn (Backup $backup): bool => $this->backupService->get($backup->backupHost->schema) instanceof WingsBackupSchema);
     }
 
     /**
@@ -125,7 +125,7 @@ class ServerTransferBatchService
                 'status' => BatchStatus::Running,
             ]);
 
-            $batch->items()->createMany($servers->map(fn (Server $server) => [
+            $batch->items()->createMany($servers->map(fn (Server $server): array => [
                 'server_id' => $server->id,
                 'new_ip' => $server->allocation_id ? $assignments[$server->id]['ip'] : null,
                 'move_backups' => $assignments[$server->id]['move_backups'],
@@ -165,7 +165,7 @@ class ServerTransferBatchService
 
         if ($conflicts) {
             $names = $servers->whereIn('id', array_keys($conflicts))->take(self::CONFLICTS_IN_MESSAGE)
-                ->map(fn (Server $server) => "$server->name (" . implode(', ', $conflicts[$server->id]) . ')');
+                ->map(fn (Server $server): string => "$server->name (" . implode(', ', $conflicts[$server->id]) . ')');
 
             $more = count($conflicts) - $names->count();
             if ($more > 0) {

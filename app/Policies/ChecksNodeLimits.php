@@ -20,7 +20,7 @@ trait ChecksNodeLimits
         $nodes = $model->linkedNodes();
 
         // Records whose nodes are all accessible are left to the role's permissions.
-        if ($nodes->isNotEmpty() && $nodes->every(fn ($node) => $user->canTarget($node))) {
+        if ($nodes->isNotEmpty() && $nodes->every(fn ($node): bool => $user->canTarget($node))) {
             return null;
         }
 

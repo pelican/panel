@@ -74,7 +74,7 @@ class AuthenticateServerAccessTest extends ClientApiIntegrationTestCase
         $this->app->instance(DaemonFileRepository::class, $repository);
 
         $repository->expects('setServer')
-            ->with(\Mockery::on(fn ($value) => $server->uuid === $value->uuid))
+            ->with(\Mockery::on(fn ($value): bool => $server->uuid === $value->uuid))
             ->andReturnSelf()
             ->getMock()
             ->expects('getDirectory')

@@ -40,7 +40,7 @@ function panelLogPath(): string
 function panelLogRecordKey(): string
 {
     return (string) collect(FilamentLogViewerPlugin::get()->getLogsTableRecords())
-        ->search(fn (array $record) => $record['date'] === '2020-01-02');
+        ->search(fn (array $record): bool => $record['date'] === '2020-01-02');
 }
 
 /** @param  string[]  $permissions */

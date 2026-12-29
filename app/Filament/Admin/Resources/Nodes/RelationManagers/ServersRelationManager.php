@@ -59,19 +59,19 @@ class ServersRelationManager extends RelationManager
                     ->sortable(),
                 SelectColumn::make('allocation.id')
                     ->label(trans('admin/node.primary_allocation'))
-                    ->disabled(fn (Server $server) => $this->isReadOnly() || $server->allocations->count() <= 1)
-                    ->options(fn (Server $server) => $server->allocations->take(1)->mapWithKeys(fn ($allocation) => [$allocation->id => $allocation->address]))
-                    ->selectablePlaceholder(fn (Server $server) => $server->allocations->count() <= 1)
+                    ->disabled(fn (Server $server): bool => $this->isReadOnly() || $server->allocations->count() <= 1)
+                    ->options(fn (Server $server) => $server->allocations->take(1)->mapWithKeys(fn ($allocation): array => [$allocation->id => $allocation->address]))
+                    ->selectablePlaceholder(fn (Server $server): bool => $server->allocations->count() <= 1)
                     ->placeholder(trans('admin/server.none')),
                 TextColumn::make('cpu')
                     ->label(trans('admin/node.cpu'))
-                    ->state(fn (Server $server) => $server->formatResource(ServerResourceType::CPULimit)),
+                    ->state(fn (Server $server): string => $server->formatResource(ServerResourceType::CPULimit)),
                 TextColumn::make('memory')
                     ->label(trans('admin/node.memory'))
-                    ->state(fn (Server $server) => $server->formatResource(ServerResourceType::MemoryLimit)),
+                    ->state(fn (Server $server): string => $server->formatResource(ServerResourceType::MemoryLimit)),
                 TextColumn::make('disk')
                     ->label(trans('admin/node.disk'))
-                    ->state(fn (Server $server) => $server->formatResource(ServerResourceType::DiskLimit)),
+                    ->state(fn (Server $server): string => $server->formatResource(ServerResourceType::DiskLimit)),
                 TextColumn::make('databases_count')
                     ->counts('databases')
                     ->label(trans('admin/node.databases'))

@@ -184,7 +184,7 @@ it('fills the button style toggle with one of its options and requires every tog
     $page = livewire(EditProfile::class)->assertSchemaStateSet(['button_style' => true]);
 
     $toggles = collect($page->instance()->getSchema('form')->getFlatComponents(withHidden: true))
-        ->filter(fn ($component) => $component instanceof ToggleButtons && !$component->isDisabled());
+        ->filter(fn ($component): bool => $component instanceof ToggleButtons && !$component->isDisabled());
 
     expect($toggles)->not->toBeEmpty()
         ->and($toggles->reject->isRequired()->map->getName()->values()->all())->toBe([]);
@@ -236,7 +236,7 @@ it('rejects invalid allowed ips on the profile page', function (array $ips, stri
     'not an ip' => [['127.0.0.1', 'not-an-ip'], 'data.allowed_ips.1'],
     'bad prefix' => [['10.0.0.0/99'], 'data.allowed_ips.0'],
     'blank' => [[' '], 'data.allowed_ips.0'],
-    'too many' => [array_map(fn ($i) => "127.0.0.$i", range(0, 50)), 'data.allowed_ips'],
+    'too many' => [array_map(fn ($i): string => "127.0.0.$i", range(0, 50)), 'data.allowed_ips'],
 ]);
 
 it('requires the current password to change the username, email or password', function (array $changes) {

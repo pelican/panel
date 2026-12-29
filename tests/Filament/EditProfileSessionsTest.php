@@ -28,7 +28,7 @@ beforeEach(function () {
 
 function sessionItemKey(mixed $component, UserSession $session): string
 {
-    return collect($component->get('data.sessions'))->search(fn (array $item) => $item['id'] === $session->id);
+    return collect($component->get('data.sessions'))->search(fn (array $item): bool => $item['id'] === $session->id);
 }
 
 it('lists signed-in devices with the current one first', function () {
@@ -129,7 +129,7 @@ it('signs out of all other devices', function () {
     livewire(EditProfile::class)
         ->callAction(TestAction::make('exclude_sign_out_other_sessions')->schemaComponent(true))
         ->assertSuccessful()
-        ->assertSet('data.sessions', fn (array $sessions) => count($sessions) === 1);
+        ->assertSet('data.sessions', fn (array $sessions): bool => count($sessions) === 1);
 
     expect($this->user->sessions()->pluck('id')->all())->toBe([$this->current->id])
         ->and(UserSession::query()->find($unrelated->id))->not->toBeNull();

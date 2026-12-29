@@ -172,7 +172,7 @@ class DatabaseHostResource extends Resource
                             ->password()
                             ->revealable()
                             ->maxLength(255)
-                            ->required(fn ($operation) => $operation === 'create'),
+                            ->required(fn ($operation): bool => $operation === 'create'),
                         Select::make('node_ids')
                             ->multiple()
                             ->searchable()
@@ -182,7 +182,7 @@ class DatabaseHostResource extends Resource
                             // The select only loads the user's nodes, say when the host serves others too.
                             ->hint(fn (?DatabaseHost $record) => ($others = $record?->linkedNodeNamesFor(user())[1]) ? trans_choice('admin/databasehost.also_linked_to', $others) : null)
                             // Without nodes a host serves every node, which a node-restricted admin may not set up.
-                            ->required(fn () => user()?->isNodeRestricted() ?? false)
+                            ->required(fn (): bool => user()?->isNodeRestricted() ?? false)
                             // Selecting only non-json fields to prevent Postgres from choking on DISTINCT JSON columns
                             ->relationship('nodes', 'name', fn (Builder $query) => $query->select(['nodes.id', 'nodes.name'])->whereIn('nodes.id', user()?->accessibleNodes()->pluck('id'))),
                     ]),

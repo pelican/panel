@@ -140,7 +140,7 @@ class Database extends Model implements Validatable
     protected function jdbc(): Attribute
     {
         return Attribute::make(
-            get: fn () => 'jdbc:mysql://' . $this->username . ':' . urlencode($this->password) . '@' . $this->address() . '/' . $this->database,
+            get: fn (): string => 'jdbc:mysql://' . $this->username . ':' . urlencode($this->password) . '@' . $this->address() . '/' . $this->database,
         );
     }
 

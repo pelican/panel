@@ -29,7 +29,7 @@ final class NodeData extends ApiResource
         // loaded for its includes and the preloaded sums below are kept out of the attributes.
         $attributes = collect($model->toArray())
             ->except([...self::$availableIncludes, 'allocated_memory', 'allocated_disk', 'allocated_cpu'])
-            ->mapWithKeys(fn ($value, $key) => [snake_case($key) => $value])
+            ->mapWithKeys(fn ($value, $key): array => [snake_case($key) => $value])
             ->toArray();
 
         $attributes[$model->getUpdatedAtColumn()] = self::formatTimestamp($model->updated_at);

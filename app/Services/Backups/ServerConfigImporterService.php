@@ -129,7 +129,7 @@ class ServerConfigImporterService
         }
         if (isset($limits['threads']) && $limits['threads'] !== '') {
             $state['cpu_pinning'] = 1;
-            $state['threads'] = array_values(array_filter(explode(',', (string) $limits['threads']), fn ($thread) => $thread !== ''));
+            $state['threads'] = array_values(array_filter(explode(',', (string) $limits['threads']), fn ($thread): bool => $thread !== ''));
         }
         if (isset($limits['oom_killer'])) {
             $state['oom_killer'] = (int) (bool) $limits['oom_killer'];
@@ -211,8 +211,8 @@ class ServerConfigImporterService
         $values = Arr::get($config, 'variables', []);
 
         return EggVariable::query()->where('egg_id', $egg->id)->orderBy('sort')->get()
-            ->reject(fn (EggVariable $variable) => array_key_exists($variable->env_variable, $values))
-            ->map(fn (EggVariable $variable) => [
+            ->reject(fn (EggVariable $variable): bool => array_key_exists($variable->env_variable, $values))
+            ->map(fn (EggVariable $variable): array => [
                 'name' => $variable->name,
                 'env_variable' => $variable->env_variable,
                 'required_empty' => $variable->required && ($variable->default_value ?? '') === '',
@@ -271,7 +271,7 @@ class ServerConfigImporterService
     public function creatableAllocations(array $missing, Node $node): array
     {
         $ips = $node->ipAddresses();
-        $taken = Allocation::query()->where('node_id', $node->id)->get(['ip', 'port'])->map(fn (Allocation $allocation) => "$allocation->ip:$allocation->port")->all();
+        $taken = Allocation::query()->where('node_id', $node->id)->get(['ip', 'port'])->map(fn (Allocation $allocation): string => "$allocation->ip:$allocation->port")->all();
 
         $creatable = [];
         foreach ($missing as $address) {

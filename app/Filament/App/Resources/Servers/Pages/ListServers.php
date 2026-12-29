@@ -76,7 +76,7 @@ class ListServers extends ListRecords
             TextColumn::make('condition')
                 ->label(trans('server/dashboard.status'))
                 ->badge()
-                ->tooltip(fn (Server $server) => $server->formatResource(ServerResourceType::Uptime, 2))
+                ->tooltip(fn (Server $server): string => $server->formatResource(ServerResourceType::Uptime, 2))
                 ->icon(fn (Server $server) => $server->condition->getIcon())
                 ->color(fn (Server $server) => $server->condition->getColor()),
             TextColumn::make('name')
@@ -97,21 +97,21 @@ class ListServers extends ListRecords
                 ->dangerThresholdPercent(static::DANGER_THRESHOLD)
                 ->maxValue(fn (Server $server) => ServerResourceType::CPULimit->getResourceAmount($server) === 0 ? (($server->node->systemInformation()['cpu_count'] ?? 0) * 100) : ServerResourceType::CPULimit->getResourceAmount($server))
                 ->state(fn (Server $server) => $server->retrieveResources()['cpu_absolute'] ?? 0)
-                ->helperLabel(fn (Server $server) => $server->formatResource(ServerResourceType::CPU, 0) . ' / ' . $server->formatResource(ServerResourceType::CPULimit, 0)),
+                ->helperLabel(fn (Server $server): string => $server->formatResource(ServerResourceType::CPU, 0) . ' / ' . $server->formatResource(ServerResourceType::CPULimit, 0)),
             ProgressBarColumn::make('memoryUsage')
                 ->label('')
                 ->warningThresholdPercent(static::WARNING_THRESHOLD)
                 ->dangerThresholdPercent(static::DANGER_THRESHOLD)
                 ->maxValue(fn (Server $server) => ServerResourceType::MemoryLimit->getResourceAmount($server) === 0 ? $server->node->statistics()['memory_total'] : ServerResourceType::MemoryLimit->getResourceAmount($server))
                 ->state(fn (Server $server) => $server->retrieveResources()['memory_bytes'] ?? 0)
-                ->helperLabel(fn (Server $server) => $server->formatResource(ServerResourceType::Memory) . ' / ' . $server->formatResource(ServerResourceType::MemoryLimit)),
+                ->helperLabel(fn (Server $server): string => $server->formatResource(ServerResourceType::Memory) . ' / ' . $server->formatResource(ServerResourceType::MemoryLimit)),
             ProgressBarColumn::make('diskUsage')
                 ->label('')
                 ->warningThresholdPercent(static::WARNING_THRESHOLD)
                 ->dangerThresholdPercent(static::DANGER_THRESHOLD)
                 ->maxValue(fn (Server $server) => ServerResourceType::DiskLimit->getResourceAmount($server) === 0 ? $server->node->statistics()['disk_total'] : ServerResourceType::DiskLimit->getResourceAmount($server))
                 ->state(fn (Server $server) => $server->retrieveResources()['disk_bytes'] ?? 0)
-                ->helperLabel(fn (Server $server) => $server->formatResource(ServerResourceType::Disk) . ' / ' . $server->formatResource(ServerResourceType::DiskLimit)),
+                ->helperLabel(fn (Server $server): string => $server->formatResource(ServerResourceType::Disk) . ' / ' . $server->formatResource(ServerResourceType::DiskLimit)),
         ];
     }
 
@@ -140,7 +140,7 @@ class ListServers extends ListRecords
         return $table
             ->paginated($pageOptions)
             ->defaultPaginationPageOption($defaultPerPage)
-            ->query(fn () => $baseQuery)
+            ->query(fn (): ?Builder => $baseQuery)
             // Grid cards are lazy components that reload these on hydrate, so only list mode gets transfer and the viewer's subuser.
             ->modifyQueryUsing(fn (Builder $query) => $query->with($usingGrid ? ['egg', 'node'] : [
                 'egg',
@@ -166,7 +166,7 @@ class ListServers extends ListRecords
                 SelectFilter::make('owner')
                     ->relationship('user', 'username', fn (Builder $query) => $query->whereIn('id', $baseQuery->pluck('owner_id')))
                     ->searchable()
-                    ->hidden(fn () => $this->showingOwnServers())
+                    ->hidden(fn (): bool => $this->showingOwnServers())
                     ->preload(),
             ]);
     }
@@ -308,21 +308,21 @@ class ListServers extends ListRecords
                 ->icon(TablerIcon::PlayerPlayFilled)
                 ->authorize(fn (Server $server) => user()?->can(SubuserPermission::ControlStart, $server))
                 ->visible(fn (Server $server) => $server->retrieveStatus()->isStartable())
-                ->dispatch('powerAction', fn (Server $server) => ['server' => $server->id, 'action' => 'start']),
+                ->dispatch('powerAction', fn (Server $server): array => ['server' => $server->id, 'action' => 'start']),
             Action::make('restart')
                 ->label(trans('server/console.power_actions.restart'))
                 ->color('gray')
                 ->icon(TablerIcon::Reload)
                 ->authorize(fn (Server $server) => user()?->can(SubuserPermission::ControlRestart, $server))
                 ->visible(fn (Server $server) => $server->retrieveStatus()->isRestartable())
-                ->dispatch('powerAction', fn (Server $server) => ['server' => $server->id, 'action' => 'restart']),
+                ->dispatch('powerAction', fn (Server $server): array => ['server' => $server->id, 'action' => 'restart']),
             Action::make('stop')
                 ->label(trans('server/console.power_actions.stop'))
                 ->color('danger')
                 ->icon(TablerIcon::PlayerStopFilled)
                 ->authorize(fn (Server $server) => user()?->can(SubuserPermission::ControlStop, $server))
-                ->visible(fn (Server $server) => $server->retrieveStatus()->isStoppable() && !$server->retrieveStatus()->isKillable())
-                ->dispatch('powerAction', fn (Server $server) => ['server' => $server->id, 'action' => 'stop']),
+                ->visible(fn (Server $server): bool => $server->retrieveStatus()->isStoppable() && !$server->retrieveStatus()->isKillable())
+                ->dispatch('powerAction', fn (Server $server): array => ['server' => $server->id, 'action' => 'stop']),
             Action::make('kill')
                 ->label(trans('server/console.power_actions.kill'))
                 ->color('danger')
@@ -330,12 +330,12 @@ class ListServers extends ListRecords
                 ->tooltip(trans('server/console.power_actions.kill_tooltip'))
                 ->authorize(fn (Server $server) => user()?->can(SubuserPermission::ControlStop, $server))
                 ->visible(fn (Server $server) => $server->retrieveStatus()->isKillable())
-                ->dispatch('powerAction', fn (Server $server) => ['server' => $server->id, 'action' => 'kill']),
+                ->dispatch('powerAction', fn (Server $server): array => ['server' => $server->id, 'action' => 'kill']),
         ])
             ->icon(TablerIcon::Power)
             ->color('primary')
             ->tooltip(trans('server/dashboard.power_actions'))
-            ->hidden(fn (Server $server) => $server->isInConflictState())
+            ->hidden(fn (Server $server): bool => $server->isInConflictState())
             ->iconSize(IconSize::Large);
     }
 }

@@ -167,8 +167,8 @@ class NodeMassActionTable extends Component implements HasActions, HasSchemas, H
                         ->label(trans('admin/node.transfer_batch.set_all_ips'))
                         ->prefixIcon(TablerIcon::Network)
                         ->live()
-                        ->disabled(fn () => !$this->targetId())
-                        ->options(fn () => $this->ipOptions())
+                        ->disabled(fn (): bool => !$this->targetId())
+                        ->options(fn (): array => $this->ipOptions())
                         ->afterStateUpdated(function () {
                             $this->ipOverrides = [];
                             $this->forgetConflicts();
@@ -177,7 +177,7 @@ class NodeMassActionTable extends Component implements HasActions, HasSchemas, H
                         ->label(trans('admin/node.transfer_batch.move_all_backups'))
                         ->helperText(trans('admin/node.transfer_batch.move_backups_help'))
                         ->live()
-                        ->afterStateUpdated(fn () => $this->backupExceptions = []),
+                        ->afterStateUpdated(fn (): array => $this->backupExceptions = []),
                 ]),
             ]);
     }
@@ -191,7 +191,7 @@ class NodeMassActionTable extends Component implements HasActions, HasSchemas, H
             ->defaultPaginationPageOption(25)
             ->deferFilters(false)
             ->selectable()
-            ->checkIfRecordIsSelectableUsing(fn (Server $record) => in_array($record->id, $this->eligible, true))
+            ->checkIfRecordIsSelectableUsing(fn (Server $record): bool => in_array($record->id, $this->eligible, true))
             ->currentSelectionLivewireProperty('selected')
             ->deselectAllRecordsWhenFiltered(false)
             ->columns([
@@ -199,10 +199,10 @@ class NodeMassActionTable extends Component implements HasActions, HasSchemas, H
                     ->label(trans('admin/node.transfer_batch.move_backups_column'))
                     ->alignCenter()
                     ->extraInputAttributes(['style' => 'width: 1.25rem; height: 1.25rem;'])
-                    ->visible(fn () => $this->isTransfer())
-                    ->state(fn (Server $record) => $this->movesBackups($record->id))
-                    ->disabled(fn (Server $record) => !in_array($record->id, $this->eligible, true))
-                    ->extraCellAttributes(fn (Server $record) => $this->onlyWhen($this->isSelected($record) && $this->batchService->localBackups($record)->isNotEmpty()))
+                    ->visible(fn (): bool => $this->isTransfer())
+                    ->state(fn (Server $record): bool => $this->movesBackups($record->id))
+                    ->disabled(fn (Server $record): bool => !in_array($record->id, $this->eligible, true))
+                    ->extraCellAttributes(fn (Server $record): array => $this->onlyWhen($this->isSelected($record) && $this->batchService->localBackups($record)->isNotEmpty()))
                     ->updateStateUsing(function (Server $record, mixed $state) {
                         $this->setMovesBackups($record, (bool) $state);
 
@@ -211,19 +211,19 @@ class NodeMassActionTable extends Component implements HasActions, HasSchemas, H
                 TextColumn::make('name')
                     ->label(trans('admin/node.mass_actions.server'))
                     ->sortable()
-                    ->searchable(query: fn (Builder $query, string $search) => $this->search($query, $search)),
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $this->search($query, $search)),
                 TextColumn::make('details')
                     ->label(trans('admin/node.mass_actions.details'))
                     ->color('gray')
                     ->wrap()
-                    ->state(fn (Server $record) => $this->details($record)),
+                    ->state(fn (Server $record): string => $this->details($record)),
                 SelectColumn::make('ip')
                     ->label(trans('admin/node.transfer_batch.target_ip'))
-                    ->visible(fn () => $this->isTransfer())
-                    ->options(fn () => $this->ipOptions())
-                    ->state(fn (Server $record) => $this->ipFor($record->id))
-                    ->disabled(fn (Server $record) => !$this->targetId() || !$record->allocation_id)
-                    ->extraCellAttributes(fn (Server $record) => $this->onlyWhen($this->isSelected($record)))
+                    ->visible(fn (): bool => $this->isTransfer())
+                    ->options(fn (): array => $this->ipOptions())
+                    ->state(fn (Server $record): ?string => $this->ipFor($record->id))
+                    ->disabled(fn (Server $record): bool => !$this->targetId() || !$record->allocation_id)
+                    ->extraCellAttributes(fn (Server $record): array => $this->onlyWhen($this->isSelected($record)))
                     ->updateStateUsing(function (Server $record, mixed $state) {
                         $this->setIp($record, $state);
 
@@ -231,11 +231,11 @@ class NodeMassActionTable extends Component implements HasActions, HasSchemas, H
                     }),
                 TextColumn::make('port_status')
                     ->label(trans('admin/node.transfer_batch.port_status'))
-                    ->visible(fn () => $this->isTransfer())
+                    ->visible(fn (): bool => $this->isTransfer())
                     ->wrap()
-                    ->state(fn (Server $record) => $this->describePorts($record))
-                    ->color(fn (Server $record) => isset($this->conflicts()[$record->id]) ? 'danger' : 'gray')
-                    ->extraCellAttributes(fn (Server $record) => $this->onlyWhen($this->isSelected($record))),
+                    ->state(fn (Server $record): ?string => $this->describePorts($record))
+                    ->color(fn (Server $record): string => isset($this->conflicts()[$record->id]) ? 'danger' : 'gray')
+                    ->extraCellAttributes(fn (Server $record): array => $this->onlyWhen($this->isSelected($record))),
             ])
             ->filters([
                 Filter::make('only_selected')
@@ -244,7 +244,7 @@ class NodeMassActionTable extends Component implements HasActions, HasSchemas, H
                     ->query(fn (Builder $query) => $query->whereKey($this->selectedIds())),
                 Filter::make('port_conflict')
                     ->label(trans('admin/node.transfer_batch.filter_conflicts'))
-                    ->visible(fn () => $this->isTransfer())
+                    ->visible(fn (): bool => $this->isTransfer())
                     ->toggle()
                     ->query(fn (Builder $query) => $query->whereKey(array_keys($this->conflicts()))),
             ])
@@ -267,7 +267,7 @@ class NodeMassActionTable extends Component implements HasActions, HasSchemas, H
         return $this->getFilteredTableQuery()
             ->whereKey($this->eligible)
             ->pluck('id')
-            ->map(fn (int $id) => (string) $id)
+            ->map(fn (int $id): string => (string) $id)
             ->all();
     }
 
@@ -300,7 +300,7 @@ class NodeMassActionTable extends Component implements HasActions, HasSchemas, H
         $states = $repository->setNode($this->node)->getStates();
 
         $servers = $this->selectedServers()
-            ->filter(fn (Server $server) => $this->isEligible($server, $states[$server->uuid] ?? ContainerStatus::Missing));
+            ->filter(fn (Server $server): bool => $this->isEligible($server, $states[$server->uuid] ?? ContainerStatus::Missing));
 
         $servers->each(fn (Server $server) => SendServerPowerAction::dispatch($server, $this->action));
 
@@ -321,8 +321,8 @@ class NodeMassActionTable extends Component implements HasActions, HasSchemas, H
 
         // May have changed since the table was opened. The state of the container doesn't matter for a transfer.
         $assignments = $this->selectedServers()
-            ->filter(fn (Server $server) => $this->isEligible($server, ContainerStatus::Missing))
-            ->mapWithKeys(fn (Server $server) => [$server->id => [
+            ->filter(fn (Server $server): bool => $this->isEligible($server, ContainerStatus::Missing))
+            ->mapWithKeys(fn (Server $server): array => [$server->id => [
                 'ip' => $this->ipFor($server->id),
                 'move_backups' => $this->movesBackups($server->id),
             ]])
@@ -452,7 +452,7 @@ class NodeMassActionTable extends Component implements HasActions, HasSchemas, H
 
         return collect([
             $state->getLabel(),
-            ...$server->allocations->where('node_id', $this->node->id)->map(fn (Allocation $allocation) => "$allocation->ip:$allocation->port"),
+            ...$server->allocations->where('node_id', $this->node->id)->map(fn (Allocation $allocation): string => "$allocation->ip:$allocation->port"),
             ...$backups > 0 ? [trans_choice('admin/node.transfer_batch.local_backups', $backups)] : [],
         ])->implode(' · ');
     }
@@ -466,7 +466,7 @@ class NodeMassActionTable extends Component implements HasActions, HasSchemas, H
 
         if ($this->ipOptions === null) {
             $target = Node::find($targetId);
-            $this->ipOptions = $target ? collect($this->batchService->availableIps($target))->mapWithKeys(fn (string $ip) => [$ip => $ip])->all() : [];
+            $this->ipOptions = $target ? collect($this->batchService->availableIps($target))->mapWithKeys(fn (string $ip): array => [$ip => $ip])->all() : [];
         }
 
         return $this->ipOptions;
@@ -482,7 +482,7 @@ class NodeMassActionTable extends Component implements HasActions, HasSchemas, H
 
         $this->targetTakenPorts ??= $this->batchService->takenPorts($this->targetId());
         $this->targetAllocations ??= Allocation::query()->where('node_id', $this->targetId())->get()
-            ->mapWithKeys(fn (Allocation $allocation) => ["$allocation->ip:$allocation->port" => true])
+            ->mapWithKeys(fn (Allocation $allocation): array => ["$allocation->ip:$allocation->port" => true])
             ->all();
 
         $conflicts = $this->conflicts()[$server->id] ?? [];
@@ -515,7 +515,7 @@ class NodeMassActionTable extends Component implements HasActions, HasSchemas, H
         }
 
         $servers = Server::query()->whereKey($this->selectedIds())->with('allocations')->get();
-        $ips = $servers->mapWithKeys(fn (Server $server) => [$server->id => $this->ipFor($server->id)])->all();
+        $ips = $servers->mapWithKeys(fn (Server $server): array => [$server->id => $this->ipFor($server->id)])->all();
 
         return $this->conflicts = $this->batchService->portConflicts($target, $servers, $ips);
     }

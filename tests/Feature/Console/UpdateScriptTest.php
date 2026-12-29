@@ -200,7 +200,7 @@ it('rolls back when the update is killed partway through', function () {
         // What a php-fpm restart does to the update it launched, in the middle of the migrations.
         $process = new Process(['bash', "$state/staging/release/update.sh", PHP_BINARY, "$state/handoff.json"], env: ['FAKE_ROOT' => $root], timeout: 120);
         $process->start();
-        $process->waitUntil(fn () => file_exists("$root/migrating"));
+        $process->waitUntil(fn (): bool => file_exists("$root/migrating"));
         $process->signal(15); // SIGTERM, pcntl may not be loaded
         $process->wait();
 
