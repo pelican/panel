@@ -16,6 +16,9 @@ use App\Repositories\Daemon\DaemonServerRepository;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\CheckboxList;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Permission;
 
@@ -71,6 +74,35 @@ it('can create a server', function () {
         'egg_id' => $egg->id,
     ]);
 });
+
+it('can create a server with an icon', function (bool $fails) {
+    Storage::fake('public');
+    $node = Node::factory()->create();
+    $icon = UploadedFile::fake()->image('icon.jpeg', 32, 32);
+
+    $daemon = Mockery::mock(DaemonServerRepository::class);
+    $daemon->shouldReceive('setServer')->andReturnSelf();
+    $daemon->shouldReceive('delete');
+    $fails ? $daemon->expects('create')->andThrow(new ConnectionException()) : $daemon->expects('create')->andReturnUndefined();
+    $this->swap(DaemonServerRepository::class, $daemon);
+
+    livewire(CreateServer::class)
+        ->fillForm([
+            'icon' => $icon,
+            'name' => 'icon-server',
+            'node_id' => $node->id,
+            'owner_id' => $this->admin->id,
+            'allocation_id' => Allocation::factory()->create(['node_id' => $node->id, 'server_id' => null])->id,
+            'egg_id' => Egg::factory()->create()->id,
+            'startup' => 'java -jar test.jar',
+            'image' => 'ghcr.io/pelican-eggs/yolks:java_21',
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $server = Server::query()->where('name', 'icon-server')->first();
+    expect(Storage::disk('public')->allFiles())->toBe($fails ? [] : ["icons/server/$server->uuid.jpg"]);
+})->with(['created' => false, 'node offline' => true]);
 
 it('can edit a server', function () {
     $server = Server::factory()->withNode()->create();

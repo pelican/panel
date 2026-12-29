@@ -27,6 +27,7 @@ use App\Traits\Filament\CanCustomizeHeaderWidgets;
 use App\Traits\Filament\CanCustomizeSteps;
 use Exception;
 use Filament\Actions\Action;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Repeater;
@@ -58,6 +59,7 @@ use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use LogicException;
 use Random\RandomException;
 
@@ -681,6 +683,19 @@ class CreateServer extends CreateRecord
                             'sm' => 4,
                             'md' => 4,
                         ]),
+
+                    FileUpload::make('icon')
+                        ->label(trans('admin/server.icon'))
+                        ->helperText(trans('admin/server.icon_help'))
+                        ->columnSpanFull()
+                        ->image()
+                        ->imageEditor()
+                        ->maxSize(256)
+                        ->acceptedFileTypes(array_values(Server::$iconFormats))
+                        ->storeFiles(false)
+                        ->dehydrated(false)
+                        // Runs once the server is created, as the icon is stored under its uuid.
+                        ->saveRelationshipsUsing(fn (Server $record, ?TemporaryUploadedFile $state) => $state && $record->writeIcon($state->guessExtension(), $state->getContent())),
                 ]),
 
             Step::make(trans('admin/server.tabs.egg_configuration'))
