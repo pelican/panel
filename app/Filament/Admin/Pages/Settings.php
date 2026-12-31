@@ -787,7 +787,7 @@ class Settings extends Page implements HasSchemas
                 ]),
             Section::make(trans('admin/setting.misc.mcp.title'))
                 ->description(trans('admin/setting.misc.mcp.helper'))
-                ->columns()
+                ->columns(1)
                 ->collapsible()
                 ->collapsed()
                 ->schema([
