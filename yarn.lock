@@ -63,10 +63,10 @@
     "@jridgewell/resolve-uri" "^3.1.0"
     "@jridgewell/sourcemap-codec" "^1.4.14"
 
-"@laravel/passkeys@^0.4.1":
-  version "0.4.1"
-  resolved "https://registry.yarnpkg.com/@laravel/passkeys/-/passkeys-0.4.1.tgz#17cbf4fbeb1c35b611b3312fb80418311498aa21"
-  integrity sha512-og3qrXHy0Q8naRkSg2Yo8BMwvr5P7fEoxqYSN8NGZ0hg44vSGeY8hFUyjnQxZmZcJk2IMWmTFS+O5G3FnCLqlQ==
+"@laravel/passkeys@^0.4.2":
+  version "0.4.2"
+  resolved "https://registry.yarnpkg.com/@laravel/passkeys/-/passkeys-0.4.2.tgz#87eb43cb8beffff8df30f0811c66c797f21be949"
+  integrity sha512-kIgqkNyKAFJ7nsH2FfjGzdUmztpV+F8qS9h+c/DBf7qK6/K0qvMp7ZChJJkCKEYZVd96b1WNnF6sb5Hojy/xVg==
   dependencies:
     "@simplewebauthn/browser" "^13.0.0"
 
@@ -493,7 +493,7 @@ regenerator-runtime@^0.11.0:
   resolved "https://registry.yarnpkg.com/regenerator-runtime/-/regenerator-runtime-0.11.1.tgz#be05ad7f9bf7d22e056f9726cee5017fbf19e2e9"
   integrity sha512-MguG95oij0fC3QV3URf4V2SDYGJhJnJGqvIIgdECeODCT98wSWDAJ94SSuVpYQUoTcGUIL6L4yNB7j1DFFHSBg==
 
-rolldown@~1.5.0:
+rolldown@~1.5.1:
   version "1.5.1"
   resolved "https://registry.yarnpkg.com/rolldown/-/rolldown-1.5.1.tgz#265a5010299be1185520d2d9d81fe7a6599b8727"
   integrity sha512-KWyt0TfYKmhdnGQk1+fXT2KWrH6bwdBL3hbUk4or2hA5NO3pVaKSY4905CwzntZi1pXIp9tcKNazviqlm0JAwQ==
@@ -564,15 +564,15 @@ vite-plugin-full-reload@^1.1.0:
     picocolors "^1.0.0"
     picomatch "^2.3.1"
 
-vite@^8.4.4:
-  version "8.4.4"
-  resolved "https://registry.yarnpkg.com/vite/-/vite-8.4.4.tgz#564234216fb68763569f0bc1eec964194d7bc96b"
-  integrity sha512-UTXAyqEBRcwJNo562rfFirbxBDHRJg7RbYGBdSDsBp+UyZQqc3aOX39Mi0ga4gPT8T0/9w8lMTaDC/RTaJO+RQ==
+vite@^8.4.5:
+  version "8.4.5"
+  resolved "https://registry.yarnpkg.com/vite/-/vite-8.4.5.tgz#679c8e32c2fa173c78759c513c50839aa8f21f89"
+  integrity sha512-D1pBGmAqvuYEVw9z3VK+O6fJfBwr5/C8DFo7oTls79y0gf3lLyXI1zGn8T1mQMenZtdcSPtsB6ag0VsX3sLAhA==
   dependencies:
     lightningcss "^1.33.0"
     picomatch "^4.0.7"
     postcss "^8.5.35"
-    rolldown "~1.5.0"
+    rolldown "~1.5.1"
     tinyglobby "^0.2.17"
   optionalDependencies:
     fsevents "~2.3.3"

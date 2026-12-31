@@ -12,9 +12,6 @@ use Illuminate\Http\Request;
 
 class NodeAutoDeployService
 {
-    /**
-     * NodeAutoDeployService constructor.
-     */
     public function __construct(
         private readonly KeyCreationService $keyCreationService
     ) {}

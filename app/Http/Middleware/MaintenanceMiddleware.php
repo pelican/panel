@@ -9,9 +9,6 @@ use Illuminate\Http\Request;
 
 class MaintenanceMiddleware
 {
-    /**
-     * MaintenanceMiddleware constructor.
-     */
     public function __construct(private ResponseFactory $response) {}
 
     /**

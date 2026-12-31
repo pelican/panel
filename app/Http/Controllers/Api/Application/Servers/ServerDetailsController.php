@@ -16,9 +16,6 @@ use Dedoc\Scramble\Attributes\Group;
 #[Group('Server', weight: 2)]
 class ServerDetailsController extends ApplicationApiController
 {
-    /**
-     * ServerDetailsController constructor.
-     */
     public function __construct(
         private BuildModificationService $buildModificationService,
         private DetailsModificationService $detailsModificationService

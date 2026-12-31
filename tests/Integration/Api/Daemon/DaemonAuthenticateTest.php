@@ -88,9 +88,6 @@ class DaemonAuthenticateTest extends MiddlewareTestCase
         $this->getMiddleware()->handle($this->request, $this->getClosureAssertions());
     }
 
-    /**
-     * Test a successful middleware process.
-     */
     public function test_successful_middleware_process(): void
     {
         $node = Node::factory()->create();

@@ -23,9 +23,6 @@ use Webmozart\Assert\Assert;
 
 class ServerTransferController extends Controller
 {
-    /**
-     * ServerTransferController constructor.
-     */
     public function __construct(
         private ConnectionInterface $connection,
         private DaemonServerRepository $daemonServerRepository,

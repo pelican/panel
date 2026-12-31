@@ -5,6 +5,7 @@ use App\Filament\Admin\Resources\Servers\Pages\EditServer;
 use App\Filament\Admin\Resources\Servers\Pages\ListServers;
 use App\Filament\Admin\Resources\Servers\Pages\ViewServer;
 use App\Filament\Admin\Resources\Servers\RelationManagers\AllocationsRelationManager;
+use App\Filament\Server\Pages\Console;
 use App\Models\Allocation;
 use App\Models\Role;
 use App\Models\Server;
@@ -201,4 +202,17 @@ it('keeps the server relation managers read-only on the view page', function () 
         ->call('updateTableColumnState', 'ip_alias', (string) $allocation->getKey(), 'hacked-alias');
 
     expect($allocation->refresh()->ip_alias)->toBe($alias);
+});
+
+it('shows the console action on the view page linking to the server console', function () {
+    [$user, $server] = generateTestAccount([]);
+    $user->syncRoles(serverRole('Server Viewer', [
+        RolePermissionModels::Server->viewAny(),
+        RolePermissionModels::Server->view(),
+    ]));
+
+    $this->actingAs($user);
+    livewire(ViewServer::class, ['record' => $server->getKey()])
+        ->assertActionVisible('console')
+        ->assertActionHasUrl('console', Console::getUrl(panel: 'server', tenant: $server));
 });

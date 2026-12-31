@@ -17,9 +17,6 @@ use Throwable;
 
 class SubuserCreationService
 {
-    /**
-     * SubuserCreationService constructor.
-     */
     public function __construct(
         private ConnectionInterface $connection,
         private UserCreationService $userCreationService,

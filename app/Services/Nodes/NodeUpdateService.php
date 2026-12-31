@@ -12,9 +12,6 @@ use Throwable;
 
 class NodeUpdateService
 {
-    /**
-     * NodeUpdateService constructor.
-     */
     public function __construct(
         private ConnectionInterface $connection,
         private DaemonSystemRepository $configurationRepository,

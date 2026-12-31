@@ -26,9 +26,6 @@ use Throwable;
 #[Group('Server - Subuser')]
 class SubuserController extends ClientApiController
 {
-    /**
-     * SubuserController constructor.
-     */
     public function __construct(
         private SubuserCreationService $creationService,
         private SubuserUpdateService $updateService,

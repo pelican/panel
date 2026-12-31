@@ -28,9 +28,6 @@ use Throwable;
 #[Group('Server - Schedule', weight: 0)]
 class ScheduleController extends ClientApiController
 {
-    /**
-     * ScheduleController constructor.
-     */
     public function __construct(private ProcessScheduleService $service)
     {
         parent::__construct();
@@ -64,6 +61,8 @@ class ScheduleController extends ClientApiController
      */
     public function store(StoreScheduleRequest $request, Server $server): array
     {
+        $timezone = $request->input('timezone', 'UTC');
+
         /** @var Schedule $model */
         $model = Schedule::query()->create([
             'server_id' => $server->id,
@@ -75,7 +74,8 @@ class ScheduleController extends ClientApiController
             'cron_minute' => $request->input('minute'),
             'is_active' => (bool) $request->input('is_active'),
             'only_when_online' => (bool) $request->input('only_when_online'),
-            'next_run_at' => $this->getNextRunAt($request),
+            'timezone' => $timezone,
+            'next_run_at' => $this->getNextRunAt($request, $timezone),
         ]);
 
         Activity::event('server:schedule.create')
@@ -119,6 +119,7 @@ class ScheduleController extends ClientApiController
     public function update(UpdateScheduleRequest $request, Server $server, Schedule $schedule): array
     {
         $active = (bool) $request->input('is_active');
+        $timezone = $request->input('timezone', $schedule->timezone);
 
         $data = [
             'name' => $request->input('name'),
@@ -129,7 +130,8 @@ class ScheduleController extends ClientApiController
             'cron_minute' => $request->input('minute'),
             'is_active' => $active,
             'only_when_online' => (bool) $request->input('only_when_online'),
-            'next_run_at' => $this->getNextRunAt($request, $schedule->timezone),
+            'timezone' => $timezone,
+            'next_run_at' => $this->getNextRunAt($request, $timezone),
         ];
 
         // Toggle the processing state of the scheduled task when it is enabled or disabled so that an

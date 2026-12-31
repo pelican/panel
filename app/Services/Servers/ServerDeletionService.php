@@ -21,9 +21,6 @@ class ServerDeletionService
 
     protected bool $keepBackups = false;
 
-    /**
-     * ServerDeletionService constructor.
-     */
     public function __construct(
         private ConnectionInterface $connection,
         private DaemonServerRepository $daemonServerRepository,
