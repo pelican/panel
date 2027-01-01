@@ -11,6 +11,8 @@ use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
+use Spatie\Permission\Models\Permission;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 use function Pest\Livewire\livewire;
 
@@ -320,6 +322,63 @@ it('does not refuse a save over a value in a hidden field it does not write', fu
 
         expect(file_get_contents("$path/.env"))->toContain('APP_NAME="Hidden Fields"')
             ->not->toContain('pa${ss}');
+    } finally {
+        @unlink("$path/.env");
+        @rmdir($path);
+    }
+});
+
+it('only changes the environment file through the save action', function (array $permissions) {
+    $path = sys_get_temp_dir().'/pelican-settings-write-'.getmypid();
+    @mkdir($path);
+    file_put_contents("$path/.env", "APP_NAME=Before\n");
+    app()->useEnvironmentPath($path);
+
+    [$user] = generateTestAccount();
+    $role = Role::factory()->create(['name' => 'Settings', 'guard_name' => 'web']);
+    foreach ($permissions as $permission) {
+        $role->givePermissionTo(Permission::findOrCreate($permission));
+    }
+    $user->syncRoles($role);
+    $this->actingAs($user);
+
+    try {
+        $component = livewire(Settings::class)->assertSuccessful();
+        $component->call('writeToEnvironment', ['APP_INSTALLED' => 'false'])->assertForbidden();
+
+        expect(file_get_contents("$path/.env"))->toBe("APP_NAME=Before\n");
+    } finally {
+        @unlink("$path/.env");
+        @rmdir($path);
+    }
+})->with([
+    'view settings' => [['view settings']],
+    'update settings' => [['view settings', 'update settings']],
+]);
+
+it('checks the permission again when it writes the environment file', function () {
+    $path = sys_get_temp_dir().'/pelican-settings-check-'.getmypid();
+    @mkdir($path);
+    file_put_contents("$path/.env", "APP_NAME=Before\n");
+    app()->useEnvironmentPath($path);
+
+    [$user] = generateTestAccount();
+    $role = Role::factory()->create(['name' => 'Settings', 'guard_name' => 'web']);
+    $role->givePermissionTo(Permission::findOrCreate('view settings'));
+    $user->syncRoles($role);
+    $this->actingAs($user);
+
+    $write = fn () => (new ReflectionMethod(Settings::class, 'writeToEnvironment'))->invoke(new Settings(), ['APP_NAME' => 'After']);
+
+    try {
+        expect($write)->toThrow(HttpException::class)
+            ->and(file_get_contents("$path/.env"))->toBe("APP_NAME=Before\n");
+
+        $role->givePermissionTo(Permission::findOrCreate('update settings'));
+        $this->actingAs($user->fresh());
+        $write();
+
+        expect(file_get_contents("$path/.env"))->toContain('APP_NAME=After');
     } finally {
         @unlink("$path/.env");
         @rmdir($path);

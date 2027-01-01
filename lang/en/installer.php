@@ -2,6 +2,10 @@
 
 return [
     'title' => 'Panel Installer',
+    'not_installed_banner' => [
+        'title' => 'This Panel is marked as not installed',
+        'body' => 'Anyone can open the installer and create an administrator account. Set APP_INSTALLED=true in the environment to close it. If you did not expect this, check your administrator accounts.',
+    ],
     'requirements' => [
         'title' => 'Server Requirements',
         'sections' => [
