@@ -67,6 +67,12 @@ class PanelInstaller extends SimplePage implements HasForms
         return config('app.installed');
     }
 
+    /** Nobody is signed in during the installation. */
+    protected function canWriteToEnvironment(): bool
+    {
+        return !self::isInstalled();
+    }
+
     public function mount(): void
     {
         abort_if(self::isInstalled(), 404);

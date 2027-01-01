@@ -2,10 +2,12 @@
 
 namespace App\Traits;
 
+use Filament\Support\Components\Attributes\Unexposed;
 use Illuminate\Support\Env;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Artisan;
 use InvalidArgumentException;
+use Livewire\Component;
 use RuntimeException;
 
 trait EnvironmentWriterTrait
@@ -24,14 +26,28 @@ trait EnvironmentWriterTrait
     }
 
     /**
+     * Whether the current user may change the .env file through a Livewire component.
+     * Other callers (commands, services, the API) authorize before they write.
+     */
+    protected function canWriteToEnvironment(): bool
+    {
+        return user()?->can('update settings') ?? false;
+    }
+
+    /**
      * Update the .env file for the application using the passed in values.
      *
      * @param  array<string, mixed>  $values
      *
      * @throws RuntimeException|InvalidArgumentException
      */
-    public function writeToEnvironment(array $values = []): void
+    #[Unexposed]
+    protected function writeToEnvironment(array $values = []): void
     {
+        if ($this instanceof Component) {
+            abort_unless($this->canWriteToEnvironment(), 403);
+        }
+
         if (config('panel.env_read_only')) {
             throw new RuntimeException('The .env file is read only (PANEL_ENV_READ_ONLY is set).');
         }

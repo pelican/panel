@@ -23,6 +23,11 @@ class RedirectIfNotInstalled
             return $next($request);
         }
 
+        // Root admins stay in the panel, where a banner tells them about the flag.
+        if (user()?->isRootAdmin()) {
+            return $next($request);
+        }
+
         return redirect()->route('installer');
     }
 }
