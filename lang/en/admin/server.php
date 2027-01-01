@@ -10,6 +10,8 @@ return [
     'no_allocations' => 'No Allocations',
     'create' => 'Create Server',
     'ip_address' => 'IP Address',
+    'icon' => 'Icon',
+    'icon_help' => 'Optional. Without an icon, the server uses the icon of its egg.',
     'import_icon' => 'Import Icon',
     'delete_icon' => 'Delete Icon',
     'ip_address_helper' => 'Usually your machine\'s public IP unless you are port forwarding.',
