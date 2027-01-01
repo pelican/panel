@@ -170,7 +170,7 @@ class InitiateBackupService
 
     /**
      * Checks that the server has not reached its backup limit. With override the oldest
-     * backup that is not locked is deleted to make room.
+     * finished backup that is not locked is deleted to make room.
      *
      * @throws Throwable
      * @throws TooManyBackupsException
@@ -188,8 +188,9 @@ class InitiateBackupService
 
         // Get the oldest backup the server has that is not "locked" (indicating a backup that should
         // never be automatically purged). If we find a backup we will delete it and then continue with
-        // this process. If no backup is found that can be used an exception is thrown.
-        $oldest = $successful->where('is_locked', false)->orderBy('created_at')->first();
+        // this process. If no backup is found that can be used an exception is thrown. Unfinished backups
+        // are skipped: the daemon may still be working on them, or be about to start.
+        $oldest = $successful->where('is_locked', false)->whereNotNull('completed_at')->orderBy('created_at')->first();
         throw_unless($oldest, new TooManyBackupsException($backupLimit));
 
         $this->deleteBackupService->handle($oldest);
