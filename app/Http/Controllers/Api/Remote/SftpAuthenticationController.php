@@ -13,8 +13,10 @@ use App\Services\Servers\GetUserPermissionsService;
 use Illuminate\Foundation\Auth\ThrottlesLogins;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use phpseclib4\Crypt\PublicKeyLoader;
 use phpseclib4\Exception\NoKeyLoadedException;
+use Symfony\Component\HttpFoundation\IpUtils;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
@@ -154,8 +156,29 @@ class SftpAuthenticationController extends Controller
      */
     protected function throttleKey(Request $request): string
     {
-        $username = explode('.', strrev($request->input('username', '')));
+        $username = $this->parseUsername($request->input('username', ''))['username'];
 
-        return strtolower(strrev($username[0]) . '|' . $request->ip());
+        return Str::transliterate(str($username)->lower()->trim()->toString()) . '|' . $this->getClientIp($request);
+    }
+
+    /**
+     * The address of the SFTP client, since the request itself comes from the node.
+     */
+    protected function getClientIp(Request $request): ?string
+    {
+        $address = (string) $request->input('ip');
+
+        // The daemon sends "ip:port" or "[ip]:port", and the port is different for every connection.
+        if (!filter_var($address, FILTER_VALIDATE_IP)) {
+            $address = preg_replace('/%[^\]]*(?=\])/', '', $address);
+            $address = trim(preg_replace('/:\d+$/', '', $address), '[]');
+        }
+
+        if (!filter_var($address, FILTER_VALIDATE_IP)) {
+            return $request->ip();
+        }
+
+        // One IPv6 client usually has a whole /64 to connect from.
+        return IpUtils::anonymize($address, 0, 8);
     }
 }
