@@ -23,7 +23,6 @@
         "laravel/socialite": "^5.33",
         "laravel/tinker": "^3.0",
         "laravel/ui": "^4.6",
-        "lcobucci/jwt": "^5.7",
         "league/flysystem-aws-s3-v3": "^3.35",
         "phiki/phiki": "^2.2",
         "phpseclib/phpseclib": "^4.0",
@@ -93,11 +92,6 @@
         "sort-packages": true,
         "allow-plugins": {
             "pestphp/pest-plugin": true
-        },
-        "audit": {
-            "ignore": {
-                "PKSA-fzw3-cjhk-3239": "Fixed in openspout 4.33.1, but the advisory still lists all of 4.x as affected"
-            }
         },
         "platform": {
             "php": "8.4"
