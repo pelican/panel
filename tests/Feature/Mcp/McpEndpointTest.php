@@ -179,6 +179,17 @@ it('filters servers by a search of "0"', function () {
         ->assertDontSee('alpha');
 });
 
+it('searches for "%" and "_" literally', function (string $name) {
+    [$user, $server] = generateTestAccount();
+    $server->update(['name' => $name]);
+    createServerModel(['owner_id' => $user->id, 'name' => 'myXserver 50X off']);
+
+    $result = mcpToolResult(mcpCall(mcpKey($user), 'tools/call', ['name' => 'list_servers', 'arguments' => ['search' => $name]]));
+
+    expect(collect($result['servers'])->pluck('id')->all())
+        ->toBe([$server->uuid_short]);
+})->with(['my_server', '50% off', 'wow!', 'a\b']);
+
 it('marks activity logged through mcp', function () {
     [$user, $server] = generateTestAccount();
 

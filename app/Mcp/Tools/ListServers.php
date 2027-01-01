@@ -38,9 +38,13 @@ class ListServers extends Tool
             : $user->directAccessibleServers();
 
         if (isset($validated['search']) && $validated['search'] !== '') {
-            $search = '%' . str_replace(['%', '_'], ['\%', '\_'], $validated['search']) . '%';
-            $query->where(fn (Builder $builder) => $builder->where('servers.name', 'like', $search)
-                ->when(config('panel.editable_server_descriptions'), fn (Builder $builder) => $builder->orWhere('servers.description', 'like', $search)));
+            // SQLite has no default escape character for LIKE, so name one that every database accepts.
+            $search = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $validated['search']) . '%';
+            $grammar = $query->toBase()->getGrammar();
+            $matches = fn (string $column) => $grammar->wrap($column) . " like ? escape '!'";
+
+            $query->where(fn (Builder $builder) => $builder->whereRaw($matches('servers.name'), [$search])
+                ->when(config('panel.editable_server_descriptions'), fn (Builder $builder) => $builder->orWhereRaw($matches('servers.description'), [$search])));
         }
 
         /** @var Collection<int, Server> $servers */
