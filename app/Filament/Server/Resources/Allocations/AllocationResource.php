@@ -5,6 +5,7 @@ namespace App\Filament\Server\Resources\Allocations;
 use App\Enums\ResourceLimit;
 use App\Enums\SubuserPermission;
 use App\Enums\TablerIcon;
+use App\Exceptions\DisplayException;
 use App\Facades\Activity;
 use App\Filament\Server\Resources\Allocations\Pages\ListAllocations;
 use App\Models\Allocation;
@@ -123,16 +124,21 @@ class AllocationResource extends Resource
                     ->action(function (FindAssignableAllocationService $service) use ($server) {
                         static::throttle(ResourceLimit::AllocationCreate, $server);
 
-                        $allocation = $service->handle($server);
+                        Activity::event('server:allocation.create')->transaction(function ($log) use ($service, $server) {
+                            // Serialize concurrent creates for this server so the limit check holds. This has to be the
+                            // first query of the transaction, or MySQL counts from a snapshot taken before the lock.
+                            $limit = $server->newQuery()->whereKey($server->getKey())->lockForUpdate()->value('allocation_limit');
 
-                        if (!$server->allocation_id) {
-                            $server->update(['allocation_id' => $allocation->id]);
-                        }
+                            throw_if($server->allocations()->count() >= $limit, new DisplayException(trans('server/network.limit')));
 
-                        Activity::event('server:allocation.create')
-                            ->subject($allocation)
-                            ->property('allocation', $allocation->address)
-                            ->log();
+                            $allocation = $service->handle($server);
+
+                            if (!$server->allocation_id) {
+                                $server->update(['allocation_id' => $allocation->id]);
+                            }
+
+                            $log->subject($allocation)->property('allocation', $allocation->address);
+                        });
                     }),
             ]);
     }

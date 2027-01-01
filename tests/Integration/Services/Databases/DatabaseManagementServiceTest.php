@@ -69,6 +69,33 @@ class DatabaseManagementServiceTest extends IntegrationTestCase
     }
 
     /**
+     * Test that a database created by another request in the meantime counts towards the limit.
+     */
+    public function test_database_created_in_the_meantime_counts_towards_limit(): void
+    {
+        $server = $this->createServerModel(['database_limit' => 1]);
+        $host = DatabaseHost::factory()->recycle($server->node)->create();
+
+        $connection = $this->fakeRemoteDatabaseConnection();
+        $connection->shouldNotReceive('statement');
+
+        onNextTransaction(fn () => Database::factory()->create(['server_id' => $server->id, 'database_host_id' => $host->id]));
+
+        try {
+            $this->getService()->create($server, [
+                'remote' => '%',
+                'database' => DatabaseManagementService::generateUniqueDatabaseName('something', $server->id),
+                'database_host_id' => $host->id,
+            ]);
+            $this->fail('Expected the server limit to refuse another database.');
+        } catch (TooManyDatabasesException) {
+            // Expected.
+        }
+
+        $this->assertSame(0, Database::query()->where('database', DatabaseManagementService::generateUniqueDatabaseName('something', $server->id))->count());
+    }
+
+    /**
      * Test that the server's own limit is reported first when both it and the host's limit are reached.
      */
     public function test_server_limit_is_reported_before_host_limit(): void
