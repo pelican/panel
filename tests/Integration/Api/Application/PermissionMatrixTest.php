@@ -165,6 +165,7 @@ class PermissionMatrixTest extends IntegrationTestCase
 
             $e('GET', '/nodes/{node}/allocations', $alloc, $r),
             $e('POST', '/nodes/{node}/allocations', $alloc, $w, needs: ['create']),
+            $e('PATCH', '/nodes/{node}/allocations/{allocation}', $alloc, $w, ['protocol' => 'udp']),
             $e('DELETE', '/nodes/{node}/allocations/{allocation}', $alloc, $w, needs: ['delete']),
 
             $e('GET', '/servers', $server, $r),
