@@ -7,6 +7,7 @@ use App\Facades\Activity;
 use App\Filament\Admin\Resources\Roles\RoleResource;
 use App\Models\Role;
 use App\Observers\AuditObserver;
+use App\Services\Users\RoleAccessRevocationService;
 use App\Traits\Filament\CanCustomizeHeaderActions;
 use App\Traits\Filament\CanCustomizeHeaderWidgets;
 use Filament\Actions\Action;
@@ -15,6 +16,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\App;
 use Spatie\Permission\Models\Permission;
 
 /**
@@ -28,6 +30,14 @@ class EditRole extends EditRecord
     protected static string $resource = RoleResource::class;
 
     public Collection $permissions;
+
+    /** @var array<int, array<int, string[]>> */
+    protected array $accessBeforeSave = [];
+
+    protected function beforeSave(): void
+    {
+        $this->accessBeforeSave = App::make(RoleAccessRevocationService::class)->snapshotRole($this->record);
+    }
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
@@ -58,6 +68,8 @@ class EditRole extends EditRecord
         });
 
         $this->record->syncPermissions($permissionModels);
+
+        App::make(RoleAccessRevocationService::class)->revokeLostAccess($this->accessBeforeSave);
 
         $newPermissions = $this->record->permissions()->pluck('name')->sort()->values()->all();
 
