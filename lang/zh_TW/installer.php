@@ -23,6 +23,67 @@ return [
         ],
         'exception' => '缺少部分需求',
     ],
+    'health' => [
+        'preflight_failed' => '部分伺服器需求未滿足',
+        'php' => [
+            'label' => 'PHP 版本',
+            'passed' => 'PHP :current 符合最低支援版本（:minimum）。',
+            'failed' => 'PHP :current 低於最低支援版本（:minimum）。',
+            'remediation' => '繼續前請安裝 PHP :minimum 或更新版本。',
+        ],
+        'extensions' => [
+            'label' => 'PHP 擴充功能',
+            'passed' => '所有必要的 PHP 擴充功能都可用。',
+            'failed' => '缺少以下 PHP 擴充功能：:extensions',
+            'remediation' => '為執行 Panel 的 PHP 執行檔安裝缺少的擴充功能。',
+        ],
+        'database_extension' => [
+            'label' => '資料庫擴充功能',
+            'passed' => '必要的 :extension 擴充功能可用。',
+            'failed' => ':driver 需要 :extension PHP 擴充功能。',
+            'unsupported' => '已設定的資料庫驅動程式 「:driver」 不受支援。',
+            'unsupported_remediation' => '將 DB_CONNECTION 設定為 sqlite、mariadb、mysql 或 pgsql。',
+        ],
+        'database' => [
+            'label' => '資料庫連線',
+        ],
+        'app_key' => [
+            'label' => '應用程式金鑰',
+            'passed' => '應用程式加密金鑰有效。',
+            'failed' => '應用程式加密金鑰缺少或無效。',
+            'remediation' => '繼續前請執行 php artisan key:generate。',
+        ],
+        'migrations' => [
+            'label' => '資料庫遷移',
+            'passed' => '所有資料庫遷移都已完成。',
+            'failed' => '仍有 :count 個資料庫遷移待處理。',
+            'repository_missing' => '資料庫遷移儲存庫不存在。',
+            'exception' => '無法讀取遷移狀態：:error',
+            'remediation' => '執行 php artisan migrate --force，並解決任何回報的錯誤。',
+        ],
+        'cache' => [
+            'label' => '快取',
+        ],
+        'admin' => [
+            'label' => '管理員帳戶',
+            'passed' => '至少存在一個 root 管理員帳戶。',
+            'failed' => '不存在 root 管理員帳戶。',
+            'exception' => '管理員帳戶檢查失敗：:error',
+            'remediation' => '透過安裝程式或 php artisan p:user:make 建立管理員。',
+        ],
+        'installed' => [
+            'label' => '安裝狀態',
+            'passed' => 'Panel 已標記為已安裝。',
+            'failed' => 'Panel 未標記為已安裝。',
+            'remediation' => '開始提供 Panel 前，請先完成安裝程式。',
+        ],
+        'paths' => [
+            'label' => '可寫入的路徑',
+            'passed' => 'Panel 可以寫入每個必要的路徑。',
+            'failed' => '以下路徑不可寫入：:paths',
+            'remediation' => '繼續前，請授予網頁伺服器使用者這些路徑的寫入權限。',
+        ],
+    ],
     'environment' => [
         'title' => '環境',
         'fields' => [
@@ -44,7 +105,7 @@ return [
         'driver_help' => '面板資料庫所使用的驅動程式。我們建議使用「SQLite」。',
         'fields' => [
             'host' => '資料庫主機',
-            'host_help' => '您的資料庫主機。請確保它是可以連線的。',
+            'host_help' => '您的資料庫主機。請確保能夠連線。',
             'port' => '資料庫連接埠',
             'port_help' => '您的資料庫連接埠。',
             'path' => '資料庫路徑',
@@ -57,8 +118,9 @@ return [
             'password_help' => '您的資料庫使用者密碼。可以留空。',
         ],
         'exceptions' => [
+            'extension' => '缺少資料庫擴充功能',
             'connection' => '資料庫連線失敗',
-            'migration' => '遷移失敗',
+            'migration' => '資料庫遷移失敗',
         ],
     ],
     'egg' => [
@@ -69,7 +131,7 @@ return [
         'exceptions' => [
             'failed_to_update' => '無法更新 Egg 索引',
             'no_eggs' => '目前沒有可安裝的 Egg。',
-            'installation_failed' => '無法安裝所選的 Egg。請在安裝完成後透過 Egg 列表匯入它們。',
+            'installation_failed' => '無法安裝所選的 Egg。請在安裝完成後透過 Egg 清單匯入它們。',
         ],
     ],
     'session' => [
@@ -83,7 +145,7 @@ return [
         'driver_help' => '用於快取的驅動程式。我們建議使用「Filesystem」。',
         'fields' => [
             'host' => 'Redis 主機',
-            'host_help' => '您的 Redis 伺服器主機。請確保它是可以連線的。',
+            'host_help' => '您的 Redis 伺服器主機。請確保能夠連線。',
             'port' => 'Redis 連接埠',
             'port_help' => '您的 Redis 伺服器連接埠。',
             'username' => 'Redis 使用者名稱',
@@ -101,12 +163,12 @@ return [
             'done' => '我已經完成了以下兩個步驟。',
             'done_validation' => '您必須完成這兩個步驟才能繼續！',
             'crontab' => '執行以下指令來設定您的 crontab。請注意，<code>www-data</code> 是您的網頁伺服器使用者。在某些系統上，此使用者名稱可能會有所不同！',
-            'service' => '若要設定佇列工作者服務，您只需執行以下指令。',
+            'service' => '若要設定佇列工作程序服務，您只需執行以下指令。',
         ],
     ],
     'exceptions' => [
         'write_env' => '無法寫入 .env 檔案',
-        'migration' => '無法執行遷移',
+        'migration' => '無法執行資料庫遷移',
         'create_user' => '無法建立管理員使用者',
     ],
     'finish' => '完成',

@@ -7,7 +7,7 @@ return [
     'name' => '名稱',
     'name_help' => '用於將此掛載點與其他掛載點區分的唯一名稱。',
     'source' => '來源',
-    'source_help' => '要掛載至容器的主機系統檔案路徑。',
+    'source_help' => '要掛載至容器的主機系統檔案路徑。Wings 只會掛載其 config.yml 中 allowed_mounts 所列目錄內的路徑，其他路徑會被略過。',
     'target' => '目標',
     'target_help' => '在容器內可存取該掛載點的位置。',
     'read_only' => '唯讀？',
@@ -18,7 +18,7 @@ return [
     'eggs' => 'Egg',
     'nodes' => '節點',
     'user_mountable' => '使用者可掛載？',
-    'user_mountable_help' => '使用者是否能為其伺服器開啟或關閉此掛載點？',
+    'user_mountable_help' => '使用者是否能為其伺服器開啟或關閉此掛載？',
     'toggles' => [
         'writable' => '可寫入',
         'read_only' => '唯讀',

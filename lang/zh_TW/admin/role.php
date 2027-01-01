@@ -9,11 +9,13 @@ return [
     'permissions' => '權限',
     'in_use' => '使用中',
     'all' => '全部',
+    'none' => '無',
     'root_admin' => ':role 擁有所有權限。',
     'root_admin_delete' => '無法刪除最高管理員',
     'users' => '使用者',
     'nodes' => '節點',
     'nodes_hint' => '留空以允許存取所有節點。',
+    'nodes_deleted_hint' => '此角色原先被限制的節點已被刪除，因此它無法存取任何節點。不指定節點儲存它，即可允許存取所有節點。',
 
     // Permission section headings (RolePermissionModels enum + special permission groups)
     'models' => [

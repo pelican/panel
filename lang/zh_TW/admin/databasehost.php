@@ -13,32 +13,34 @@ return [
         'username' => '使用者名稱',
         'password' => '密碼',
         'remote' => '連線來源',
-        'remote_helper' => '應允許連線的來源。留空以允許來自任何地方的連線。',
+        'remote_helper' => '允許連線的來源。留空表示允許來自任何地方的連線。',
         'max_connections' => '最大連線數',
-        'created_at' => '建立於',
+        'created_at' => '建立時間',
         'connection_string' => 'JDBC 連線字串',
     ],
     'error' => '連線至主機時發生錯誤',
     'host' => '主機',
     'host_help' => '當嘗試從此面板連線至此 MySQL 主機以建立新資料庫時，應使用的 IP 位址或網域名稱。',
     'port' => '連接埠',
-    'port_help' => '此主機上 MySQL 正在執行的連接埠。',
+    'port_help' => '此主機上 MySQL 使用的連接埠。',
     'max_database' => '最大資料庫數量',
     'max_databases_help' => '可在此主機上建立的最大資料庫數量。如果達到限制，將無法在此主機上建立新的資料庫。留空表示無限制。',
     'display_name' => '顯示名稱',
     'display_name_help' => '應顯示給終端使用者的 IP 位址或網域名稱。',
     'username' => '使用者名稱',
-    'username_help' => '擁有足夠權限在系統上建立新使用者與資料庫的帳號使用者名稱。',
+    'username_help' => '具有足夠權限、可在系統上建立新使用者與資料庫之帳戶的使用者名稱。',
     'password' => '密碼',
     'password_help' => '資料庫使用者的密碼。',
     'linked_nodes' => '已連結的節點',
-    'linked_nodes_help' => '當新增資料庫至所選節點上的伺服器時，此設定僅會預設使用此資料庫主機。',
+    'linked_nodes_help' => '當新增資料庫至所選節點上的伺服器時，此設定才會預設使用此資料庫主機。',
     'connection_error' => '連線至資料庫主機時發生錯誤',
     'no_database_hosts' => '沒有資料庫主機',
     'no_databases' => '沒有資料庫',
     'no_nodes' => '沒有節點',
+    'other_nodes' => '其他 :count 個節點|其他 :count 個節點',
+    'also_linked_to' => '也連結至其他 :count 個節點|也連結至其他 :count 個節點',
     'nodes' => '節點',
-    'delete_help' => '資料庫主機擁有資料庫',
+    'delete_help' => '資料庫主機上已有資料庫',
     'unlimited' => '無限制',
     'anywhere' => '任何地方',
 
@@ -65,7 +67,7 @@ return [
         'allow_external_access' => '
                                     <p>您很有可能需要允許對此 MySQL 實例進行外部存取，以便允許伺服器連線至該實例。</p>
                                     <br>
-                                    <p>若要執行此操作，請開啟 <code>my.cnf</code>，其位置會因您的作業系統以及 MySQL 的安裝方式而異。您可以輸入 find <code>/etc -iname my.cnf</code> 來尋找它。</p>
+                                    <p>若要執行此操作，請開啟 <code>my.cnf</code>，其位置會因您的作業系統以及 MySQL 的安裝方式而異。您可以輸入 <code>find /etc -iname my.cnf</code> 來尋找它。</p>
                                     <br>
                                     <p>開啟 <code>my.cnf</code>，將下方文字新增至檔案底部並儲存：<br>
                                     <code>[mysqld]<br>bind-address=0.0.0.0</code></p>

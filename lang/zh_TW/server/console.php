@@ -2,10 +2,14 @@
 
 return [
     'title' => '主控台',
-    'command' => '輸入指令...',
-    'command_blocked' => '伺服器離線中...',
+    'command' => '輸入指令…',
+    'command_blocked' => '伺服器離線中…',
     'command_blocked_title' => '伺服器離線時無法傳送指令',
     'open_in_admin' => '在管理區中開啟',
+    'copy' => '複製主控台輸出',
+    'copied' => '主控台輸出已複製到剪貼簿',
+    'copy_failed' => '無法複製主控台輸出',
+    'download' => '下載主控台輸出',
     'power_actions' => [
         'start' => '啟動',
         'stop' => '停止',
@@ -17,6 +21,7 @@ return [
         'cpu' => 'CPU',
         'memory' => '記憶體',
         'network' => '網路',
+        'disk_io' => '磁碟 I/O',
         'disk' => '磁碟',
         'name' => '名稱',
         'status' => '狀態',
@@ -30,7 +35,7 @@ return [
         'restarting' => '重新啟動中',
         'exited' => '已結束',
         'paused' => '已暫停',
-        'dead' => '已無回應',
+        'dead' => '已終止',
         'removing' => '移除中',
         'stopping' => '停止中',
         'offline' => '離線',
