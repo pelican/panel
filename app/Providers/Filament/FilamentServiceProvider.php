@@ -64,6 +64,11 @@ class FilamentServiceProvider extends ServiceProvider
             fn () => Blade::render('@livewire(\App\Livewire\AlertBannerContainer::class)'),
         );
 
+        FilamentView::registerRenderHook(
+            PanelsRenderHook::PAGE_START,
+            fn () => !config('app.installed') && user()?->isRootAdmin() ? view('filament.components.not-installed-banner') : '',
+        );
+
         $appName = config('app.name', 'Pelican');
 
         if (config('panel.demo')) {

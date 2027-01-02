@@ -16,7 +16,7 @@
         "filament/filament": "^5.12",
         "gboquizosanchez/filament-log-viewer": "^2.4",
         "guzzlehttp/guzzle": "^8.2",
-        "laravel/framework": "^13.48",
+        "laravel/framework": "^13.50",
         "laravel/helpers": "^1.10",
         "laravel/passkeys": "^0.3",
         "laravel/sanctum": "^4.5",
@@ -33,8 +33,8 @@
         "socialiteproviders/authentik": "^5.3",
         "socialiteproviders/discord": "^4.2",
         "socialiteproviders/steam": "^4.6",
-        "spatie/laravel-data": "^4.23",
-        "spatie/laravel-health": "^1.42",
+        "spatie/laravel-data": "^4.24",
+        "spatie/laravel-health": "^1.43",
         "spatie/laravel-permission": "^8.6",
         "spatie/laravel-query-builder": "^7.3",
         "spatie/temporary-directory": "^2.4",
@@ -93,11 +93,6 @@
         "sort-packages": true,
         "allow-plugins": {
             "pestphp/pest-plugin": true
-        },
-        "audit": {
-            "ignore": {
-                "PKSA-fzw3-cjhk-3239": "Fixed in openspout 4.33.1, but the advisory still lists all of 4.x as affected"
-            }
         },
         "platform": {
             "php": "8.4"

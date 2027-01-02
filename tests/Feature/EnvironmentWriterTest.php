@@ -11,7 +11,7 @@ beforeEach(function () {
 
     $this->writer = new class
     {
-        use EnvironmentWriterTrait;
+        use EnvironmentWriterTrait { writeToEnvironment as public; }
     };
 });
 

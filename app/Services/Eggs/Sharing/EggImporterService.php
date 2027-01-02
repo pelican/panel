@@ -141,25 +141,34 @@ class EggImporterService
                 'config_from' => null,
             ]);
 
-            for ($i = 0; $i < count($parsed['variables']); $i++) {
-                unset($parsed['variables'][$i]['field_type']);
+            if (isset($parsed['variables']) && !is_array($parsed['variables'])) {
+                throw new InvalidFileUploadException('The egg variables must be an array.');
+            }
+
+            $hasVariables = isset($parsed['variables']);
+            $variables = $hasVariables ? array_values($parsed['variables']) : [];
+
+            for ($i = 0; $i < count($variables); $i++) {
+                unset($variables[$i]['field_type']);
             }
 
             $egg = $this->fillFromParsed($egg, $parsed);
             $egg->save();
 
-            foreach ($parsed['variables'] ?? [] as $variable) {
-                EggVariable::unguarded(function () use ($egg, $variable) {
-                    $variable['rules'] = is_array($variable['rules']) ? $variable['rules'] : explode('|', $variable['rules']);
+            if ($hasVariables) {
+                foreach ($variables as $variable) {
+                    EggVariable::unguarded(function () use ($egg, $variable) {
+                        $variable['rules'] = is_array($variable['rules']) ? $variable['rules'] : explode('|', $variable['rules']);
 
-                    $egg->variables()->updateOrCreate([
-                        'env_variable' => $variable['env_variable'],
-                    ], Collection::make($variable)->except(['egg_id', 'env_variable'])->toArray());
-                });
+                        $egg->variables()->updateOrCreate([
+                            'env_variable' => $variable['env_variable'],
+                        ], Collection::make($variable)->except(['egg_id', 'env_variable'])->toArray());
+                    });
+                }
+
+                $imported = array_map(fn ($value) => $value['env_variable'], $variables);
+                $egg->variables()->whereNotIn('env_variable', $imported)->delete();
             }
-
-            $imported = array_map(fn ($value) => $value['env_variable'], $parsed['variables'] ?? []);
-            $egg->variables()->whereNotIn('env_variable', $imported)->delete();
 
             return $egg->refresh();
         });
@@ -218,9 +227,15 @@ class EggImporterService
             }
         }
 
-        // Convert YAML booleans to strings to prevent Laravel from converting them to 1/0
-        // when saving to TEXT field. Required for validation rules like "in:true,false".
+        if (isset($parsed['variables']) && !is_array($parsed['variables'])) {
+            throw new InvalidFileUploadException('The egg variables must be an array.');
+        }
+
         if (isset($parsed['variables'])) {
+            $parsed['variables'] = array_values($parsed['variables']);
+
+            // Convert YAML booleans to strings to prevent Laravel from converting them to 1/0
+            // when saving to TEXT field. Required for validation rules like "in:true,false".
             $parsed['variables'] = array_map(function ($variable) {
                 if (isset($variable['default_value']) && is_bool($variable['default_value'])) {
                     $variable['default_value'] = $variable['default_value'] ? 'true' : 'false';
@@ -228,27 +243,27 @@ class EggImporterService
 
                 return $variable;
             }, $parsed['variables']);
-        }
 
-        // Reserved env var name handling
-        [$forbidden, $allowed] = collect($parsed['variables'])
-            ->map(fn ($variable) => array_merge(
+            // Reserved env var name handling
+            [$forbidden, $allowed] = collect($parsed['variables'])
+                ->map(fn ($variable) => array_merge(
+                    $variable,
+                    ['env_variable' => strtoupper($variable['env_variable'])]
+                ))
+                ->partition(fn ($variable) => in_array($variable['env_variable'], EggVariable::RESERVED_ENV_NAMES));
+
+            $updatedVariables = $forbidden->map(fn ($variable) => array_merge(
                 $variable,
-                ['env_variable' => strtoupper($variable['env_variable'])]
-            ))
-            ->partition(fn ($variable) => in_array($variable['env_variable'], EggVariable::RESERVED_ENV_NAMES));
+                ['env_variable' => 'SERVER_' . $variable['env_variable']]
+            ));
 
-        $updatedVariables = $forbidden->map(fn ($variable) => array_merge(
-            $variable,
-            ['env_variable' => 'SERVER_' . $variable['env_variable']]
-        ));
+            if ($forbidden->count()) {
+                $parsed['variables'] = $allowed->merge($updatedVariables)->all();
 
-        if ($forbidden->count()) {
-            $parsed['variables'] = $allowed->merge($updatedVariables)->all();
-
-            foreach ($parsed['startup_commands'] ?? [] as $name => $startup) {
-                $pattern = '/\b(' . collect($forbidden)->map(fn ($variable) => preg_quote($variable['env_variable']))->join('|') . ')\b/';
-                $parsed['startup_commands'][$name] = preg_replace($pattern, 'SERVER_$1', $startup) ?? $startup;
+                foreach ($parsed['startup_commands'] ?? [] as $name => $startup) {
+                    $pattern = '/\b(' . collect($forbidden)->map(fn ($variable) => preg_quote($variable['env_variable']))->join('|') . ')\b/';
+                    $parsed['startup_commands'][$name] = preg_replace($pattern, 'SERVER_$1', $startup) ?? $startup;
+                }
             }
         }
 

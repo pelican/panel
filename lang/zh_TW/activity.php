@@ -30,8 +30,13 @@ return [
             'delete' => '已刪除 API 金鑰 <b>:identifier</b>',
         ],
         'ssh-key' => [
-            'create' => '已將 SSH 金鑰 <b>:fingerprint</b> 新增至帳號',
-            'delete' => '已從帳號中移除 SSH 金鑰 <b>:fingerprint</b>',
+            'create' => '已將 SSH 金鑰 <b>:fingerprint</b> 新增至帳戶',
+            'delete' => '已從帳戶中移除 SSH 金鑰 <b>:fingerprint</b>',
+        ],
+        'session' => [
+            'revoke' => '已將裝置 <b>:device</b> 登出',
+            'revoke-all' => '已登出其他 :count 台裝置|已登出其他 :count 台裝置',
+            'rename' => '已將裝置 <b>:old</b> 重新命名為 <b>:new</b>',
         ],
         'two-factor' => [
             'create' => '已啟用雙重驗證',
@@ -54,6 +59,7 @@ return [
             'restore' => '已還原 <b>:name</b> 備份（刪除的檔案：<b>:truncate</b>）',
             'restore-complete' => '已完成 <b>:name</b> 備份的還原',
             'restore-failed' => '無法完成 <b>:name</b> 備份的還原',
+            'restore-as-new' => '已開始從 <b>:source</b> 備份還原伺服器',
             'start' => '已開始新的備份 <b>:name</b>',
             'complete' => '已將 <b>:name</b> 備份標記為完成',
             'fail' => '已將 <b>:name</b> 備份標記為失敗',
@@ -79,6 +85,9 @@ return [
             'write' => '已寫入新內容至 <b>:file</b>',
             'upload' => '已開始上傳檔案',
             'uploaded' => '已上傳 <b>:directory:file</b>',
+        ],
+        'files' => [
+            'uploaded' => '已上傳 <b>:directory:files</b>|已將 <b>:count</b> 個檔案上傳至 <b>:directory</b>',
         ],
         'sftp' => [
             'denied' => '因權限不足，已封鎖 SFTP 存取',
@@ -124,5 +133,59 @@ return [
             'update' => '已更新伺服器的掛載點',
         ],
         'crashed' => '伺服器已當機',
+    ],
+    'audit' => [
+        'settings' => [
+            'update' => '已更新 <b>:count</b> 項面板設定|已更新 <b>:count</b> 項面板設定',
+        ],
+        'apiKey' => [
+            'create' => '已建立 API 金鑰 <b>:identifier</b>',
+            'delete' => '已刪除 API 金鑰 <b>:identifier</b>',
+        ],
+        'backupHost' => [
+            'create' => '已建立備份主機 <b>:name</b>',
+            'update' => '已更新備份主機 <b>:name</b>',
+            'delete' => '已刪除備份主機 <b>:name</b>',
+        ],
+        'databaseHost' => [
+            'create' => '已建立資料庫主機 <b>:name</b>',
+            'update' => '已更新資料庫主機 <b>:name</b>',
+            'delete' => '已刪除資料庫主機 <b>:name</b>',
+        ],
+        'role' => [
+            'create' => '已建立角色 <b>:name</b>',
+            'update' => '已更新角色 <b>:name</b>',
+            'delete' => '已刪除角色 <b>:name</b>',
+        ],
+        'webhook' => [
+            'create' => '已建立 Webhook <b>:endpoint</b>',
+            'update' => '已更新 Webhook <b>:endpoint</b>',
+            'delete' => '已刪除 Webhook <b>:endpoint</b>',
+        ],
+        'user' => [
+            'create' => '已建立使用者 <b>:username</b>',
+            'update' => '已更新使用者 <b>:username</b>',
+            'delete' => '已刪除使用者 <b>:username</b>',
+        ],
+        'egg' => [
+            'create' => '已建立 Egg <b>:name</b>',
+            'update' => '已更新 Egg <b>:name</b>',
+            'delete' => '已刪除 Egg <b>:name</b>',
+        ],
+        'mount' => [
+            'create' => '已建立掛載 <b>:name</b>',
+            'update' => '已更新掛載 <b>:name</b>',
+            'delete' => '已刪除掛載 <b>:name</b>',
+        ],
+        'node' => [
+            'create' => '已建立節點 <b>:name</b>',
+            'update' => '已更新節點 <b>:name</b>',
+            'delete' => '已刪除節點 <b>:name</b>',
+        ],
+        'server' => [
+            'create' => '已建立伺服器 <b>:name</b>',
+            'update' => '已更新伺服器 <b>:name</b>',
+            'delete' => '已刪除伺服器 <b>:name</b>',
+        ],
     ],
 ];

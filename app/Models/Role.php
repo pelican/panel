@@ -5,11 +5,13 @@ namespace App\Models;
 use App\Enums\RolePermissionModels;
 use App\Enums\RolePermissionPrefixes;
 use App\Enums\TablerIcon;
+use App\Services\Users\RoleAccessRevocationService;
 use BackedEnum;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\App;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role as BaseRole;
 
@@ -86,6 +88,19 @@ class Role extends BaseRole
         'activityLog' => TablerIcon::Stack,
         'panelLog' => TablerIcon::FileInfo,
     ];
+
+    /** @var array<int, array<int, string[]>> */
+    private array $accessBeforeDeletion = [];
+
+    protected static function booting(): void
+    {
+        // Registered before HasPermissions adds its own hook, which takes the role away from its users.
+        static::deleting(function (self $role) {
+            $role->accessBeforeDeletion = App::make(RoleAccessRevocationService::class)->snapshotRole($role);
+        });
+
+        static::deleted(fn (self $role) => App::make(RoleAccessRevocationService::class)->revokeLostAccess($role->accessBeforeDeletion));
+    }
 
     /** @var array<string, array<string>> */
     protected static array $customPermissions = [];

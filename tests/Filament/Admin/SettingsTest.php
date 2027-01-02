@@ -11,6 +11,8 @@ use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
+use Spatie\Permission\Models\Permission;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 use function Pest\Livewire\livewire;
 
@@ -274,8 +276,9 @@ it('does not let a setting add variables to the environment file', function () {
     }
 });
 
-it('stores a font upload once the settings are saved', function () {
+it('stores a font upload under a safe name once the settings are saved', function (string $upload, string $stored) {
     Storage::fake('public');
+    Storage::disk('public')->put('fonts/Taken.ttf', 'existing');
     $path = sys_get_temp_dir().'/pelican-settings-font-ok-'.getmypid();
     @mkdir($path);
     file_put_contents("$path/.env", "APP_NAME=Before\n");
@@ -288,12 +291,50 @@ it('stores a font upload once the settings are saved', function () {
                 'FILAMENT_AVATAR_PROVIDER' => 'gravatar',
                 'MAIL_MAILER' => 'log',
                 'GUZZLE_CONNECT_TIMEOUT' => 5,
-                'console_font' => UploadedFile::fake()->create('Custom.ttf', 4, 'font/ttf'),
+                'console_font' => UploadedFile::fake()->create($upload, 4, 'font/ttf'),
             ])
             ->call('save')
             ->assertNotified(trans('admin/setting.save_success'));
 
-        Storage::disk('public')->assertExists('fonts/Custom.ttf');
+        expect(Storage::disk('public')->allFiles('fonts'))->toEqualCanonicalizing(["fonts/$stored", 'fonts/Taken.ttf'])
+            ->and(Storage::disk('public')->get('fonts/Taken.ttf'))->toBe('existing');
+    } finally {
+        @unlink("$path/.env");
+        @rmdir($path);
+    }
+})->with([
+    'plain name' => ['Custom.ttf', 'Custom.ttf'],
+    'spaces' => ['Fira Code.ttf', 'Fira-Code.ttf'],
+    'css and html' => ['a"}<img src=x onerror=alert(1)>.ttf', 'a-img-src-x-onerror-alert-1.ttf'],
+    'html extension' => ['Custom.html', 'Custom.ttf'],
+    'php extension laravel does not refuse' => ['shell.pht', 'shell.ttf'],
+    'inner php extension' => ['shell.php.ttf', 'shell-php.ttf'],
+    'zero' => ['0.ttf', '0.ttf'],
+    'renamed to a taken name' => ['Taken!.ttf', 'Taken-2.ttf'],
+    'nothing usable' => ['字体.ttf', 'font.ttf'],
+]);
+
+it('refuses a font upload with a php extension', function () {
+    Storage::fake('public');
+    $path = sys_get_temp_dir().'/pelican-settings-font-php-'.getmypid();
+    @mkdir($path);
+    file_put_contents("$path/.env", "APP_NAME=Before\n");
+    app()->useEnvironmentPath($path);
+
+    try {
+        livewire(Settings::class)
+            ->fillForm([
+                'APP_NAME' => 'With Shell',
+                'FILAMENT_AVATAR_PROVIDER' => 'gravatar',
+                'MAIL_MAILER' => 'log',
+                'GUZZLE_CONNECT_TIMEOUT' => 5,
+                'console_font' => UploadedFile::fake()->create('shell.php', 4, 'font/ttf'),
+            ])
+            ->call('save')
+            ->assertNotified(trans('admin/setting.save_failed'));
+
+        expect(Storage::disk('public')->allFiles('fonts'))->toBe([])
+            ->and(file_get_contents("$path/.env"))->toBe("APP_NAME=Before\n");
     } finally {
         @unlink("$path/.env");
         @rmdir($path);
@@ -320,6 +361,63 @@ it('does not refuse a save over a value in a hidden field it does not write', fu
 
         expect(file_get_contents("$path/.env"))->toContain('APP_NAME="Hidden Fields"')
             ->not->toContain('pa${ss}');
+    } finally {
+        @unlink("$path/.env");
+        @rmdir($path);
+    }
+});
+
+it('only changes the environment file through the save action', function (array $permissions) {
+    $path = sys_get_temp_dir().'/pelican-settings-write-'.getmypid();
+    @mkdir($path);
+    file_put_contents("$path/.env", "APP_NAME=Before\n");
+    app()->useEnvironmentPath($path);
+
+    [$user] = generateTestAccount();
+    $role = Role::factory()->create(['name' => 'Settings', 'guard_name' => 'web']);
+    foreach ($permissions as $permission) {
+        $role->givePermissionTo(Permission::findOrCreate($permission));
+    }
+    $user->syncRoles($role);
+    $this->actingAs($user);
+
+    try {
+        $component = livewire(Settings::class)->assertSuccessful();
+        $component->call('writeToEnvironment', ['APP_INSTALLED' => 'false'])->assertForbidden();
+
+        expect(file_get_contents("$path/.env"))->toBe("APP_NAME=Before\n");
+    } finally {
+        @unlink("$path/.env");
+        @rmdir($path);
+    }
+})->with([
+    'view settings' => [['view settings']],
+    'update settings' => [['view settings', 'update settings']],
+]);
+
+it('checks the permission again when it writes the environment file', function () {
+    $path = sys_get_temp_dir().'/pelican-settings-check-'.getmypid();
+    @mkdir($path);
+    file_put_contents("$path/.env", "APP_NAME=Before\n");
+    app()->useEnvironmentPath($path);
+
+    [$user] = generateTestAccount();
+    $role = Role::factory()->create(['name' => 'Settings', 'guard_name' => 'web']);
+    $role->givePermissionTo(Permission::findOrCreate('view settings'));
+    $user->syncRoles($role);
+    $this->actingAs($user);
+
+    $write = fn () => (new ReflectionMethod(Settings::class, 'writeToEnvironment'))->invoke(new Settings(), ['APP_NAME' => 'After']);
+
+    try {
+        expect($write)->toThrow(HttpException::class)
+            ->and(file_get_contents("$path/.env"))->toBe("APP_NAME=Before\n");
+
+        $role->givePermissionTo(Permission::findOrCreate('update settings'));
+        $this->actingAs($user->fresh());
+        $write();
+
+        expect(file_get_contents("$path/.env"))->toContain('APP_NAME=After');
     } finally {
         @unlink("$path/.env");
         @rmdir($path);

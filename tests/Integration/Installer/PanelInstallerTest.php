@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 use ReflectionMethod;
+use Spatie\TemporaryDirectory\TemporaryDirectory;
 
 class PanelInstallerTest extends IntegrationTestCase
 {
@@ -100,6 +101,32 @@ class PanelInstallerTest extends IntegrationTestCase
         $this->assertSame('pelican-password', $resolver->invoke(null, 'mariadb', ''));
         $this->assertSame('pelican-password', $resolver->invoke(null, 'mariadb', null));
         $this->assertSame('entered-password', $resolver->invoke(null, 'mariadb', 'entered-password'));
+    }
+
+    public function test_environment_is_only_written_through_the_installer_steps(): void
+    {
+        config()->set('app.installed', false);
+
+        $directory = TemporaryDirectory::make();
+        file_put_contents($directory->path('.env'), "APP_NAME=Before\n");
+        $this->app->useEnvironmentPath($directory->path());
+
+        try {
+            Livewire::test(PanelInstaller::class)
+                ->call('writeToEnvironment', ['APP_NAME' => 'Direct'])
+                ->assertForbidden();
+
+            $this->assertSame("APP_NAME=Before\n", file_get_contents($directory->path('.env')));
+
+            Livewire::test(PanelInstaller::class)
+                ->set('data.env_general', ['APP_NAME' => 'Installed'])
+                ->instance()
+                ->writeToEnv('env_general');
+
+            $this->assertStringContainsString('APP_NAME=Installed', file_get_contents($directory->path('.env')));
+        } finally {
+            $directory->delete();
+        }
     }
 
     public function test_no_egg_notification_is_sent_when_no_eggs_are_selected(): void
