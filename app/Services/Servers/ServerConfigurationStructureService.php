@@ -108,8 +108,15 @@ class ServerConfigurationStructureService
             ],
         ];
 
-        if (!empty($server->docker_labels)) {
-            $response['labels'] = $server->docker_labels;
+        $labels = $server->docker_labels ?? [];
+
+        // Unraid shows the image this label links to as the icon of the container.
+        if ($icon = $server->icon ?: $server->egg->icon) {
+            $labels['net.unraid.docker.icon'] ??= $icon;
+        }
+
+        if (!empty($labels)) {
+            $response['labels'] = $labels;
         }
 
         if ($server->mounts->isNotEmpty()) {
