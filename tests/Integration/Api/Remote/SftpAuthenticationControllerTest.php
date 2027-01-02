@@ -10,6 +10,8 @@ use App\Models\Server;
 use App\Models\User;
 use App\Models\UserSSHKey;
 use App\Tests\Integration\IntegrationTestCase;
+use Illuminate\Http\Response;
+use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Permission;
 
@@ -108,6 +110,46 @@ class SftpAuthenticationControllerTest extends IntegrationTestCase
                 'password' => 'invalid key',
             ])
                 ->assertStatus($i === 10 ? 429 : 403);
+        }
+    }
+
+    public function test_throttle_follows_the_user_across_servers_and_ports(): void
+    {
+        for ($i = 0; $i <= 5; $i++) {
+            $this->attempt($this->user->username . ".server$i", 'wrong', '203.0.113.5:' . (50000 + $i))
+                ->assertStatus($i === 5 ? 429 : 403);
+        }
+
+        // Neither another spelling of the name nor the right server helps.
+        $this->attempt(strtoupper($this->getUsername()), 'foobar', '203.0.113.5:60000')->assertTooManyRequests();
+    }
+
+    public function test_throttle_does_not_lock_out_others(): void
+    {
+        for ($i = 0; $i <= 5; $i++) {
+            $this->attempt('someone.' . $this->server->uuid_short, 'wrong', '203.0.113.5:50000');
+            $this->attempt($this->getUsername(), 'wrong', '203.0.113.5:50000');
+        }
+
+        $this->attempt($this->getUsername(), 'foobar', '203.0.113.5:50001')->assertTooManyRequests();
+        $this->attempt($this->getUsername(), 'foobar', '203.0.113.6:50001')->assertOk();
+    }
+
+    public function test_throttle_treats_an_ipv6_network_as_one_client(): void
+    {
+        for ($i = 0; $i < 5; $i++) {
+            $this->attempt($this->getUsername(), 'wrong', "[2001:db8:0:1::$i]:5000$i")->assertForbidden();
+        }
+
+        $this->attempt($this->getUsername(), 'foobar', '[2001:db8:0:1:abcd::9]:50000')->assertTooManyRequests();
+        $this->attempt($this->getUsername(), 'foobar', '[2001:db8:0:2::1]:50000')->assertOk();
+    }
+
+    public function test_throttle_works_without_a_client_address(): void
+    {
+        for ($i = 0; $i <= 5; $i++) {
+            $this->attempt($this->getUsername(), 'wrong', $i % 2 ? null : 'not an address')
+                ->assertStatus($i === 5 ? 429 : 403);
         }
     }
 
@@ -268,6 +310,12 @@ class SftpAuthenticationControllerTest extends IntegrationTestCase
             'suspended' => [ServerState::Suspended->value],
             'restoring a backup' => [ServerState::RestoringBackup->value],
         ];
+    }
+
+    /** @return TestResponse<Response> */
+    protected function attempt(string $username, string $password, ?string $ip): TestResponse
+    {
+        return $this->postJson('/api/remote/sftp/auth', ['username' => $username, 'password' => $password, 'ip' => $ip]);
     }
 
     /**

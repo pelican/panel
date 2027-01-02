@@ -11,8 +11,10 @@ use App\Exceptions\DisplayException;
 use App\Extensions\Avatar\AvatarService;
 use App\Models\Traits\HasAccessTokens;
 use App\Services\Helpers\LanguageService;
+use App\Services\Users\RoleAccessRevocationService;
 use App\Traits\HasValidation;
 use BackedEnum;
+use Closure;
 use DateTimeZone;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
@@ -130,7 +132,11 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
     use CanResetPassword;
     use HasAccessTokens;
     use HasFactory;
-    use HasRoles;
+    use HasRoles {
+        assignRole as protected baseAssignRole;
+        removeRole as protected baseRemoveRole;
+        syncRoles as protected baseSyncRoles;
+    }
     use HasValidation { getRules as getValidationRules; }
     use Notifiable;
     use PasskeyAuthenticatable;
@@ -225,6 +231,18 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
         ];
     }
 
+    protected static function booting(): void
+    {
+        // Registered before HasRoles adds its own hook, which takes the roles away.
+        static::deleting(function (self $user) {
+            throw_if($user->servers()->count() > 0, new DisplayException(trans('exceptions.users.has_servers')));
+
+            throw_if(request()->user()?->id === $user->id, new DisplayException(trans('exceptions.users.is_self')));
+
+            event(new Deleting($user));
+        });
+    }
+
     protected static function booted(): void
     {
         static::creating(function (self $user) {
@@ -238,14 +256,41 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
             $user->username = str($user->username)->lower()->toString();
             $user->email = str($user->email)->lower()->toString();
         });
+    }
 
-        static::deleting(function (self $user) {
-            throw_if($user->servers()->count() > 0, new DisplayException(trans('exceptions.users.has_servers')));
+    /** Another role can also take access away, by limiting the user to its nodes. */
+    public function assignRole(mixed ...$roles): static
+    {
+        return $this->revokingLostAccess(fn () => $this->baseAssignRole(...$roles));
+    }
 
-            throw_if(request()->user()?->id === $user->id, new DisplayException(trans('exceptions.users.is_self')));
+    public function removeRole(mixed ...$role): static
+    {
+        return $this->revokingLostAccess(fn () => $this->baseRemoveRole(...$role));
+    }
 
-            event(new Deleting($user));
-        });
+    public function syncRoles(mixed ...$roles): static
+    {
+        return $this->revokingLostAccess(fn () => $this->baseSyncRoles(...$roles));
+    }
+
+    /** @param  Closure(): mixed  $change */
+    private function revokingLostAccess(Closure $change): static
+    {
+        if (!$this->exists) {
+            $change();
+
+            return $this;
+        }
+
+        $service = App::make(RoleAccessRevocationService::class);
+        $snapshot = $service->snapshot([$this]);
+
+        $change();
+
+        $service->revokeLostAccess($snapshot);
+
+        return $this;
     }
 
     /**
