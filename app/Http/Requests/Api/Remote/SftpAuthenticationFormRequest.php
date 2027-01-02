@@ -25,6 +25,7 @@ class SftpAuthenticationFormRequest extends FormRequest
             'type' => ['nullable', 'in:password,public_key'],
             'username' => ['required', 'string'],
             'password' => ['required', 'string'],
+            'ip' => ['nullable', 'string'],
         ];
     }
 
