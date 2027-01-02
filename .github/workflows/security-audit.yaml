@@ -4,8 +4,14 @@ on:
   pull_request:
     branches:
       - "**"
+    paths:
+      - composer.json
+      - composer.lock
+      - package.json
+      - yarn.lock
+      - .github/workflows/security-audit.yaml
   schedule:
-    - cron: "0 6 * * 1"
+    - cron: "0 6 * * *"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
