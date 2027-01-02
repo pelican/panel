@@ -78,24 +78,28 @@ class DatabaseManagementService
     {
         throw_unless(config('panel.client_features.databases.enabled'), new DatabaseClientFeatureNotEnabledException());
 
-        if ($this->validateDatabaseLimit) {
-            // If the server has a limit assigned and we've already reached that limit, throw back
-            // an exception and kill the process.
-            throw_if(!is_null($server->database_limit) && $server->databases()->count() >= $server->database_limit, new TooManyDatabasesException());
-        }
+        return $this->connection->transaction(function () use ($server, $data) {
+            if ($this->validateDatabaseLimit) {
+                // Serialize concurrent creates for this server so the limit check holds. This has to be the
+                // first query of the transaction, or MySQL counts from a snapshot taken before the lock.
+                $limit = $server->newQuery()->whereKey($server->getKey())->lockForUpdate()->value('database_limit');
 
-        // Protect against developer mistakes...
-        throw_if(empty($data['database']) || !preg_match(self::MATCH_NAME_REGEX, $data['database']), new InvalidArgumentException('The database name passed to DatabaseManagementService::handle MUST be prefixed with "s{server_id}_".'));
+                // If the server has a limit assigned and we've already reached that limit, throw back
+                // an exception and kill the process.
+                throw_if(!is_null($limit) && $server->databases()->count() >= $limit, new TooManyDatabasesException());
+            }
 
-        $data = array_merge($data, [
-            'server_id' => $server->id,
-            'username' => sprintf('u%d_%s', $server->id, Str::random(10)),
-            'password' => Utilities::randomStringWithSpecialCharacters(24),
-        ]);
+            // Protect against developer mistakes...
+            throw_if(empty($data['database']) || !preg_match(self::MATCH_NAME_REGEX, $data['database']), new InvalidArgumentException('The database name passed to DatabaseManagementService::handle MUST be prefixed with "s{server_id}_".'));
 
-        return $this->connection->transaction(function () use ($data) {
+            $data = array_merge($data, [
+                'server_id' => $server->id,
+                'username' => sprintf('u%d_%s', $server->id, Str::random(10)),
+                'password' => Utilities::randomStringWithSpecialCharacters(24),
+            ]);
+
             // The host's own limit applies to every caller, whether or not the server's limit is validated.
-            // It is a soft limit: nothing is locked, so concurrent creates racing for the last slot can take
+            // It is a soft limit: the host is not locked, so concurrent creates racing for the last slot can take
             // the host slightly over it, rather than serialising creates or risking deadlocks.
             throw_if(DatabaseHost::query()->find($data['database_host_id'])?->isFull(), new DatabaseHostFullException());
 

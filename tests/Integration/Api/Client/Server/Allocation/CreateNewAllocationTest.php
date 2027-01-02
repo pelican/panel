@@ -7,6 +7,7 @@ use App\Models\Allocation;
 use App\Models\Server;
 use App\Tests\Integration\Api\Client\ClientApiIntegrationTestCase;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 class CreateNewAllocationTest extends ClientApiIntegrationTestCase
@@ -85,6 +86,31 @@ class CreateNewAllocationTest extends ClientApiIntegrationTestCase
             ->assertStatus(Response::HTTP_BAD_REQUEST)
             ->assertJsonPath('errors.0.code', 'DisplayException')
             ->assertJsonPath('errors.0.detail', 'Cannot assign additional allocations to this server: limit has been reached.');
+    }
+
+    /**
+     * Test that the server row is locked before its allocations are counted.
+     */
+    public function test_server_is_locked_while_allocation_is_created(): void
+    {
+        if (DB::getDriverName() === 'sqlite') {
+            $this->markTestSkipped('SQLite has no row locks.');
+        }
+
+        /** @var Server $server */
+        [$user, $server] = $this->generateTestAccount();
+        $server->update(['allocation_limit' => 2]);
+
+        DB::enableQueryLog();
+        $this->actingAs($user)->postJson($this->link($server, '/network/allocations'))->assertOk();
+
+        $queries = collect(DB::getQueryLog())->pluck('query')->map(fn (string $query) => str_replace(['`', '"'], '', $query));
+        $lock = $queries->search(fn (string $query) => str_contains($query, 'from servers') && str_ends_with($query, 'for update'));
+        $count = $queries->search(fn (string $query) => str_contains($query, 'count(*)') && str_contains($query, 'from allocations'));
+
+        $this->assertNotFalse($lock);
+        $this->assertNotFalse($count);
+        $this->assertLessThan($count, $lock);
     }
 
     public static function permissionDataProvider(): array

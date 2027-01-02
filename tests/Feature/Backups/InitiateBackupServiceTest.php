@@ -10,6 +10,7 @@ use App\Models\Task;
 use App\Repositories\Daemon\DaemonBackupRepository;
 use App\Services\Backups\InitiateBackupService;
 use GuzzleHttp\Psr7\Response as PsrResponse;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
@@ -116,4 +117,63 @@ it('splits a scheduled backup ignore list on line breaks only', function () {
     app(CreateBackupSchema::class)->runTask($task);
 
     expect($server->backups()->sole()->ignored_files)->toBe(['入/', 'cache']);
+});
+
+it('counts a backup that was created while another one was starting', function () {
+    $server = serverWithBackups(1, 0);
+    onNextTransaction(fn () => Backup::factory()->create(['server_id' => $server->id, 'backup_host_id' => BackupHost::first()->id]));
+
+    expect(fn () => app(InitiateBackupService::class)->handle($server))->toThrow(TooManyBackupsException::class)
+        ->and($server->backups()->count())->toBe(0);
+});
+
+it('throttles a backup when another one was created while it was starting', function () {
+    config(['backups.throttles.limit' => 1, 'backups.throttles.period' => 600]);
+    $server = serverWithBackups(5, 0);
+    onNextTransaction(fn () => Backup::factory()->create(['server_id' => $server->id, 'backup_host_id' => BackupHost::first()->id]));
+
+    expect(fn () => app(InitiateBackupService::class)->handle($server))->toThrow(TooManyRequestsHttpException::class)
+        ->and($server->backups()->count())->toBe(0);
+});
+
+it('uses the current backup limit of the server', function () {
+    $server = serverWithBackups(1, 0);
+    Server::query()->whereKey($server->id)->update(['backup_limit' => 0]);
+
+    app(InitiateBackupService::class)->handle($server);
+})->throws(TooManyBackupsException::class);
+
+it('removes the new backup but keeps the rotation when the daemon refuses', function () {
+    $server = serverWithBackups(2, 2);
+    [$oldest, $newest] = $server->backups()->oldest()->get()->all();
+
+    $daemon = $this->mock(DaemonBackupRepository::class);
+    $daemon->allows('setServer')->andReturnSelf();
+    $daemon->expects('delete')->andReturn(new Response(new PsrResponse()));
+    $daemon->expects('create')->andThrow(new ConnectionException());
+
+    expect(fn () => app(InitiateBackupService::class)->handle($server, null, true))->toThrow(ConnectionException::class)
+        ->and($server->backups()->pluck('id')->all())->toBe([$newest->id])
+        ->and(Backup::find($oldest->id))->toBeNull();
+});
+
+it('does not rotate a backup that is not finished', function () {
+    $server = serverWithBackups(2, 2);
+    [$unfinished, $finished] = $server->backups()->oldest()->get()->all();
+    $unfinished->update(['completed_at' => null, 'is_successful' => false]);
+    $this->daemon->expects('delete')->once()->andReturn(new Response(new PsrResponse()));
+
+    app(InitiateBackupService::class)->handle($server, null, true);
+
+    expect(Backup::find($unfinished->id))->not->toBeNull()
+        ->and(Backup::find($finished->id))->toBeNull()
+        ->and($server->backups()->count())->toBe(2);
+});
+
+it('refuses to rotate when no backup is finished', function () {
+    $server = serverWithBackups(1, 1, ['completed_at' => null, 'is_successful' => false]);
+    $this->daemon->shouldNotReceive('delete');
+
+    expect(fn () => app(InitiateBackupService::class)->handle($server, null, true))->toThrow(TooManyBackupsException::class)
+        ->and($server->backups()->count())->toBe(1);
 });

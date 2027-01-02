@@ -105,9 +105,11 @@ class NetworkAllocationController extends ClientApiController
     public function store(NewAllocationRequest $request, Server $server): array
     {
         $allocation = Activity::event('server:allocation.create')->transaction(function ($log) use ($server) {
-            $server->allocations()->lockForUpdate();
+            // Serialize concurrent creates for this server so the limit check holds. This has to be the
+            // first query of the transaction, or MySQL counts from a snapshot taken before the lock.
+            $limit = $server->newQuery()->whereKey($server->getKey())->lockForUpdate()->value('allocation_limit');
 
-            throw_if($server->allocations->count() >= $server->allocation_limit, new DisplayException('Cannot assign additional allocations to this server: limit has been reached.'));
+            throw_if($server->allocations()->count() >= $limit, new DisplayException('Cannot assign additional allocations to this server: limit has been reached.'));
 
             $allocation = $this->assignableAllocationService->handle($server);
 

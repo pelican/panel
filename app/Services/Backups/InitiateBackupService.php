@@ -96,38 +96,6 @@ class InitiateBackupService
      */
     public function handle(Server $server, ?string $name = null, bool $override = false): Backup
     {
-        $limit = config('backups.throttles.limit');
-        $period = config('backups.throttles.period');
-        if ($period > 0) {
-            $previous = $server
-                ->backups()
-                ->where('created_at', '>=', now()->subSeconds($period))
-                ->nonFailed()
-                ->get();
-
-            if ($previous->count() >= $limit) {
-                $message = sprintf('Only %d backups may be generated within a %d second span of time.', $limit, $period);
-
-                throw new TooManyRequestsHttpException((int) now()->diffInSeconds($previous->last()->created_at->addSeconds((int) $period)), $message);
-            }
-        }
-
-        // Check if the server has reached or exceeded its backup limit.
-        // completed_at == null will cover any ongoing backups, while is_successful == true will cover any completed backups.
-        $successful = $server->backups()->nonFailed();
-        if (!$server->backup_limit || $successful->count() >= $server->backup_limit) {
-            // Do not allow the user to continue if this server is already at its limit and can't override.
-            throw_if(!$override || $server->backup_limit <= 0, new TooManyBackupsException($server->backup_limit));
-
-            // Get the oldest backup the server has that is not "locked" (indicating a backup that should
-            // never be automatically purged). If we find a backup we will delete it and then continue with
-            // this process. If no backup is found that can be used an exception is thrown.
-            $oldest = $successful->where('is_locked', false)->orderBy('created_at')->first();
-            throw_unless($oldest, new TooManyBackupsException($server->backup_limit));
-
-            $this->deleteBackupService->handle($oldest);
-        }
-
         // TODO: select backup host via frontend
         $backupHost = $server->node->backupHosts()->first();
         if (!$backupHost) {
@@ -139,8 +107,17 @@ class InitiateBackupService
             throw new Exception('Backup host has unknown backup adapter.');
         }
 
-        return $this->connection->transaction(function () use ($backupHost, $schema, $server, $name) {
-            $backup = Backup::create([
+        $config = $this->includeConfig ? $this->configExporterService->handle($server) : null;
+
+        $backup = $this->connection->transaction(function () use ($backupHost, $server, $name, $override, $config) {
+            // Serialize concurrent creates for this server so the checks below hold. This has to be the
+            // first query of the transaction, or MySQL counts from a snapshot taken before the lock.
+            $backupLimit = (int) $server->newQuery()->whereKey($server->getKey())->lockForUpdate()->value('backup_limit');
+
+            $this->ensureNotThrottled($server);
+            $this->ensureFreeSlot($server, $backupLimit, $override);
+
+            return Backup::create([
                 'server_id' => $server->id,
                 'server_uuid' => $server->uuid,
                 'node_id' => $server->node_id,
@@ -150,12 +127,72 @@ class InitiateBackupService
                 'backup_host_id' => $backupHost->id,
                 'is_locked' => $this->isLocked,
                 'is_scheduled' => $this->isScheduled,
-                'pelican_config' => $this->includeConfig ? $this->configExporterService->handle($server) : null,
+                'pelican_config' => $config,
             ]);
-
-            $schema->createBackup($backup);
-
-            return $backup;
         });
+
+        // Not part of the transaction: a rotated backup's files are already gone, so a failure
+        // here must not bring its row back.
+        try {
+            $schema->createBackup($backup);
+        } catch (Throwable $exception) {
+            $backup->delete();
+
+            throw $exception;
+        }
+
+        return $backup;
+    }
+
+    /**
+     * @throws TooManyRequestsHttpException
+     */
+    private function ensureNotThrottled(Server $server): void
+    {
+        $limit = config('backups.throttles.limit');
+        $period = config('backups.throttles.period');
+        if ($period <= 0) {
+            return;
+        }
+
+        $previous = $server
+            ->backups()
+            ->where('created_at', '>=', now()->subSeconds($period))
+            ->nonFailed()
+            ->get();
+
+        if ($previous->count() >= $limit) {
+            $message = sprintf('Only %d backups may be generated within a %d second span of time.', $limit, $period);
+
+            throw new TooManyRequestsHttpException((int) now()->diffInSeconds($previous->last()->created_at->addSeconds((int) $period)), $message);
+        }
+    }
+
+    /**
+     * Checks that the server has not reached its backup limit. With override the oldest
+     * finished backup that is not locked is deleted to make room.
+     *
+     * @throws Throwable
+     * @throws TooManyBackupsException
+     */
+    private function ensureFreeSlot(Server $server, int $backupLimit, bool $override): void
+    {
+        // completed_at == null will cover any ongoing backups, while is_successful == true will cover any completed backups.
+        $successful = $server->backups()->nonFailed();
+        if ($backupLimit && $successful->count() < $backupLimit) {
+            return;
+        }
+
+        // Do not allow the user to continue if this server is already at its limit and can't override.
+        throw_if(!$override || $backupLimit <= 0, new TooManyBackupsException($backupLimit));
+
+        // Get the oldest backup the server has that is not "locked" (indicating a backup that should
+        // never be automatically purged). If we find a backup we will delete it and then continue with
+        // this process. If no backup is found that can be used an exception is thrown. Unfinished backups
+        // are skipped: the daemon may still be working on them, or be about to start.
+        $oldest = $successful->where('is_locked', false)->whereNotNull('completed_at')->orderBy('created_at')->first();
+        throw_unless($oldest, new TooManyBackupsException($backupLimit));
+
+        $this->deleteBackupService->handle($oldest);
     }
 }

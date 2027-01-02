@@ -35,6 +35,8 @@ use App\Models\Subuser;
 use App\Models\User;
 use App\Tests\Integration\IntegrationTestCase;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Events\TransactionBeginning;
+use Illuminate\Support\Facades\Event;
 use Ramsey\Uuid\Uuid;
 use Spatie\Permission\Models\Permission;
 
@@ -61,6 +63,23 @@ uses(IntegrationTestCase::class)->in('Feature', 'Filament');
 | global functions to help you to reduce the number of lines of code in your test files.
 |
 */
+
+/**
+ * Runs the callback once, right as the next database transaction begins. Stands in for a
+ * concurrent request that gets its change in after checks made before the transaction.
+ * What it writes is part of that transaction, so it is gone again when that one is rolled back.
+ */
+function onNextTransaction(Closure $callback): void
+{
+    $ran = false;
+
+    Event::listen(TransactionBeginning::class, function () use (&$ran, $callback) {
+        if (!$ran) {
+            $ran = true;
+            $callback();
+        }
+    });
+}
 
 function something()
 {
