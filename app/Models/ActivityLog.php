@@ -34,6 +34,7 @@ use LogicException;
  * @property Collection<array-key, mixed> $properties
  * @property Carbon $timestamp
  * @property int|null $api_key_id
+ * @property string|null $via
  * @property-read Model|\Eloquent|null $actor
  * @property-read ApiKey|null $apiKey
  * @property-read \Illuminate\Database\Eloquent\Collection<int, ActivityLogSubject> $subjects
@@ -56,6 +57,7 @@ use LogicException;
  * @method static Builder<static>|ActivityLog whereIp($value)
  * @method static Builder<static>|ActivityLog whereProperties($value)
  * @method static Builder<static>|ActivityLog whereTimestamp($value)
+ * @method static Builder<static>|ActivityLog whereVia($value)
  */
 class ActivityLog extends Model implements HasIcon, HasLabel
 {
@@ -195,8 +197,20 @@ class ActivityLog extends Model implements HasIcon, HasLabel
         static::deleting(fn () => throw new LogicException('Activity logs are append-only and cannot be deleted.'));
     }
 
+    /**
+     * Whether an AI assistant did this through the MCP endpoint.
+     */
+    public function isViaMcp(): bool
+    {
+        return $this->via === 'mcp';
+    }
+
     public function getIcon(): BackedEnum
     {
+        if ($this->isViaMcp()) {
+            return TablerIcon::Robot;
+        }
+
         if ($this->apiKey) {
             return TablerIcon::Api;
         }

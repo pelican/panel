@@ -12,6 +12,8 @@ class ActivityLogTargetableService
 
     protected ?int $apiKeyId = null;
 
+    protected ?string $via = null;
+
     public function setActor(Model $actor): void
     {
         $this->actor = $actor;
@@ -25,6 +27,20 @@ class ActivityLogTargetableService
     public function setApiKeyId(?int $apiKeyId): void
     {
         $this->apiKeyId = $apiKeyId;
+    }
+
+    /**
+     * Marks the activity logged during this request as coming through another channel, e.g. "mcp"
+     * for actions an AI assistant takes through the MCP endpoint.
+     */
+    public function setVia(?string $via): void
+    {
+        $this->via = $via;
+    }
+
+    public function via(): ?string
+    {
+        return $this->via;
     }
 
     public function actor(): ?Model
@@ -47,5 +63,6 @@ class ActivityLogTargetableService
         $this->actor = null;
         $this->subject = null;
         $this->apiKeyId = null;
+        $this->via = null;
     }
 }
